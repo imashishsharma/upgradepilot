@@ -113,11 +113,29 @@ export function claudeCodeFixer(options: ClaudeCodeOptions): Fixer {
         });
         let stdout = '';
         let stderr = '';
-        child.stdout.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
+        let done = false;
+        // `claude -p --output-format json` writes one JSON result and should
+        // exit. A child it started (a build) can hold its output open, and the
+        // process then never closes: three answers given in 96 seconds were
+        // waited on for 30 minutes and thrown away. The result is the answer;
+        // once it has arrived complete, stop waiting.
+        let settle: ReturnType<typeof setTimeout> | null = null;
+        child.stdout.on('data', (chunk: Buffer) => {
+          stdout += chunk.toString();
+          if (settle === null && completeResult(stdout)) {
+            settle = setTimeout(() => {
+              finish(null);
+              child.kill('SIGKILL');
+            }, 5000);
+          }
+        });
         child.stderr.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
         const timer = setTimeout(() => child.kill('SIGKILL'), options.timeoutMs);
         const finish = (error: string | null) => {
+          if (done) return;
+          done = true;
           clearTimeout(timer);
+          if (settle !== null) clearTimeout(settle);
           writeFileSync(join(request.logDir, `ai-${request.attempt}-output.json`), stdout || stderr);
           let summary = '';
           let costUsd: number | null = null;
@@ -154,6 +172,18 @@ export function claudeCodeFixer(options: ClaudeCodeOptions): Fixer {
 }
 
 const UNAVAILABLE = /credit balance|not logged in|please run \/login|invalid api key|authentication|unauthori[sz]ed|rate limit|overloaded/i;
+
+/** stdout holds the CLI's complete JSON result object. */
+export function completeResult(stdout: string): boolean {
+  const text = stdout.trim();
+  if (!text.endsWith('}')) return false;
+  try {
+    const parsed = JSON.parse(text) as { type?: string };
+    return parsed.type === 'result';
+  } catch {
+    return false;
+  }
+}
 
 function withoutApiKey(env: NodeJS.ProcessEnv, keep: boolean): NodeJS.ProcessEnv {
   if (keep) return env;
