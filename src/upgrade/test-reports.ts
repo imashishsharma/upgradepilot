@@ -88,6 +88,7 @@ export function clearTestReports(repoPath: string): void {
 /** Every test in every report file under the repository's `target/` directories. */
 export function readTestReports(repoPath: string): Map<string, TestResult> {
   const results = new Map<string, TestResult>();
+  const displayNames = new Map<string, Map<string, string> | null>();
   for (const file of reportFiles(repoPath)) {
     let xml: string;
     try {
@@ -97,11 +98,57 @@ export function readTestReports(repoPath: string): Map<string, TestResult> {
     }
     for (const result of parseReport(xml, relative(repoPath, file).split('\\').join('/'))) {
       // A test run by both plugins, or re-run: the worse outcome stands.
-      const previous = results.get(result.id);
-      if (previous === undefined || rank(result.outcome) > rank(previous.outcome)) results.set(result.id, result);
+      const named = byMethodName(repoPath, result, displayNames);
+      const previous = results.get(named.id);
+      if (previous === undefined || rank(named.outcome) > rank(previous.outcome)) results.set(named.id, named);
     }
   }
   return results;
+}
+
+/**
+ * Gradle 7+ reports a JUnit 5 test by its @DisplayName; Gradle 6 by its method
+ * name. The same test then has two ids across an upgrade that moves the
+ * wrapper, and looks as if it stopped running (8 tests on one project). A
+ * display name is mapped back to the method it annotates, read from the test
+ * source: the id is the method's either way.
+ */
+function byMethodName(repoPath: string, result: TestResult, cache: Map<string, Map<string, string> | null>): TestResult {
+  const hash = result.id.indexOf('#');
+  const cls = result.id.slice(0, hash);
+  const name = result.id.slice(hash + 1);
+  if (hash < 0 || name.includes('(')) return result;
+  if (!cache.has(cls)) cache.set(cls, displayNamesOf(repoPath, cls));
+  const method = cache.get(cls)?.get(name);
+  return method ? { ...result, id: `${cls}#${method}()` } : result;
+}
+
+/** @DisplayName("…") → method name, for the test class's source file. */
+export function displayNamesOf(repoPath: string, cls: string): Map<string, string> | null {
+  const outer = cls.split('$')[0] as string;
+  const relativePath = `${outer.split('.').join('/')}.java`;
+  let sourceSets: string[];
+  try {
+    sourceSets = readdirSync(join(repoPath, 'src'));
+  } catch {
+    return null;
+  }
+  for (const set of sourceSets) {
+    let source: string;
+    try {
+      source = readFileSync(join(repoPath, 'src', set, 'java', relativePath), 'utf8');
+    } catch {
+      continue;
+    }
+    const map = new Map<string, string>();
+    const pattern = /@DisplayName\(\s*"((?:[^"\\]|\\.)*)"\s*\)\s*(?:@[\w.]+(?:\([^)]*\))?\s*)*(?:(?:public|protected|private|static|final)\s+)*void\s+(\w+)\s*\(/g;
+    for (const match of source.matchAll(pattern)) {
+      const display = (match[1] as string).replace(/\\u([0-9a-fA-F]{4})/g, (_m, hex: string) => String.fromCharCode(Number.parseInt(hex, 16))).replace(/\\(.)/g, '$1');
+      map.set(display, match[2] as string);
+    }
+    return map;
+  }
+  return null;
 }
 
 function rank(outcome: TestOutcome): number {

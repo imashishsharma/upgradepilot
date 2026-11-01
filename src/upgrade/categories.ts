@@ -55,6 +55,20 @@ const has = (pattern: RegExp) => (text: string) => pattern.test(text);
 /** First match wins, so narrower rules come before broader ones. */
 const RULES: Rule[] = [
   {
+    id: 'cors-credentials-wildcard',
+    title: 'CORS allows credentials from any origin, which Spring 6 refuses',
+    disposition: 'decision',
+    match: has(/When allowCredentials is true, allowedOrigins cannot contain the special value "\*"/),
+    guidance:
+      'Spring 5 sent credentialed CORS responses to any origin; Spring 6 refuses that combination. Which origins may ' +
+      'send cookies or auth headers to this API is a security decision.',
+    options: [
+      'List the origins that need credentials explicitly (allowedOrigins), e.g. from configuration per environment. The safe choice.',
+      'Keep today\'s behaviour with allowedOriginPatterns("*"): any site can make credentialed requests, as before the upgrade.',
+      'Turn credentials off (allowCredentials(false)) if the clients authenticate with a bearer token, not cookies.',
+    ],
+  },
+  {
     id: 'gradle-removed-dsl',
     title: 'The build script uses DSL that Gradle 7 or the Boot plugin removed',
     disposition: 'mechanical',
@@ -232,7 +246,7 @@ const RULES: Rule[] = [
     id: 'gradle-too-old',
     title: 'The build needs a newer Gradle',
     disposition: 'mechanical',
-    match: has(/requires Gradle \d|Unsupported class file major version|Gradle [\d.]+ requires Java|is incompatible with (?:Gradle|the Java)|Unsupported Java\. Your build is currently configured to use Java/i),
+    match: has(/requires Gradle \d|(?:BUG! exception|class cache|evaluating|compiling)[\s\S]{0,400}Unsupported class file major version|Gradle [\d.]+ requires Java|is incompatible with (?:Gradle|the Java)|Unsupported Java\. Your build is currently configured to use Java/i),
     guidance:
       'The new Spring Boot Gradle plugin, or the JDK the upgraded build needs, requires a newer Gradle than the ' +
       'wrapper pins. Point gradle/wrapper/gradle-wrapper.properties at a current Gradle 8.',

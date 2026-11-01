@@ -371,3 +371,38 @@ describe('javac totals', () => {
     expect(parseGradleLog(log, '/r').compileErrorTotal).toBe(694);
   });
 });
+
+describe('CORS and stray log lines', () => {
+  it('hands a credentialed wildcard CORS failure back as a decision, despite JDK noise in the cause', () => {
+    const test = {
+      id: 'a.WebConfigurerTest#testCorsFilterOnApiPath()',
+      status: 'error' as const,
+      message: 'java.lang.IllegalArgumentException: When allowCredentials is true, allowedOrigins cannot contain the special value "*" since that cannot be set on the "Access-Control-Allow-Origin" response header.',
+      cause: 'java.lang.IllegalArgumentException: Unsupported class file major version 61 (logged while scanning) / When allowCredentials is true, allowedOrigins cannot contain the special value "*"',
+    };
+    expect(categoriseTest(test as never)).toMatchObject({ id: 'cors-credentials-wildcard', disposition: 'decision' });
+  });
+});
+
+describe('JUnit display names across Gradle versions', () => {
+  it('reads a @DisplayName report entry under its method name, so the test is not "missing"', async () => {
+    const { readTestReports } = await import('../src/upgrade/test-reports.js');
+    const repo = project({
+      'src/test/java/a/util/ClockTest.java': [
+        'package a.util;',
+        'class ClockTest {',
+        '    @Test',
+        '    @DisplayName("IST resolves instead of throwing — the \\"500\\" that stopped calls")',
+        '    void resolvesAbbreviations() {}',
+        '    @DisplayName("plain")',
+        '    @Test',
+        '    public void trimsInput() {}',
+        '}',
+      ].join('\n'),
+      'build/test-results/test/TEST-a.util.ClockTest.xml':
+        '<testsuite><testcase name="IST resolves instead of throwing — the &quot;500&quot; that stopped calls" classname="a.util.ClockTest"/><testcase name="plain" classname="a.util.ClockTest"/><testcase name="unknown name" classname="a.util.ClockTest"/></testsuite>',
+    });
+    const ids = [...readTestReports(repo).keys()].sort();
+    expect(ids).toEqual(['a.util.ClockTest#resolvesAbbreviations()', 'a.util.ClockTest#trimsInput()', 'a.util.ClockTest#unknown name']);
+  });
+});

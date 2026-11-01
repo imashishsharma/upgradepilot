@@ -641,8 +641,13 @@ function groupByCategory(failures: Classified[]): Array<[string, Classified[]]> 
     list.push(failure);
     groups.set(failure.category.id, list);
   }
-  // Build failures before test failures: nothing else can be seen until it compiles.
-  return [...groups].sort(([, a], [, b]) => Number(b.some((f) => f.build)) - Number(a.some((f) => f.build)));
+  // Build failures before test failures: nothing else can be seen until it
+  // compiles. Within each, a recognised category before the catch-all: the
+  // catch-all is often the consequence of one that is named (a Hibernate 6
+  // @Type left 80 unrecognised errors behind it).
+  const rank = ([id, failures]: [string, Classified[]]) =>
+    (failures.some((f) => f.build) ? 0 : 2) + (id === 'uncategorised' ? 1 : 0);
+  return [...groups].sort((a, b) => rank(a) - rank(b));
 }
 
 function describe(state: BuildState): string {
