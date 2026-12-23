@@ -57,6 +57,7 @@ the code when it is incidental. Either way, before the commit.
 | [0047](0047-the-upgrade-agent.md) | The upgrade agent: recipe, known fixes, an opt-in AI loop, and a handoff when a human must decide | accepted |
 | [0048](0048-the-overview-a-page-for-the-person-who-decides.md) | The overview: a page for the person who decides, built only from facts | accepted |
 | [0049](0049-security-scan-and-safe-fixes.md) | Security: scan code, config and dependencies; fix only what cannot change behaviour | accepted |
+| [0050](0050-angular-upgrade-one-major-at-a-time.md) | Angular upgrades, one major at a time, with the registry as the source of truth | accepted |
 
 Format: context, decision, alternatives considered (with why each was rejected),
 consequences — including the costs, not only the benefits.
