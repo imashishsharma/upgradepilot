@@ -38,6 +38,14 @@ over.
 
 ### Fixed
 
+- A second entry `ng update` adds for a package the project already
+  declares in the other section (`@angular/material` ^16 in `dependencies`
+  beside ^17 in `devDependencies`) is removed before install; the stale one
+  had decided what was installed.
+- webpack's "export 'filter' was not found in 'rxjs'" is read as a problem
+  in the package lacking the export, so a release of it that has the export
+  is tried (rxjs 6 → 7 for a library built against rxjs 7). These lines
+  were not read at all before.
 - The Angular upgrade names the library behind "does not appear to be an
   NgModule class" (a View Engine library Angular 16 no longer compiles), so
   its Ivy release is tried.

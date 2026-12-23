@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { chooseNode } from '../src/upgrade/js/node.js';
-import { packageManagerOf, peerRangesOn, setDependencyVersion } from '../src/upgrade/js/project.js';
+import { packageManagerOf, peerRangesOn, removeAddedDuplicates, setDependencyVersion } from '../src/upgrade/js/project.js';
 import { projectRegistry } from '../src/upgrade/js/registry.js';
 import { readTestResults } from '../src/upgrade/js/tests.js';
 import { guardrailViolations } from '../src/upgrade/fixer.js';
@@ -144,5 +144,17 @@ describe('replacing a library with its maintained fork', () => {
       ].join('\n'),
     );
     expect(rewriteSpecifiers('nothing here', 'ng-pick-datetime', 'x')).toBeNull();
+  });
+});
+
+describe('entries ng update added for a package declared in the other section', () => {
+  it('removes the added one, keeps everything else exactly, and leaves real duplicates alone', () => {
+    const before = '{\n  "dependencies": {\n    "@angular/core": "^16.2.12",\n    "zone.js": "~0.13.3"\n  },\n  "devDependencies": {\n    "@angular/material": "^16.2.14",\n    "x": "1"\n  }\n}\n';
+    const after = '{\n  "dependencies": {\n    "@angular/core": "^17.3.12",\n    "zone.js": "~0.14.10",\n    "@angular/material": "^16.2.0"\n  },\n  "devDependencies": {\n    "@angular/material": "^17.3.10",\n    "x": "1"\n  }\n}\n';
+    const result = removeAddedDuplicates(before, after)!;
+    expect(result.removed).toEqual(['@angular/material']);
+    expect(result.text).toBe('{\n  "dependencies": {\n    "@angular/core": "^17.3.12",\n    "zone.js": "~0.14.10"\n  },\n  "devDependencies": {\n    "@angular/material": "^17.3.10",\n    "x": "1"\n  }\n}\n');
+    expect(removeAddedDuplicates(after, after)).toBeNull();
+    expect(removeAddedDuplicates(before, before)).toBeNull();
   });
 });

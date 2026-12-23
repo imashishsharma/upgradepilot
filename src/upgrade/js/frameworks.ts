@@ -12,7 +12,7 @@ import { newestAdmitting, planAngular, type Hop as AngularHop } from './angular.
 import type { Problem } from './build-output.js';
 import type { Framework, FrameworkHop, KnownJsFix } from './loop.js';
 import type { JsProject } from './project.js';
-import { installedVersion, setDependencyVersion } from './project.js';
+import { installedVersion, removeAddedDuplicates, setDependencyVersion } from './project.js';
 import { admits, releases, type Registry } from './registry.js';
 import { ANGULAR_REPLACEMENTS } from './replacements.js';
 import { entryCandidates, newestForReact, planReact, sourceDirs, type ReactHop } from './react.js';
@@ -27,20 +27,27 @@ export const ANGULAR: Framework<AngularHop> = {
     return planned === null ? null : { from: planned.facts.core, hops: planned.hops };
   },
   async update(hop, ctx) {
+    const path = join(ctx.dir, 'package.json');
+    const declaredBefore = readFileSync(path, 'utf8');
     const result = await ctx.run([ctx.bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `ng-update-${hop.to}`);
     const what = `ng update ${hop.update.join(' ')}`;
     const reason = 'the Angular packages and their migrations';
     if (result.exitCode !== 0) return { ok: false, log: result.log, what, reason };
-    const path = join(ctx.dir, 'package.json');
     let log = result.log;
     const done = [what];
+    // A second, stale entry ng update added beside the one it moved decides what is installed.
+    const duplicates = removeAddedDuplicates(declaredBefore, readFileSync(path, 'utf8'));
+    if (duplicates !== null) {
+      writeFileSync(path, duplicates.text);
+      done.push(`drop the second ${duplicates.removed.join(', ')} entry it added in the other section`);
+    }
     const lockstep = frameworkLockstep(readFileSync(path, 'utf8'), hop.landing);
-    if (lockstep !== null) {
-      writeFileSync(path, lockstep.text);
+    if (lockstep !== null) writeFileSync(path, lockstep.text);
+    if (lockstep !== null || duplicates !== null) {
       const installed = await ctx.install(`lockstep-${hop.to}`);
       log += `\n${installed.log}`;
       if (!installed.ok) return { ok: false, log, what, reason };
-      done.push(`${lockstep.moved.join(', ')} to ${hop.landing} with core`);
+      if (lockstep !== null) done.push(`${lockstep.moved.join(', ')} to ${hop.landing} with core`);
     }
     const peers = await frameworkPeers(ctx.dir, readFileSync(path, 'utf8'), ctx.registry);
     if (peers !== null) {

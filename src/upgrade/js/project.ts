@@ -138,3 +138,53 @@ export function replaceDependency(text: string, from: string, to: string, versio
   );
   return changed ? next : null;
 }
+
+/**
+ * Remove the entries `ng update` added for a package the project already
+ * declared in the other section: a stale second range that decides what is
+ * installed (@angular/material ^16 added to dependencies while devDependencies
+ * moved to ^17). Only a package declared in exactly one section before is
+ * touched. Null when nothing was added that way.
+ */
+export function removeAddedDuplicates(before: string, after: string): { text: string; removed: string[] } | null {
+  type Manifest = { dependencies?: Record<string, string>; devDependencies?: Record<string, string> };
+  const was = JSON.parse(before) as Manifest;
+  const now = JSON.parse(after) as Manifest;
+  const removed: string[] = [];
+  let text = after;
+  for (const section of ['dependencies', 'devDependencies'] as const) {
+    const other = section === 'dependencies' ? 'devDependencies' : 'dependencies';
+    for (const name of Object.keys(now[section] ?? {})) {
+      const addedHere = was[section]?.[name] === undefined && was[other]?.[name] !== undefined;
+      if (!addedHere || now[other]?.[name] === undefined) continue;
+      const next = removeFromSection(text, section, name);
+      if (next === null) return null;
+      text = next;
+      removed.push(name);
+    }
+  }
+  if (removed.length === 0) return null;
+  const expected = JSON.parse(after) as Manifest;
+  for (const name of removed) {
+    for (const section of ['dependencies', 'devDependencies'] as const) {
+      if (was[section]?.[name] === undefined) delete expected[section]?.[name];
+    }
+  }
+  return JSON.stringify(JSON.parse(text)) === JSON.stringify(expected) ? { text, removed } : null;
+}
+
+/** Drop one entry's line from a section, and the comma it leaves dangling when it was last. */
+function removeFromSection(text: string, section: string, name: string): string | null {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  let changed = false;
+  const next = text.replace(new RegExp(`"${section}"\\s*:\\s*\\{[^}]*\\}`), (block) => {
+    const line = new RegExp(`\\n[ \\t]*"${escaped}"\\s*:\\s*"[^"]*"(,?)`);
+    const out = block.replace(line, (_m, comma: string) => {
+      changed = true;
+      return comma === ',' ? '' : '\u0000';
+    });
+    // The entry was last: the one before it keeps no trailing comma.
+    return out.replace(/,(\s*)\u0000/, '$1').replace('\u0000', '');
+  });
+  return changed ? next : null;
+}

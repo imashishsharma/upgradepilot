@@ -64,6 +64,17 @@ export function parseBuildOutput(log: string): Problem[] {
       continue;
     }
 
+    // webpack: "./node_modules/a/x.mjs:4193:46-52 - Error: export 'filter' (imported as 'filter') was not found in 'rxjs'".
+    // The module lacking the export is the one to move (rxjs 6 has no operators at its root), once per export.
+    const missing = new RegExp(String.raw`^${FILE}(?::(\d+):[\d-]+)?\s+-\s+(?:Error|Warning): export '([^']+)' \(imported as '[^']+'\) was not found in '([^']+)'`).exec(text);
+    if (missing) {
+      const message = `export '${missing[3]}' was not found in '${missing[4]}'`;
+      if (!problems.some((problem) => problem.code === 'missing-export' && problem.message === message)) {
+        add({ file: clean(missing[1] as string), line: missing[2] ? Number(missing[2]) : null, code: 'missing-export', message, package: packageOfSpecifier(missing[4] as string) });
+      }
+      continue;
+    }
+
     // Sass: the message on the next "SassError:" line, the location on a "  file L:C  root stylesheet" line.
     if (/^\S.*\s-\sError: Module build failed .*sass-loader/.test(text)) {
       const sassError = lines.slice(i + 1, i + 4).find((next) => next.startsWith('SassError:'));

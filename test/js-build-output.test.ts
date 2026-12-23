@@ -62,6 +62,20 @@ describe('JS build output', () => {
   });
 });
 
+describe('an export a library imports that its dependency does not have', () => {
+  it('names the dependency lacking the export, once per export, so a release of it that has one is tried', () => {
+    const log = [
+      "./node_modules/@vendor/picker/fesm2022/vendor-picker.mjs:4193:46-52 - Error: export 'filter' (imported as 'filter') was not found in 'rxjs' (possible exports: ArgumentOutOfRangeError, AsyncSubject)",
+      "./node_modules/@vendor/picker/fesm2022/vendor-picker.mjs:4197:46-52 - Error: export 'filter' (imported as 'filter') was not found in 'rxjs' (possible exports: ArgumentOutOfRangeError, AsyncSubject)",
+      "./src/app/x.ts:3:0-20 - Error: export 'take' (imported as 'take$1') was not found in 'rxjs/operators' (possible exports: map)",
+    ].join('\n');
+    expect(parseBuildOutput(log)).toEqual([
+      { file: 'node_modules/@vendor/picker/fesm2022/vendor-picker.mjs', line: 4193, code: 'missing-export', message: "export 'filter' was not found in 'rxjs'", package: 'rxjs' },
+      { file: 'src/app/x.ts', line: 3, code: 'missing-export', message: "export 'take' was not found in 'rxjs/operators'", package: 'rxjs' },
+    ]);
+  });
+});
+
 describe('View Engine libraries under Angular 16', () => {
   it('names the library a symbol the compiler does not take as a module is imported from', () => {
     const source = [

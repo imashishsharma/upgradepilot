@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Fixer } from '../src/upgrade/fixer.js';
 import { planAngular } from '../src/upgrade/js/angular.js';
-import { frameworkLockstep, frameworkPeers } from '../src/upgrade/js/frameworks.js';
+import { ANGULAR, frameworkLockstep, frameworkPeers } from '../src/upgrade/js/frameworks.js';
 import { JS_REPORT_MD, runAngularUpgrade } from '../src/upgrade/js/loop.js';
 import { readJsProject, setDependencyVersion } from '../src/upgrade/js/project.js';
 import type { Packument, Registry } from '../src/upgrade/js/registry.js';
@@ -333,5 +333,37 @@ describe('the toolchain peers after ng update', () => {
     const result = (await frameworkPeers(dir, manifest, async (name) => (name === 'typescript' ? typescript : null)))!;
     expect(JSON.parse(result.text).devDependencies).toEqual({ typescript: '~4.9.5', karma: '~6.4.0' });
     expect(result.moved).toEqual(['typescript 5.1.6 → 4.9.5 (>=4.8.2 <5.0)']);
+  });
+});
+
+describe('a second entry ng update adds for a package in the other section', () => {
+  it('is removed before install, so the range ng update moved is the one installed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ng-dup-'));
+    const before = '{\n  "dependencies": {\n    "@angular/core": "^16.2.12"\n  },\n  "devDependencies": {\n    "@angular/material": "^16.2.14"\n  }\n}\n';
+    writeFileSync(join(dir, 'package.json'), before);
+    const installs: string[] = [];
+    const result = await ANGULAR.update(
+      { update: ['@angular/core@17'], landing: '17.3.12', to: 17 } as never,
+      {
+        dir,
+        env: {},
+        bin: (name) => name,
+        run: async () => {
+          writeFileSync(join(dir, 'package.json'), '{\n  "dependencies": {\n    "@angular/core": "^17.3.12",\n    "@angular/material": "^16.2.0"\n  },\n  "devDependencies": {\n    "@angular/material": "^17.3.10"\n  }\n}\n');
+          return { exitCode: 0, log: '' } as never;
+        },
+        install: async (label) => {
+          installs.push(readFileSync(join(dir, 'package.json'), 'utf8'));
+          return { ok: true, log: label };
+        },
+        registry: { packument: async () => null } as never,
+      },
+    );
+    expect(result.ok).toBe(true);
+    expect(result.what).toContain('drop the second @angular/material entry it added in the other section');
+    const after = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
+    expect(after.dependencies).toEqual({ '@angular/core': '^17.3.12' });
+    expect(after.devDependencies).toEqual({ '@angular/material': '^17.3.10' });
+    expect(installs.length).toBeGreaterThan(0);
   });
 });
