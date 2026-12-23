@@ -431,10 +431,31 @@ final class JavaFactExtractor {
     private void emitImports(JavaSourceFile cu, String path, String owner) {
         Set<String> seen = new LinkedHashSet<>();
         for (J.Import anImport : cu.getImports()) {
-            // A wildcard import names no type, so there is no edge to draw. The
-            // information loss shows up where it matters -- annotation
-            // resolution, ADR-0005 -- as a diagnostic rather than a guess.
-            if ("*".equals(anImport.getClassName()) || anImport.isStatic()) {
+            if (anImport.isStatic()) {
+                continue;
+            }
+            // A wildcard import names no type itself. The types it brings in
+            // that this file actually uses are known, though: the compiler's
+            // own attribution lists every type in use. An edge goes to each of
+            // those in the imported package, and is marked as earned through
+            // the wildcard. Without it, a mapper and the DTO it returns read as
+            // unconnected.
+            if ("*".equals(anImport.getClassName())) {
+                String pkg = anImport.getPackageName();
+                for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
+                    JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+                    if (fq == null || !pkg.equals(fq.getPackageName())) {
+                        continue;
+                    }
+                    String target = fq.getFullyQualifiedName().replace('$', '.');
+                    if (target.equals(owner) || !seen.add(target)) {
+                        continue;
+                    }
+                    emitter.edge("imports",
+                            new NodeRef("class", owner),
+                            new NodeRef("class", target),
+                            path, line(anImport), Map.of("resolution", TypeResolver.Resolution.WILDCARD_IMPORT.wireName));
+                }
                 continue;
             }
             String target = anImport.getTypeName();

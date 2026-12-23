@@ -680,6 +680,38 @@ class RefusesToGuessTest {
                 "invented a node from XML it never parsed");
     }
 
+    @Test
+    void aWildcardImportEarnsAnEdgeToEachTypeTheFileUses(@TempDir Path repo) throws Exception {
+        write(repo, "src/app/dto/OrderDto.java", """
+                package app.dto;
+                public class OrderDto { }
+                """);
+        write(repo, "src/app/dto/UnusedDto.java", """
+                package app.dto;
+                public class UnusedDto { }
+                """);
+        write(repo, "src/app/mapper/OrderMapper.java", """
+                package app.mapper;
+                import app.dto.*;
+                public interface OrderMapper {
+                    OrderDto toDto(Object order);
+                }
+                """);
+
+        List<JsonNode> facts = extract(repo);
+
+        assertTrue(has(facts, "edge", node ->
+                        "imports".equals(node.path("kind").asText())
+                                && "app.mapper.OrderMapper".equals(node.path("src").path("fqn").asText())
+                                && "app.dto.OrderDto".equals(node.path("dst").path("fqn").asText())
+                                && "wildcard-import".equals(node.path("attrs").path("resolution").asText())),
+                "a mapper importing app.dto.* and returning OrderDto has no edge to OrderDto");
+        assertFalse(has(facts, "edge", node ->
+                        "imports".equals(node.path("kind").asText())
+                                && "app.dto.UnusedDto".equals(node.path("dst").path("fqn").asText())),
+                "a wildcard import drew an edge to a type the file never uses");
+    }
+
     private static void write(Path repo, String relative, String content) throws Exception {
         Path file = repo.resolve(relative);
         Files.createDirectories(file.getParent());
