@@ -71,7 +71,12 @@ jobs:
       # by default, and better-sqlite3's native build is one (2.1.0's first
       # attempt failed every database test for it).
       - run: npm install -g npm@11
+      # Trusted publishing (OIDC) once it is configured for the package on
+      # npmjs.com. A new package name has nothing to configure it on yet, so its
+      # first release uses a short-lived NPM_TOKEN secret, deleted afterwards.
       - run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # After publish: a release with a jar nobody can fetch is recoverable by
       # re-uploading, where a published package pinning a digest for a jar that

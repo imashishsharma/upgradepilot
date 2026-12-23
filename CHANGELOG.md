@@ -10,9 +10,40 @@ schema carries a `user_version` and is migrated forward, and every JSON
 document carries `format`, which moves only for a change a parser could trip
 over.
 
-## [Unreleased]
+## [3.0.0] — 2026-12-24
+
+A new name, UpgradePilot, for what the tool now does: upgrade, secure and
+explain. The package, the command (`upgradepilot`), the config file
+(`upgradepilot.config.json`), the store folder (`.upgradepilot/`) and the
+environment variables (`UPGRADEPILOT_*`) all carry it; the JSON document
+formats are `upgradepilot-*`. That is why this is a major version.
 
 ### Added
+
+- **Angular upgrades**, one major at a time ([ADR-0050](docs/adr/0050-angular-upgrade-one-major-at-a-time.md)):
+  `upgrade plan|run --to angular@N`.
+  - `ng update` runs with its migrations, on a Node every package accepts.
+  - Third-party libraries move to the lowest release whose peer ranges admit
+    the new Angular, read from the npm registry. Scoped siblings move
+    together, and a library with no compatible release is named.
+  - Known fixes cover a library broken inside its own files and Material's
+    removed template APIs. The AI fixer is opt-in.
+  - The project's own Karma config is wrapped, not edited, so every spec's
+    result is read.
+- **React upgrades**: `--to react@N`. React's own packages move to the next
+  major. The React team's codemods run, pinned, with nothing sent to a model.
+  `ReactDOM.render` becomes `createRoot`. Libraries move by their peer ranges.
+  Create React App runs its Jest tests through `react-scripts`.
+- **Spring Boot past the newest recipe**: `--to 4.1`, `4.2` or `latest`. The
+  newest open-source recipe of the major runs, then the Boot version moves to
+  the line's newest patch where the build declares it. The Overview
+  recommends the newest line.
+- **Security fixes that must not break start-up.**
+  - A fix that drags another library across a major is rejected.
+  - With `--start` and `--start-url`, a fix is kept only if the application
+    still starts.
+  - Dependency families and side effects are read from the runtime
+    classpath.
 
 - **The Overview**, a first page for the person who decides ([ADR-0048](docs/adr/0048-the-overview-a-page-for-the-person-who-decides.md)).
   It has a one-line verdict, then at most five risks, each with its evidence
@@ -42,6 +73,14 @@ over.
   closing line in the CLI.
 
 ### Fixed
+
+- Co-change findings, found noisy on a sample application:
+  - A type used from the same package now counts as a dependency (Java's
+    implicit import of its own package).
+  - `package-info.java` and pairs of test files are no longer findings.
+  - A high rating needs at least 5 shared commits.
+
+  On the sample application, 11 high-severity coupling findings became 2.
 
 - Report noise, found on two private applications:
   - A sweep (one tiny edit across many files) takes no part in co-change.

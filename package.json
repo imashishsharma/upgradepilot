@@ -1,6 +1,6 @@
 {
   "name": "upgradepilot",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "mcpName": "io.github.imashishsharma/upgradepilot",
   "description": "Upgrade Spring Boot, Angular and React automatically, one version at a time, kept only if your build and tests agree. Security scan with safe auto-fixes. Legacy code modernization reports with every claim cited. MCP server included.",
   "license": "Apache-2.0",

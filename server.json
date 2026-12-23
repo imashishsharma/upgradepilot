@@ -2,19 +2,19 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.imashishsharma/upgradepilot",
   "title": "UpgradePilot",
-  "description": "Cited structure of Java/Spring/Angular codebases: dependencies, tables, endpoints, hotspots.",
+  "description": "Cited structure, security findings and upgrade plans for Java/Spring, Angular and React codebases.",
   "repository": {
     "url": "https://github.com/imashishsharma/upgradepilot",
     "source": "github"
   },
   "websiteUrl": "https://imashishsharma.github.io/upgradepilot/",
-  "version": "2.2.1",
+  "version": "3.0.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "upgradepilot",
-      "version": "2.2.1",
+      "version": "3.0.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
