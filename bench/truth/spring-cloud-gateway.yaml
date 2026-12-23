@@ -2,7 +2,7 @@ name: spring-cloud-gateway
 sha: 88a92c065767a20a5d37753437d15975a8c06c28
 labelledBy: >
   Labelled by reading the checked-out repo directly (git ls-files,
-  grep/ripgrep, and reading full source), no stratigraph involvement.
+  grep/ripgrep, and reading full source), no upgradepilot involvement.
   Correction to the corpus.yaml `why` note: this is a Maven multi-module
   build (root pom.xml with <modules>, mvnw/.mvn wrapper), not Gradle — no
   build.gradle/settings.gradle exist anywhere in the tree. This is a

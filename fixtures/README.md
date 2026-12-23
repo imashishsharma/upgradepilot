@@ -93,7 +93,7 @@ One deliberate fragility worth knowing about: `@angular/core`, `@angular/router`
 and `rxjs` are **not** installed in this repository, so those imports resolve
 through the import statement rather than through the checker, and the golden
 records `"resolution": "import"` for them. Installing any of those as a
-dependency of `stratigraph` would change the golden. That is a failure worth
+dependency of `upgradepilot` would change the golden. That is a failure worth
 having — it is the difference between the two resolution paths, and it should be
 noticed rather than absorbed.
 

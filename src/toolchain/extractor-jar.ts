@@ -2,7 +2,7 @@
  * Finding the Java extractor jar.
  *
  * Four places someone can put one and one the tool fills in itself: the cache
- * written by `stratigraph fetch-extractor`, which is the path a user who did
+ * written by `upgradepilot fetch-extractor`, which is the path a user who did
  * not build this from a checkout takes (ADR-0004). A locally built jar still
  * wins over a downloaded one, because a developer who just ran maven means the
  * jar they just built.
@@ -19,7 +19,7 @@ import { TOOL_VERSION } from '../version.js';
 import { cachedJarPath, JAR_NAME } from './jar-cache.js';
 
 export { JAR_NAME };
-export const JAR_ENV_VAR = 'STRATIGRAPH_JAVA_JAR';
+export const JAR_ENV_VAR = 'UPGRADEPILOT_JAVA_JAR';
 
 export type JarSource = 'flag' | 'config' | 'env' | 'build' | 'cache';
 
@@ -94,7 +94,7 @@ export function missingJarMessage(options: FindJarOptions = {}): string {
     ...looked.map((entry) => `  ${entry}`),
     '',
     'Download it, verified against the checksum pinned in this package:',
-    '  stratigraph fetch-extractor',
+    '  upgradepilot fetch-extractor',
     '',
     'Or build it from a checkout:',
     '  cd extractors/java && ./mvnw package',

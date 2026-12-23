@@ -12,7 +12,7 @@ const FIXTURE = join(REPO_ROOT, 'fixtures', 'tiny-java');
 
 /**
  * Install the package the way a user does — `npm pack`, then install the
- * tarball — and drive the installed `stratigraph` binary.
+ * tarball — and drive the installed `upgradepilot` binary.
  *
  * Every other test runs the CLI as `node dist/cli.js` or through tsx, where
  * `process.argv[1]` is the module's real path. npm installs the bin as a
@@ -26,7 +26,7 @@ let bin: string;
 
 /**
  * Windows has no extensionless executables. Both `npm` and the installed
- * `stratigraph` are `.cmd` shims there, and since the fix for CVE-2024-27980
+ * `upgradepilot` are `.cmd` shims there, and since the fix for CVE-2024-27980
  * (Node 18.20.2, 20.12.2) Node refuses to run a `.cmd` at all without a shell —
  * which is why this suite was the one thing failing on every Windows runner.
  *
@@ -84,23 +84,23 @@ function run(
 }
 
 beforeAll(async () => {
-  const packDir = mkdtempSync(join(tmpdir(), 'stratigraph-pack-'));
+  const packDir = mkdtempSync(join(tmpdir(), 'upgradepilot-pack-'));
   await npm(['pack', '--pack-destination', packDir], REPO_ROOT);
   const tarball = readdirSync(packDir).find((f) => f.endsWith('.tgz'));
   expect(tarball, 'npm pack produced no tarball').toBeDefined();
 
-  installDir = mkdtempSync(join(tmpdir(), 'stratigraph-install-'));
+  installDir = mkdtempSync(join(tmpdir(), 'upgradepilot-install-'));
   writeFileSync(join(installDir, 'package.json'), JSON.stringify({ name: 'consumer', private: true }));
   await npm(['install', '--no-audit', '--no-fund', join(packDir, tarball as string)], installDir);
 
   // npm writes three shims on Windows — an extensionless sh script for Git
   // Bash, plus `.cmd` and `.ps1`. Only the `.cmd` is what a Windows shell
   // actually runs, so that is the one worth driving.
-  bin = join(installDir, 'node_modules', '.bin', WINDOWS ? 'stratigraph.cmd' : 'stratigraph');
+  bin = join(installDir, 'node_modules', '.bin', WINDOWS ? 'upgradepilot.cmd' : 'upgradepilot');
 }, 300_000);
 
 describe('the installed package', () => {
-  it('installs a stratigraph binary', () => {
+  it('installs a upgradepilot binary', () => {
     expect(existsSync(bin)).toBe(true);
   });
 
@@ -113,7 +113,7 @@ describe('the installed package', () => {
   it('prints help rather than exiting silently', () => {
     const { status, out } = run(['--help']);
     expect(status).toBe(0);
-    expect(out).toMatch(/stratigraph/);
+    expect(out).toMatch(/upgradepilot/);
     expect(out).toMatch(/init/);
   });
 
@@ -121,8 +121,8 @@ describe('the installed package', () => {
     const { status, stdout } = run(['doctor', '--repo', FIXTURE]);
     expect(status).toBe(0);
     // The report is the command's product, so it must be on stdout — otherwise
-    // `stratigraph doctor > report.txt` captures an empty file.
-    expect(stdout).toMatch(/stratigraph/);
+    // `upgradepilot doctor > report.txt` captures an empty file.
+    expect(stdout).toMatch(/upgradepilot/);
     expect(stdout).toMatch(/node/);
     expect(stdout).toMatch(/java/);
   });
@@ -131,7 +131,7 @@ describe('the installed package', () => {
     const { status, out } = run(['init', '--repo', FIXTURE]);
     expect(status).toBe(0);
     expect(out).toMatch(/schema\s+v\d+/);
-    expect(existsSync(join(installDir, '.stratigraph', 'tiny-java.db'))).toBe(true);
+    expect(existsSync(join(installDir, '.upgradepilot', 'tiny-java.db'))).toBe(true);
   });
 
   it('exits non-zero on a bad repo path', () => {
@@ -174,7 +174,7 @@ describe('the installed package', () => {
           clientInfo: { name: 'packaging-test', version: '0.0.0' },
         },
       });
-      expect(initialize.result?.serverInfo?.name).toBe('stratigraph');
+      expect(initialize.result?.serverInfo?.name).toBe('upgradepilot');
 
       child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`);
       const tools = await request(child, { jsonrpc: '2.0', id: 2, method: 'tools/list' });
@@ -230,7 +230,7 @@ describe('package.json bin', () => {
   it('names its command in the form npm 11 keeps on publish', () => {
     // npm 11's publish silently drops a bin entry written "./dist/cli.js"
     // ("script name ... was invalid and removed"): the package would ship
-    // with no `stratigraph` command. Caught on the 2.1.0 release run.
+    // with no `upgradepilot` command. Caught on the 2.1.0 release run.
     const pkg = JSON.parse(readFileSync(join(fileURLToPath(new URL('..', import.meta.url)), 'package.json'), 'utf8')) as {
       bin: Record<string, string>;
     };

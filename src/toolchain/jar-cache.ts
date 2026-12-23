@@ -26,13 +26,13 @@ import { fileURLToPath } from 'node:url';
  * direction; putting the name at the other end would make the two import each
  * other. A tool that reports package cycles should not ship one.
  */
-export const JAR_NAME = 'stratigraph-java-extractor.jar';
+export const JAR_NAME = 'upgradepilot-java-extractor.jar';
 
 /** Where the release publishes the jar. `{version}` is the package version. */
 export const RELEASE_URL_TEMPLATE =
-  'https://github.com/imashishsharma/stratigraph/releases/download/v{version}/' + JAR_NAME;
+  'https://github.com/imashishsharma/upgradepilot/releases/download/v{version}/' + JAR_NAME;
 
-export const CACHE_ENV_VAR = 'STRATIGRAPH_CACHE_HOME';
+export const CACHE_ENV_VAR = 'UPGRADEPILOT_CACHE_HOME';
 
 export interface CacheOptions {
   env?: NodeJS.ProcessEnv | undefined;
@@ -41,7 +41,7 @@ export interface CacheOptions {
 /**
  * The platform cache root.
  *
- * `STRATIGRAPH_CACHE_HOME` first, so an air-gapped or CI environment can point
+ * `UPGRADEPILOT_CACHE_HOME` first, so an air-gapped or CI environment can point
  * at a pre-populated directory and never reach the network at all; then
  * `XDG_CACHE_HOME`; then the platform default. A cache, not config — this holds
  * a file that can always be fetched again, and nothing that cannot.
@@ -53,11 +53,11 @@ export function cacheRoot(options: CacheOptions = {}): string {
 
   if (process.platform === 'win32') {
     const local = env['LOCALAPPDATA'];
-    if (local) return join(local, 'stratigraph', 'cache', 'java-extractor');
+    if (local) return join(local, 'upgradepilot', 'cache', 'java-extractor');
   }
   const xdg = env['XDG_CACHE_HOME'];
-  if (xdg) return join(xdg, 'stratigraph', 'java-extractor');
-  return join(homedir(), '.cache', 'stratigraph', 'java-extractor');
+  if (xdg) return join(xdg, 'upgradepilot', 'java-extractor');
+  return join(homedir(), '.cache', 'upgradepilot', 'java-extractor');
 }
 
 /**
@@ -65,7 +65,7 @@ export function cacheRoot(options: CacheOptions = {}): string {
  *
  * Keyed by version because the extractor and the core are released together and
  * are allowed to disagree about the fact protocol between versions. A single
- * shared path would mean an `npm install stratigraph@1.4` silently ran the 1.5
+ * shared path would mean an `npm install upgradepilot@1.4` silently ran the 1.5
  * extractor.
  */
 export function cachedJarPath(version: string, options: CacheOptions = {}): string {
@@ -161,7 +161,7 @@ export async function fetchJar(options: FetchJarOptions): Promise<FetchJarResult
   const expected = options.checksum === undefined ? pinnedChecksum() : options.checksum;
   if (expected === null) {
     throw new JarFetchError(
-      `this build of stratigraph carries no pinned checksum for the extractor jar, so a ` +
+      `this build of upgradepilot carries no pinned checksum for the extractor jar, so a ` +
         `download could not be verified. That is normal in a checkout: build the jar instead ` +
         `with \`cd extractors/java && ./mvnw package\`, or point at one you already trust ` +
         `with --extractor-jar <path>.`,

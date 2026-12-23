@@ -103,4 +103,4 @@ No recipe error. The failure is the test error above.
 Not at the moment.
 
 ---
-Found with an upgrade benchmark: https://github.com/imashishsharma/stratigraph/tree/main/bench/upgrade-gap
+Found with an upgrade benchmark: https://github.com/imashishsharma/upgradepilot/tree/main/bench/upgrade-gap

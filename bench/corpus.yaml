@@ -1,7 +1,7 @@
-# Benchmark corpus for stratigraph (ADR-0035).
+# Benchmark corpus for upgradepilot (ADR-0035).
 #
 # All 20 repos were cloned with full history (no --depth) into
-# ~/.cache/stratigraph/corpus/<name> and verified locally:
+# ~/.cache/upgradepilot/corpus/<name> and verified locally:
 #   - <dir> exists
 #   - `git -C <dir> rev-parse HEAD` matches the `sha` below
 #   - java/kt/ts file counts below are `git ls-files | grep -cE '\.(java|kt|tsx?)$'`
@@ -78,7 +78,7 @@ repos:
       3804 commits in the 12 months before HEAD (very active). Clone is
       ~1.56GB on disk — over the ~1.5GB avoid-guideline, but this repo is
       explicitly required by name in the corpus brief so it was kept anyway;
-      flagging the size here in case stratigraph's own resource budget needs
+      flagging the size here in case upgradepilot's own resource budget needs
       tuning against it.
     stacks: [angular, typescript]
     config: {}

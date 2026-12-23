@@ -130,7 +130,7 @@ describe('assignFileRoles', () => {
   beforeEach(() => {
     db = openDatabase(':memory:');
     migrate(db);
-    repo = mkdtempSync(join(tmpdir(), 'stratigraph-roles-'));
+    repo = mkdtempSync(join(tmpdir(), 'upgradepilot-roles-'));
     runId = createRun(db, repo).id;
   });
 
@@ -167,7 +167,7 @@ describe('assignFileRoles', () => {
 
 describe('listRepoFiles', () => {
   function tree(files: Record<string, string>): string {
-    const root = mkdtempSync(join(tmpdir(), 'stratigraph-inventory-'));
+    const root = mkdtempSync(join(tmpdir(), 'upgradepilot-inventory-'));
     for (const [path, text] of Object.entries(files)) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), text);

@@ -1,5 +1,5 @@
 name: Design partner request
-description: Run stratigraph's upgrade agent on your Spring Boot services, with help from the maintainer.
+description: Run upgradepilot's upgrade agent on your Spring Boot services, with help from the maintainer.
 title: "Design partner: "
 labels: ["design-partner"]
 body:
@@ -52,7 +52,7 @@ body:
     id: tried
     attributes:
       label: What have you tried so far?
-      description: OpenRewrite alone, `stratigraph upgrade plan`, a manual attempt… and where it got stuck.
+      description: OpenRewrite alone, `upgradepilot upgrade plan`, a manual attempt… and where it got stuck.
     validations:
       required: false
   - type: input

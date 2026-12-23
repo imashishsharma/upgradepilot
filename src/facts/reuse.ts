@@ -82,7 +82,7 @@ export interface InputRecord {
 export function inputFingerprint(repoPath: string, language: Language, identity: string[]): Fingerprint {
   const inputs = scanInputs(repoPath, language, () => null);
   const hash = createHash('sha256');
-  hash.update(`stratigraph-reuse/1\0${language}\0`);
+  hash.update(`upgradepilot-reuse/1\0${language}\0`);
   for (const part of identity) hash.update(`${part}\0`);
   let files = 0;
   for (const [label, record] of Object.entries(inputs)) {

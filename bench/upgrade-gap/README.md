@@ -45,7 +45,7 @@ This is the validation experiment from the Upgrade Agent note ("Validation plan"
 
 ## The upgrade agent on the same 10 repos (2026-10-08)
 
-`stratigraph upgrade run --ai claude-code`
+`upgradepilot upgrade run --ai claude-code`
 ([ADR-0047](../../docs/adr/0047-the-upgrade-agent.md)) ran on the same pinned
 commits with the same JDKs and Maven flags. Each repo was cloned fresh, and
 there were no human edits. To reproduce: `bench/upgrade-gap/agent-bench.sh
@@ -167,7 +167,7 @@ from that run, and checked by re-running the repo:
 
 - `corpus.yaml`: the 10 repos (url, SHA, from-version, recipe, JDKs, why chosen), plus the replaced repo and environment gaps. `corpus.tsv` is the same data in the form `run.sh` loops read.
 - `run.sh NAME URL SHA BASE_JDK TARGET_JDK RECIPE [PHASES]` reproduces one run (clone, baseline, recipe, post build). Env `MVN_ARGS` carries per-repo flags. `summarize_tests.py` sums the surefire and failsafe XML reports.
-- `fix.sh NAME N NOTE` runs one manual fix iteration (rebuild and record). The manual diffs themselves live in the scratch clones under `~/.cache/stratigraph/gapmap/_logs/<repo>/fixN.diff`.
+- `fix.sh NAME N NOTE` runs one manual fix iteration (rebuild and record). The manual diffs themselves live in the scratch clones under `~/.cache/upgradepilot/gapmap/_logs/<repo>/fixN.diff`.
 - `results.json`: per repo, the baseline, recipe diff, post-recipe status, test counts at each stage, and every classified failure. `build_results.py` regenerates it from the raw logs plus the curated classification.
 - `logs/<repo>.txt`: trimmed evidence for each repo, 27 to 170 lines each (`extract_log.py`).
 

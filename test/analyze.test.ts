@@ -35,14 +35,14 @@ let printed: string[];
 let savedEnv: NodeJS.ProcessEnv;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-analyze-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-analyze-'));
   savedEnv = { ...process.env };
   delete process.env['ANTHROPIC_API_KEY'];
   delete process.env['ANTHROPIC_AUTH_TOKEN'];
   process.env['ANTHROPIC_CONFIG_DIR'] = join(cwd, 'no-credentials');
-  process.env['STRATIGRAPH_CONFIG_HOME'] = join(cwd, 'no-user-config');
+  process.env['UPGRADEPILOT_CONFIG_HOME'] = join(cwd, 'no-user-config');
   runInit({ repo: FIXTURE, cwd });
-  dbPath = join(cwd, '.stratigraph', 'tiny-java.db');
+  dbPath = join(cwd, '.upgradepilot', 'tiny-java.db');
   db = openDatabase(dbPath, { mustExist: true });
   runId = createRun(db, FIXTURE).id;
   finishRun(db, runId, 'ok');
@@ -373,7 +373,7 @@ describe('runAnalyze degrading', () => {
 
   it('refuses a store with no runs at all', async () => {
     db.close();
-    const empty = mkdtempSync(join(tmpdir(), 'stratigraph-analyze-'));
+    const empty = mkdtempSync(join(tmpdir(), 'upgradepilot-analyze-'));
     runInit({ repo: FIXTURE, cwd: empty });
     await expect(runAnalyze({ repo: FIXTURE, cwd: empty })).rejects.toThrow(/no runs in/);
   });
@@ -382,7 +382,7 @@ describe('runAnalyze degrading', () => {
 describe('runAnalyze thresholds', () => {
   it('takes maxFilesPerCommit from the config file', async () => {
     writeFileSync(
-      join(cwd, 'stratigraph.config.json'),
+      join(cwd, 'upgradepilot.config.json'),
       JSON.stringify({ history: { maxFilesPerCommit: 2 } }),
     );
     for (let i = 0; i < 8; i += 1) commit(['a.java', 'b.java', 'c.java']);
@@ -397,7 +397,7 @@ describe('runAnalyze thresholds', () => {
 
   it('lets --max-files-per-commit win over the config file', async () => {
     writeFileSync(
-      join(cwd, 'stratigraph.config.json'),
+      join(cwd, 'upgradepilot.config.json'),
       JSON.stringify({ history: { maxFilesPerCommit: 2 } }),
     );
     for (let i = 0; i < 8; i += 1) commit(['a.java', 'b.java', 'c.java']);

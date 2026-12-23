@@ -128,7 +128,7 @@ export function explainHotspots(db: Db, runId: number, ranked: number): string {
   if (window === null || roles === 0) {
     return (
       'This run\'s history was mined before file roles and the hotspot window existed, so ' +
-      'nothing can be ranked. Fix: `stratigraph history`.'
+      'nothing can be ranked. Fix: `upgradepilot history`.'
     );
   }
   if (window.windowStart === null) return 'No commits were mined, so nothing can be ranked.';

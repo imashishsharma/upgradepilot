@@ -60,7 +60,7 @@ export function gitDir(repoPath: string): string {
 }
 
 /** Build output never belongs in an upgrade commit, even in a repo that forgot to ignore it. */
-const BUILD_OUTPUT = /(^|\/)(target|node_modules|\.stratigraph|\.angular)\//;
+const BUILD_OUTPUT = /(^|\/)(target|node_modules|\.upgradepilot|\.angular)\//;
 
 /**
  * Commit what the upgrade changed: modified tracked files, and new files that

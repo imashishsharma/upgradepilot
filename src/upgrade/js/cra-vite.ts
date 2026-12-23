@@ -41,7 +41,7 @@ export function viteConfig(options: { jsxInJs: boolean; svgr: boolean; tests: bo
     "import react from '@vitejs/plugin-react';",
     ...(options.svgr ? ["import svgr from 'vite-plugin-svgr';"] : []),
     '',
-    '// Migrated from Create React App by stratigraph: same output folder, port and env prefix.',
+    '// Migrated from Create React App by upgradepilot: same output folder, port and env prefix.',
     'export default defineConfig({',
     `  plugins: [react()${options.svgr ? ", svgr({ svgrOptions: { exportType: 'named' }, include: '**/*.svg' })" : ''}],`,
     "  envPrefix: 'REACT_APP_',",
@@ -64,7 +64,7 @@ export function viteConfig(options: { jsxInJs: boolean; svgr: boolean; tests: bo
 }
 
 /** Tests written for Jest under CRA: `jest.fn()` and friends work through Vitest's `vi`. */
-export const VITEST_SETUP = `// Written by stratigraph for the Create React App → Vite migration.
+export const VITEST_SETUP = `// Written by upgradepilot for the Create React App → Vite migration.
 import { vi } from 'vitest';
 
 // CRA's tests call jest.fn(), jest.spyOn(), jest.mock(): Vitest's vi has the same shape.

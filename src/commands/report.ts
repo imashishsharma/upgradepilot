@@ -1,5 +1,5 @@
 /**
- * `stratigraph report` — write the presentation layer out to a directory.
+ * `upgradepilot report` — write the presentation layer out to a directory.
  *
  * Layer 5, and like `mcp` it opens the database read-only and derives nothing
  * new. Every diagram is a projection of rows `extract`, `history` and `analyze`
@@ -91,7 +91,7 @@ export function runReport(options: ReportOptions): ReportResult {
   if (!existsSync(config.dbPath)) {
     throw new ReportError(
       `no fact store at ${config.dbPath} — the report only reads, it never extracts. ` +
-        `Run \`stratigraph extract\` and \`stratigraph analyze\` first.`,
+        `Run \`upgradepilot extract\` and \`upgradepilot analyze\` first.`,
     );
   }
 
@@ -170,7 +170,7 @@ export function runReport(options: ReportOptions): ReportResult {
       warn(
         `run ${runId} has no analysis output — no rule was evaluated against it, so the ` +
           `findings list is empty for that reason and not because the repository is clean. ` +
-          `Run \`stratigraph analyze${options.run === undefined ? '' : ` --run ${runId}`}\`, ` +
+          `Run \`upgradepilot analyze${options.run === undefined ? '' : ` --run ${runId}`}\`, ` +
           `then generate this report again.`,
       );
     }

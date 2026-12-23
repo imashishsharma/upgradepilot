@@ -3,28 +3,28 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Stratigraph — architecture maps for Java, Spring Boot &amp; Angular codebases</title>
-<meta name="description" content="Stratigraph reads a Java, Spring Boot and Angular codebase plus its git history and produces C4 architecture diagrams, an ER data model from JPA and Liquibase/Flyway, the HTTP API, hotspots and cited findings — and states what it could not see. Open source, runs locally, with an MCP server for AI agents.">
+<title>UpgradePilot — architecture maps for Java, Spring Boot &amp; Angular codebases</title>
+<meta name="description" content="UpgradePilot reads a Java, Spring Boot and Angular codebase plus its git history and produces C4 architecture diagrams, an ER data model from JPA and Liquibase/Flyway, the HTTP API, hotspots and cited findings — and states what it could not see. Open source, runs locally, with an MCP server for AI agents.">
 <meta name="keywords" content="codebase analysis, software architecture, C4 diagrams, Spring Boot, Java, Angular, legacy code, monolith, ER diagram, JPA, Liquibase, Flyway, hotspots, technical debt, code archaeology, MCP server, static analysis, Spring Boot upgrade, Spring Boot 3 migration, Spring Boot 4, OpenRewrite, javax to jakarta">
-<link rel="canonical" href="https://imashishsharma.github.io/stratigraph/">
+<link rel="canonical" href="https://imashishsharma.github.io/upgradepilot/">
 <meta name="theme-color" content="#0f1c2e">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Stratigraph">
-<meta property="og:title" content="Stratigraph — read the layers of a codebase">
+<meta property="og:site_name" content="UpgradePilot">
+<meta property="og:title" content="UpgradePilot — read the layers of a codebase">
 <meta property="og:description" content="Architecture, data model, HTTP API and risk for Java, Spring Boot & Angular — every claim cited, every view states its coverage. Open source.">
-<meta property="og:url" content="https://imashishsharma.github.io/stratigraph/">
-<meta property="og:image" content="https://imashishsharma.github.io/stratigraph/assets/img/og-image.png">
+<meta property="og:url" content="https://imashishsharma.github.io/upgradepilot/">
+<meta property="og:image" content="https://imashishsharma.github.io/upgradepilot/assets/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Stratigraph: an entity-relationship diagram read from a Spring Boot application's migrations and JPA mappings">
+<meta property="og:image:alt" content="UpgradePilot: an entity-relationship diagram read from a Spring Boot application's migrations and JPA mappings">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Stratigraph — read the layers of a codebase">
+<meta name="twitter:title" content="UpgradePilot — read the layers of a codebase">
 <meta name="twitter:description" content="Architecture, data model, HTTP API and risk for Java, Spring Boot & Angular — every claim cited. Open source.">
-<meta name="twitter:image" content="https://imashishsharma.github.io/stratigraph/assets/img/og-image.png">
+<meta name="twitter:image" content="https://imashishsharma.github.io/upgradepilot/assets/img/og-image.png">
 
 <link rel="stylesheet" href="assets/css/site.css">
 <!-- Google tag (gtag.js), with Consent Mode v2 defaults set before it; see assets/js/analytics.js -->
@@ -36,7 +36,7 @@
   gtag('consent', 'default', Object.assign({ analytics_storage: 'denied', region: ['AT','BE','BG','HR','CY','CZ','DK','EE','FI','FR','DE','GR','HU','IE','IT','LV','LT','LU','MT','NL','PL','PT','RO','SK','SI','ES','SE','IS','LI','NO','GB','CH'] }, noAds));
   gtag('consent', 'default', Object.assign({ analytics_storage: 'granted' }, noAds));
   try {
-    var choice = localStorage.getItem('stratigraph-analytics-consent');
+    var choice = localStorage.getItem('upgradepilot-analytics-consent');
     if (choice === 'granted' || choice === 'denied') gtag('consent', 'update', Object.assign({ analytics_storage: choice }, noAds));
   } catch (e) {}
   gtag('js', new Date());
@@ -48,14 +48,14 @@
 {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
-  "name": "Stratigraph",
-  "alternateName": "stratigraph",
+  "name": "UpgradePilot",
+  "alternateName": "upgradepilot",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS, Linux, Windows",
   "description": "Reads a Java, Spring Boot and Angular codebase and its git history; produces C4 architecture diagrams, an ER data model, the HTTP surface, hotspots, cycles and cited findings, with coverage stated on every view, and an MCP server for AI coding agents.",
-  "url": "https://imashishsharma.github.io/stratigraph/",
-  "downloadUrl": "https://www.npmjs.com/package/stratigraph",
-  "codeRepository": "https://github.com/imashishsharma/stratigraph",
+  "url": "https://imashishsharma.github.io/upgradepilot/",
+  "downloadUrl": "https://www.npmjs.com/package/upgradepilot",
+  "codeRepository": "https://github.com/imashishsharma/upgradepilot",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
   "softwareVersion": "2.0.0",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -67,14 +67,14 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
-    { "@type": "Question", "name": "Does Stratigraph send my code anywhere?",
+    { "@type": "Question", "name": "Does UpgradePilot send my code anywhere?",
       "acceptedAnswer": { "@type": "Answer", "text": "No. Extraction and history mining run entirely on your machine with no network access. The optional interpretation layer sends structural metadata to a model API only if you configure a key, and never raw source unless you pass --send-source. Everything works with --no-llm." } },
     { "@type": "Question", "name": "Which languages and frameworks does it understand?",
       "acceptedAnswer": { "@type": "Answer", "text": "Java and Kotlin with Spring, Spring Boot, JPA/Hibernate, Spring Data and JAX-RS; Liquibase, Flyway and SQL DDL migrations; TypeScript and Angular (NgModules, standalone components, routes, DI); OpenAPI specs; Koa and Express routes." } },
     { "@type": "Question", "name": "Do I need a JDK or a working build?",
       "acceptedAnswer": { "@type": "Answer", "text": "Only for the Java half: the Java extractor needs a JDK 17+. It never runs your build. If your Maven or Gradle dependencies are already in the local cache it uses them offline for richer type information; otherwise it reads source only and says so." } },
     { "@type": "Question", "name": "Is it free?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. Stratigraph is open source under the Apache 2.0 licence and published on npm." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. UpgradePilot is open source under the Apache 2.0 licence and published on npm." } },
     { "@type": "Question", "name": "How accurate is it?",
       "acceptedAnswer": { "@type": "Answer", "text": "It is benchmarked on 20 pinned public repositories against hand-labelled ground truth: 100% entity and table recall, 99% HTTP endpoint recall, 95% injection resolution, 100% of deployables found as containers, and no non-source file in any hotspot list." } }
   ]
@@ -87,9 +87,9 @@
 
 <header class="nav">
   <div class="wrap nav-row">
-    <a class="logo" href="./" aria-label="Stratigraph home">
+    <a class="logo" href="./" aria-label="UpgradePilot home">
       <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg>
-      <span>stratigraph</span>
+      <span>upgradepilot</span>
     </a>
     <nav aria-label="Primary">
       <a href="#features">Features</a>
@@ -98,7 +98,7 @@
       <a href="#upgrade">Upgrades</a>
       <a href="#proof">Benchmark</a>
       <a href="#faq">FAQ</a>
-      <a class="btn btn-ghost" data-track="github_nav" href="https://github.com/imashishsharma/stratigraph">GitHub</a>
+      <a class="btn btn-ghost" data-track="github_nav" href="https://github.com/imashishsharma/upgradepilot">GitHub</a>
     </nav>
   </div>
 </header>
@@ -110,14 +110,14 @@
     <div>
       <p class="eyebrow">Open source · Java · Spring Boot · Angular</p>
       <h1>Read the layers of a codebase.</h1>
-      <p class="lede">Stratigraph reads a large codebase and its git history and gives you the map nobody drew: the deployables and how they depend on each other, the data model, the HTTP API, and where the risk is. Every claim points at a file and line or a commit. Every view says how much of the code it was built from.</p>
+      <p class="lede">UpgradePilot reads a large codebase and its git history and gives you the map nobody drew: the deployables and how they depend on each other, the data model, the HTTP API, and where the risk is. Every claim points at a file and line or a commit. Every view says how much of the code it was built from.</p>
       <div class="cta">
         <div class="cmd" aria-label="Install and run">
-          <code><span class="prompt">$</span> npx stratigraph scan .</code>
-          <button class="copy" type="button" data-copy="npx stratigraph scan ." aria-label="Copy command">Copy</button>
+          <code><span class="prompt">$</span> npx upgradepilot scan .</code>
+          <button class="copy" type="button" data-copy="npx upgradepilot scan ." aria-label="Copy command">Copy</button>
         </div>
         <a class="btn btn-primary" href="#start">Get started</a>
-        <a class="btn btn-ghost" data-track="github_star_hero" href="https://github.com/imashishsharma/stratigraph">Star on GitHub</a>
+        <a class="btn btn-ghost" data-track="github_star_hero" href="https://github.com/imashishsharma/upgradepilot">Star on GitHub</a>
       </div>
       <p class="fine">Apache 2.0 · runs locally · no code leaves your machine</p>
     </div>
@@ -142,7 +142,7 @@
   <div class="wrap narrow">
     <h2>Nobody remembers why it is shaped like this.</h2>
     <p>You inherit a 300,000-line Spring monolith with an Angular front end. The architecture diagram on the wiki is four years old. The people who designed the data model have left. Every change is a guess about what else it touches.</p>
-    <p>Most tools either draw boxes that look confident and are wrong, or give you a thousand lint warnings. Stratigraph is built on one rule: <strong>static analysis produces the facts, and nothing is ever asserted without a citation</strong>. When it could not see something — no JDK, an unread module, a type from a jar — it says so on the page, and withholds a view rather than draw a partial one as if it were whole.</p>
+    <p>Most tools either draw boxes that look confident and are wrong, or give you a thousand lint warnings. UpgradePilot is built on one rule: <strong>static analysis produces the facts, and nothing is ever asserted without a citation</strong>. When it could not see something — no JDK, an unread module, a type from a jar — it says so on the page, and withholds a view rather than draw a partial one as if it were whole.</p>
   </div>
 </section>
 
@@ -185,7 +185,7 @@
       </article>
       <article>
         <h3>Fits in CI</h3>
-        <p><code>--format json</code> on every command, <code>--fail-on</code> severity gates, and <code>stratigraph diff</code> to fail a build only on findings that are new — the gate a repository with existing debt can switch on today.</p>
+        <p><code>--format json</code> on every command, <code>--fail-on</code> severity gates, and <code>upgradepilot diff</code> to fail a build only on findings that are new — the gate a repository with existing debt can switch on today.</p>
       </article>
     </div>
   </div>
@@ -195,7 +195,7 @@
   <div class="wrap">
     <p class="eyebrow center">The report</p>
     <h2 class="center" id="showcase-title">A static HTML report you can hand to anyone.</h2>
-    <p class="center sub">Self-contained, no server, no scripts, prints cleanly. These are real reports of public repositories, generated by <code>stratigraph scan</code>.</p>
+    <p class="center sub">Self-contained, no server, no scripts, prints cleanly. These are real reports of public repositories, generated by <code>upgradepilot scan</code>.</p>
     <div class="tabs" role="tablist" aria-label="Report screenshots">
       <button role="tab" aria-selected="true" aria-controls="shot-summary" id="t-summary">The first hour</button>
       <button role="tab" aria-selected="false" aria-controls="shot-architecture" id="t-architecture">Architecture</button>
@@ -263,7 +263,7 @@
     <div>
       <p class="eyebrow">For agents</p>
       <h2>Ask the codebase, get citations back.</h2>
-      <p>Run <code>stratigraph mcp</code> and connect it to Claude Code, Cursor or any MCP client. Thirteen read-only tools answer structural questions from the stored facts — and every answer ends with the coverage of the view it came from, so the agent knows when an empty answer means “unknown”.</p>
+      <p>Run <code>upgradepilot mcp</code> and connect it to Claude Code, Cursor or any MCP client. Thirteen read-only tools answer structural questions from the stored facts — and every answer ends with the coverage of the view it came from, so the agent knows when an empty answer means “unknown”.</p>
       <ul class="ticks">
         <li><code>what_breaks_if</code> — transitive dependents, the tests that reach them, the endpoints they serve</li>
         <li><code>who_knows</code> — authors, share and recency, from git</li>
@@ -295,7 +295,7 @@ main source files parsed (97%).</span></pre>
     <div>
       <p class="eyebrow">Upgrade agent</p>
       <h2>Spring Boot upgrades that know when to stop.</h2>
-      <p><code>stratigraph upgrade run</code> takes a Maven or Gradle project from Boot 2.7 to 3.5, or from 3.x to 4.0. It runs OpenRewrite's recipe, then works through what the recipe leaves broken, on its own branch. Every change is rebuilt and kept only if the build gets further and no passing test turns red.</p>
+      <p><code>upgradepilot upgrade run</code> takes a Maven or Gradle project from Boot 2.7 to 3.5, or from 3.x to 4.0. It runs OpenRewrite's recipe, then works through what the recipe leaves broken, on its own branch. Every change is rebuilt and kept only if the build gets further and no passing test turns red.</p>
       <ul class="ticks">
         <li><strong>Baseline first:</strong> every test is compared with its own result before the upgrade, so "red" means <em>passed before, fails now</em></li>
         <li><strong>Layered commits:</strong> the recipe, exact known fixes, and AI fixes from Claude Code (opt-in with <code>--ai claude-code</code>), each reviewable on its own</li>
@@ -304,7 +304,7 @@ main source files parsed (97%).</span></pre>
       </ul>
       <div class="table-wrap compact">
         <table>
-          <thead><tr><th>10 public Spring Boot apps</th><th>OpenRewrite alone</th><th>Stratigraph</th></tr></thead>
+          <thead><tr><th>10 public Spring Boot apps</th><th>OpenRewrite alone</th><th>UpgradePilot</th></tr></thead>
           <tbody>
             <tr><td>Every test that passed before still passes, no human edits</td><td>0 / 10</td><td class="ok">5 / 10</td></tr>
             <tr><td>Stopped at a decision that is yours to make, with options</td><td>—</td><td>2 / 10</td></tr>
@@ -313,9 +313,9 @@ main source files parsed (97%).</span></pre>
           </tbody>
         </table>
       </div>
-      <p class="fine"><a data-track="upgrade_benchmark" href="https://github.com/imashishsharma/stratigraph/blob/main/bench/upgrade-gap/README.md">The benchmark, per app, with what is left for each →</a> · <a href="https://github.com/imashishsharma/stratigraph/blob/main/bench/upgrade-fresh/README.md">the unseen apps, and how thin some of their test suites are →</a></p>
+      <p class="fine"><a data-track="upgrade_benchmark" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/upgrade-gap/README.md">The benchmark, per app, with what is left for each →</a> · <a href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/upgrade-fresh/README.md">the unseen apps, and how thin some of their test suites are →</a></p>
     </div>
-<pre class="term" aria-label="Abridged upgrade run and report, from the spring-petclinic-reactjs benchmark run"><span class="c">$ stratigraph upgrade run --to 4.0 --ai claude-code</span>
+<pre class="term" aria-label="Abridged upgrade run and report, from the spring-petclinic-reactjs benchmark run"><span class="c">$ upgradepilot upgrade run --to 4.0 --ai claude-code</span>
 upgrade: baseline 183/183 tests pass
 upgrade: running …boot4.UpgradeSpringBoot_4_0
 upgrade: known fix kept: generate Jakarta API code
@@ -340,10 +340,10 @@ Abridged from the spring-petclinic-reactjs run.</span></pre>
   <div class="wrap">
     <p class="eyebrow center">Measured, not asserted</p>
     <h2 class="center">Benchmarked on 20 public repositories.</h2>
-    <p class="center sub"><code>stratigraph bench</code> runs the full pipeline over a pinned corpus — Spring PetClinic and its variants, JHipster, eladmin, killbill, OpenMRS, nacos, Apache Dubbo, Spring Cloud Gateway, Spring Boot Admin, bitwarden/clients, analog and more — and scores it against ground truth labelled from the source, without the tool.</p>
+    <p class="center sub"><code>upgradepilot bench</code> runs the full pipeline over a pinned corpus — Spring PetClinic and its variants, JHipster, eladmin, killbill, OpenMRS, nacos, Apache Dubbo, Spring Cloud Gateway, Spring Boot Admin, bitwarden/clients, analog and more — and scores it against ground truth labelled from the source, without the tool.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Metric</th><th>Target</th><th>Stratigraph 2.0</th></tr></thead>
+        <thead><tr><th>Metric</th><th>Target</th><th>UpgradePilot 2.0</th></tr></thead>
         <tbody>
           <tr><td>Non-source files (lockfiles, manifests, tests) in the hotspot top 20</td><td>0</td><td class="ok">0</td></tr>
           <tr><td>Hotspot top-10 overlap with a senior engineer's list</td><td>≥ 60%</td><td class="ok">66%</td></tr>
@@ -356,7 +356,7 @@ Abridged from the spring-petclinic-reactjs run.</span></pre>
         </tbody>
       </table>
     </div>
-    <p class="center"><a data-track="scorecard" href="https://github.com/imashishsharma/stratigraph/blob/main/bench/scorecard.md">Read the full scorecard — every miss is listed by name →</a></p>
+    <p class="center"><a data-track="scorecard" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/scorecard.md">Read the full scorecard — every miss is listed by name →</a></p>
   </div>
 </section>
 
@@ -365,17 +365,17 @@ Abridged from the spring-petclinic-reactjs run.</span></pre>
     <p class="eyebrow center">Get started</p>
     <h2 class="center">Five minutes to your first map.</h2>
 <pre class="term"><span class="c"># Node 18.18+; a JDK 17+ for Java code</span>
-npm install -g stratigraph
-stratigraph doctor              <span class="c"># what this machine can analyse</span>
-stratigraph fetch-extractor     <span class="c"># the Java extractor, checksum-verified</span>
+npm install -g upgradepilot
+upgradepilot doctor              <span class="c"># what this machine can analyse</span>
+upgradepilot fetch-extractor     <span class="c"># the Java extractor, checksum-verified</span>
 
 <span class="c"># the whole pipeline, then open the report</span>
-stratigraph scan path/to/repo --no-llm
-open stratigraph-report/index.html
+upgradepilot scan path/to/repo --no-llm
+open upgradepilot-report/index.html
 
 <span class="c"># let your agent query it</span>
-stratigraph mcp --repo path/to/repo</pre>
-    <p class="center fine">Prefer containers? <code>docker run --rm -v "$PWD:/repo:ro" ghcr.io/imashishsharma/stratigraph doctor</code></p>
+upgradepilot mcp --repo path/to/repo</pre>
+    <p class="center fine">Prefer containers? <code>docker run --rm -v "$PWD:/repo:ro" ghcr.io/imashishsharma/upgradepilot doctor</code></p>
   </div>
 </section>
 
@@ -385,8 +385,8 @@ stratigraph mcp --repo path/to/repo</pre>
     <h2 class="center">Run it on your services, with the maintainer.</h2>
     <p>I'm looking for a few teams with Boot 2.x (or 3.x heading to 4.0) services to upgrade with the agent on real code. You get direct help. Anything it can't do yet becomes a fix in the open-source tool. Everything runs on your machine.</p>
     <p class="cta">
-      <a class="btn btn-primary" data-track="design_partner" href="https://github.com/imashishsharma/stratigraph/issues/new?template=design-partner.yml">Become a design partner</a>
-      <a class="btn btn-ghost" data-track="discussion_tried_it" href="https://github.com/imashishsharma/stratigraph/discussions/1">Tried it? Tell us how it went</a>
+      <a class="btn btn-primary" data-track="design_partner" href="https://github.com/imashishsharma/upgradepilot/issues/new?template=design-partner.yml">Become a design partner</a>
+      <a class="btn btn-ghost" data-track="discussion_tried_it" href="https://github.com/imashishsharma/upgradepilot/discussions/1">Tried it? Tell us how it went</a>
     </p>
   </div>
 </section>
@@ -394,12 +394,12 @@ stratigraph mcp --repo path/to/repo</pre>
 <section class="section faq" id="faq">
   <div class="wrap narrow">
     <h2 class="center">Questions</h2>
-    <details><summary>Does Stratigraph send my code anywhere?</summary><p>No. Extraction and history mining run entirely on your machine with no network access. The optional interpretation layer sends structural metadata to a model API only if you configure a key, and never raw source unless you pass <code>--send-source</code>. Everything works with <code>--no-llm</code>. The upgrade agent's AI fixer is opt-in (<code>--ai claude-code</code>): it runs the Claude Code CLI on your machine, under your own Claude account, and says so before it starts.</p></details>
+    <details><summary>Does UpgradePilot send my code anywhere?</summary><p>No. Extraction and history mining run entirely on your machine with no network access. The optional interpretation layer sends structural metadata to a model API only if you configure a key, and never raw source unless you pass <code>--send-source</code>. Everything works with <code>--no-llm</code>. The upgrade agent's AI fixer is opt-in (<code>--ai claude-code</code>): it runs the Claude Code CLI on your machine, under your own Claude account, and says so before it starts.</p></details>
     <details><summary>Which languages and frameworks does it understand?</summary><p>Java and Kotlin with Spring, Spring Boot, JPA/Hibernate, Spring Data and JAX-RS; Liquibase, Flyway and SQL DDL; TypeScript and Angular — NgModules, standalone components, routes and DI; OpenAPI specs; Koa and Express routes.</p></details>
-    <details><summary>Do I need a JDK or a working build?</summary><p>Only for the Java half, which needs a JDK 17+. Analysis never runs your build. If your Maven or Gradle dependencies are already in the local cache it uses them offline for richer types; otherwise it reads source only — and says so in every view. <code>stratigraph upgrade</code> is the exception: upgrading means building, so it runs Maven or Gradle (which download the new versions) on a branch of its own, and never pushes.</p></details>
+    <details><summary>Do I need a JDK or a working build?</summary><p>Only for the Java half, which needs a JDK 17+. Analysis never runs your build. If your Maven or Gradle dependencies are already in the local cache it uses them offline for richer types; otherwise it reads source only — and says so in every view. <code>upgradepilot upgrade</code> is the exception: upgrading means building, so it runs Maven or Gradle (which download the new versions) on a branch of its own, and never pushes.</p></details>
     <details><summary>How does the upgrade agent decide what to fix and what to hand back?</summary><p>It builds and tests the project before touching it, so every later failure is measured against that baseline. Each failure is sorted from its log: <em>mechanical</em> failures get an exact known fix; <em>judgment</em> calls can go to the AI fixer; <em>decisions</em> — an authorisation rule, an HTTP contract — are never attempted and come back with the options. A change is kept only if the build gets further and no passing test turns red.</p></details>
-    <details><summary>How is this different from SonarQube or Structurizr?</summary><p>SonarQube reports rule violations file by file; Structurizr draws the architecture you describe. Stratigraph derives the architecture, data model and API from the code and its history, cites every element, and tells you how much of the code each view covers.</p></details>
-    <details><summary>Is it free?</summary><p>Yes — open source under Apache 2.0, on <a href="https://www.npmjs.com/package/stratigraph">npm</a> and <a href="https://github.com/imashishsharma/stratigraph">GitHub</a>.</p></details>
+    <details><summary>How is this different from SonarQube or Structurizr?</summary><p>SonarQube reports rule violations file by file; Structurizr draws the architecture you describe. UpgradePilot derives the architecture, data model and API from the code and its history, cites every element, and tells you how much of the code each view covers.</p></details>
+    <details><summary>Is it free?</summary><p>Yes — open source under Apache 2.0, on <a href="https://www.npmjs.com/package/upgradepilot">npm</a> and <a href="https://github.com/imashishsharma/upgradepilot">GitHub</a>.</p></details>
   </div>
 </section>
 
@@ -407,14 +407,14 @@ stratigraph mcp --repo path/to/repo</pre>
 
 <footer class="footer">
   <div class="wrap foot-row">
-    <a class="logo" href="./"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg><span>stratigraph</span></a>
+    <a class="logo" href="./"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg><span>upgradepilot</span></a>
     <nav aria-label="Footer">
-      <a href="https://github.com/imashishsharma/stratigraph">GitHub</a>
-      <a href="https://www.npmjs.com/package/stratigraph">npm</a>
-      <a href="https://github.com/imashishsharma/stratigraph/tree/main/docs/adr">Design decisions</a>
-      <a href="https://github.com/imashishsharma/stratigraph/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/imashishsharma/upgradepilot">GitHub</a>
+      <a href="https://www.npmjs.com/package/upgradepilot">npm</a>
+      <a href="https://github.com/imashishsharma/upgradepilot/tree/main/docs/adr">Design decisions</a>
+      <a href="https://github.com/imashishsharma/upgradepilot/blob/main/CHANGELOG.md">Changelog</a>
     </nav>
-    <p class="fine">Apache 2.0<span id="analytics-settings-wrap" hidden> · <button type="button" class="linklike" id="analytics-settings">Analytics settings</button></span> · Named for stratigraphy — reading layers of deposit to reconstruct a site's history.</p>
+    <p class="fine">Apache 2.0<span id="analytics-settings-wrap" hidden> · <button type="button" class="linklike" id="analytics-settings">Analytics settings</button></span></p>
   </div>
 </footer>
 

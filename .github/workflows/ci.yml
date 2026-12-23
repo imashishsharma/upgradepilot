@@ -116,7 +116,7 @@ jobs:
           context: .
           push: false
           load: true
-          tags: stratigraph:ci
+          tags: upgradepilot:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -124,19 +124,19 @@ jobs:
       # prove is that it answers it: a JDK 17, git, and a jar, all inside.
       - name: The image carries its own toolchain
         run: |
-          docker run --rm stratigraph:ci --version
-          docker run --rm stratigraph:ci doctor | tee /tmp/doctor.txt
+          docker run --rm upgradepilot:ci --version
+          docker run --rm upgradepilot:ci doctor | tee /tmp/doctor.txt
           grep -qE '^ok +java ' /tmp/doctor.txt
           grep -qE '^ok +jvm extractor' /tmp/doctor.txt
           grep -qE '^ok +git' /tmp/doctor.txt
 
       - name: Analyse a mounted repository end to end
         run: |
-          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work stratigraph:ci \
+          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work upgradepilot:ci \
             init --repo /repo/fixtures/legacy-java
-          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work stratigraph:ci \
+          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work upgradepilot:ci \
             extract --repo /repo/fixtures/legacy-java
-          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work stratigraph:ci \
+          docker run --rm -v "$PWD:/repo:ro" -v /tmp/out:/work upgradepilot:ci \
             analyze --repo /repo/fixtures/legacy-java --no-llm
 
   no-jdk:

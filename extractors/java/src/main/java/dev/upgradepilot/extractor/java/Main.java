@@ -1,4 +1,4 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
@@ -124,7 +124,7 @@ public final class Main {
     }
 
     private static void usage(PrintStream stderr) {
-        stderr.println("usage: java -jar stratigraph-java-extractor.jar --repo <path> "
+        stderr.println("usage: java -jar upgradepilot-java-extractor.jar --repo <path> "
                 + "[--include <prefix>]... [--exclude <dir>]... [--no-default-excludes]");
         stderr.println("emits NDJSON facts on stdout; progress and diagnostics on stderr");
     }

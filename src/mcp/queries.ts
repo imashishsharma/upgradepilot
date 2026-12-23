@@ -218,7 +218,7 @@ export function describeRun(
   if (!coverage.facts) {
     gaps.push(
       'No code was extracted into this run — every structural answer will be empty ' +
-        'because nothing was parsed, not because nothing is there. Fix: `stratigraph extract`.',
+        'because nothing was parsed, not because nothing is there. Fix: `upgradepilot extract`.',
     );
   } else if (!coverage.staticGraph) {
     gaps.push(
@@ -229,7 +229,7 @@ export function describeRun(
   if (!coverage.history) {
     gaps.push(
       'No git history was mined — hotspots, churn and co-change are unavailable. ' +
-        'Fix: `stratigraph history`.',
+        'Fix: `upgradepilot history`.',
     );
   }
   if (!coverage.interpretation && counts.clusters > 0) {
@@ -242,10 +242,10 @@ export function describeRun(
     gaps.push(
       'No analysis output is stored for this run — no cluster, no finding, no coupled ' +
         'pair. An empty findings list here means no rule was evaluated, not that every ' +
-        'rule passed. Fix: `stratigraph analyze`.',
+        'rule passed. Fix: `upgradepilot analyze`.',
     );
   } else if (counts.clusters === 0) {
-    gaps.push('No clustering has been run for this run. Fix: `stratigraph analyze`.');
+    gaps.push('No clustering has been run for this run. Fix: `upgradepilot analyze`.');
   }
 
   return {
@@ -760,7 +760,7 @@ export function findHotspots(
     note: covered
       ? explainHotspots(db, runId, ranking === 'bus-factor' ? 1 : files.length)
       : 'No history has been mined into this run, so there are no churn or complexity ' +
-        'numbers to rank. Fix: `stratigraph history`.',
+        'numbers to rank. Fix: `upgradepilot history`.',
   };
 }
 

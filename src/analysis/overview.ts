@@ -98,7 +98,7 @@ function securityRisks(db: Db, runId: number): Risk[] {
       evidence: lines.slice(0, 6),
       action:
         'Rotate each credential at its provider first, then load it from the environment or a secret store; ' +
-        '`stratigraph security` lists every one (values are masked).',
+        '`upgradepilot security` lists every one (values are masked).',
       see: 'security',
     });
   }
@@ -198,7 +198,7 @@ function stackRisks(stack: StackItem[]): Risk[] {
       ],
       action:
         item.product === 'spring-boot'
-          ? 'Plan the upgrade: `stratigraph upgrade plan --to 3.5` lists what will break, then `stratigraph upgrade run` does it on a branch.'
+          ? 'Plan the upgrade: `upgradepilot upgrade plan --to 3.5` lists what will break, then `upgradepilot upgrade run` does it on a branch.'
           : `Plan an upgrade to a supported ${item.name} line (${item.latest} is the newest).`,
       see: 'overview',
     };
@@ -331,7 +331,7 @@ function upgradeReadiness(repoPath: string, stack: StackItem[]): UpgradeReadines
         disposition: entry.category.disposition,
         places: entry.hits.length + entry.more,
       })),
-      command: 'stratigraph upgrade plan --to latest',
+      command: 'upgradepilot upgrade plan --to latest',
     },
   ];
 }

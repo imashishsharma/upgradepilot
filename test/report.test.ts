@@ -25,9 +25,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-report-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-report-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, FIXTURE).id;
   finishRun(db, runId, 'ok');
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
@@ -134,7 +134,7 @@ function read(name: string): string {
   return readFileSync(join(cwd, 'arch', name), 'utf8');
 }
 
-describe('stratigraph report', () => {
+describe('upgradepilot report', () => {
   it('writes every output, and only those', () => {
     seedRepository();
     const result = report();
@@ -254,12 +254,12 @@ describe('what the report writes', () => {
   });
 });
 
-describe('stratigraph report refuses', () => {
+describe('upgradepilot report refuses', () => {
   it('when there is no fact store, naming the commands that would make one', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'stratigraph-report-empty-'));
+    const empty = mkdtempSync(join(tmpdir(), 'upgradepilot-report-empty-'));
     expect(() => runReport({ repo: FIXTURE, cwd: empty, out: 'arch' })).toThrow(ReportError);
     expect(() => runReport({ repo: FIXTURE, cwd: empty, out: 'arch' })).toThrow(
-      /stratigraph extract.*stratigraph analyze/s,
+      /upgradepilot extract.*upgradepilot analyze/s,
     );
   });
 
@@ -269,7 +269,7 @@ describe('stratigraph report refuses', () => {
   });
 
   it('when the store has no runs at all', () => {
-    const fresh = mkdtempSync(join(tmpdir(), 'stratigraph-report-fresh-'));
+    const fresh = mkdtempSync(join(tmpdir(), 'upgradepilot-report-fresh-'));
     runInit({ repo: FIXTURE, cwd: fresh });
     expect(() => runReport({ repo: FIXTURE, cwd: fresh, out: 'arch' })).toThrow(/no runs in/);
   });
@@ -313,7 +313,7 @@ describe('a run nobody analysed', () => {
     report();
 
     expect(read('findings.md')).toMatch(/## Limits of this run/);
-    expect(read('findings.md')).toMatch(/stratigraph analyze/);
+    expect(read('findings.md')).toMatch(/upgradepilot analyze/);
   });
 
   it('keeps the clean-result wording once analysis has stored something', () => {
@@ -330,7 +330,7 @@ describe('a branded report (ADR-0025)', () => {
   function brandUp(accent: string): void {
     writeFileSync(join(cwd, 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"/>');
     writeFileSync(
-      join(cwd, 'stratigraph.config.json'),
+      join(cwd, 'upgradepilot.config.json'),
       JSON.stringify({
         report: { brand: { name: 'Acme Corp', logo: 'logo.svg', accent } },
       }),
@@ -377,7 +377,7 @@ describe('a branded report (ADR-0025)', () => {
   it('fails the command on an unreadable logo, not the page on a broken image', () => {
     seedRepository();
     writeFileSync(
-      join(cwd, 'stratigraph.config.json'),
+      join(cwd, 'upgradepilot.config.json'),
       JSON.stringify({ report: { brand: { logo: 'missing.png' } } }),
     );
     expect(() => report()).toThrow(/cannot be read/);
@@ -389,11 +389,11 @@ describe('a repository with Java sources and no JDK', () => {
   // skip (ADR-0032), and the report says so and withholds the views that
   // needed the Java facts (ADR-0033).
   it('says so on the Summary and withholds the architecture', async () => {
-    const repo = mkdtempSync(join(tmpdir(), 'stratigraph-nojdk-'));
+    const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-nojdk-'));
     mkdirSync(join(repo, 'src', 'main', 'java'), { recursive: true });
     writeFileSync(join(repo, 'src', 'main', 'java', 'App.java'), 'class App {}');
     writeFileSync(join(repo, 'src', 'main', 'java', 'Repo.java'), 'class Repo {}');
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-nojdk-store-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-nojdk-store-'));
     runInit({ repo, cwd: dir });
 
     await runExtract({
@@ -429,13 +429,13 @@ describe('a repository with Java sources and no JDK', () => {
   });
 });
 
-describe('stratigraph scan', () => {
+describe('upgradepilot scan', () => {
   it('runs the pipeline on a repository and ends with its coverage, gaps included', async () => {
     const { runScan } = await import('../src/commands/scan.js');
-    const repo = mkdtempSync(join(tmpdir(), 'stratigraph-scan-'));
+    const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-scan-'));
     mkdirSync(join(repo, 'src', 'main', 'java'), { recursive: true });
     writeFileSync(join(repo, 'src', 'main', 'java', 'App.java'), 'class App {}');
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-scan-store-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-scan-store-'));
     const printed: string[] = [];
     const spy = vi.spyOn(process.stdout, 'write').mockImplementation((chunk) => {
       printed.push(String(chunk));

@@ -5,17 +5,17 @@ import { basename, isAbsolute, join, resolve, sep } from 'node:path';
 import { DEFAULT_MIN_RATIO, VIEWS, type CoverageThresholds, type ViewId } from './analysis/coverage.js';
 import { loadDotenv } from './dotenv.js';
 
-export const CONFIG_FILENAME = 'stratigraph.config.json';
+export const CONFIG_FILENAME = 'upgradepilot.config.json';
 
 /**
- * Per-person settings, merged over `stratigraph.config.json`.
+ * Per-person settings, merged over `upgradepilot.config.json`.
  *
  * The shared file describes the project and belongs in version control. This
  * one describes the machine it is running on — a model choice, a credential —
  * and belongs in `.gitignore`. Keeping them apart is what lets a team commit
  * one config and still let each person point at their own key.
  */
-export const LOCAL_CONFIG_FILENAME = 'stratigraph.config.local.json';
+export const LOCAL_CONFIG_FILENAME = 'upgradepilot.config.local.json';
 
 export const DEFAULT_API_KEY_ENV = 'ANTHROPIC_API_KEY';
 
@@ -29,10 +29,10 @@ export const DEFAULT_API_KEY_ENV = 'ANTHROPIC_API_KEY';
  */
 export function userConfigPath(env: NodeJS.ProcessEnv = process.env): string {
   const base =
-    env['STRATIGRAPH_CONFIG_HOME'] ??
+    env['UPGRADEPILOT_CONFIG_HOME'] ??
     (process.platform === 'win32'
-      ? join(env['APPDATA'] ?? homedir(), 'stratigraph')
-      : join(env['XDG_CONFIG_HOME'] ?? join(homedir(), '.config'), 'stratigraph'));
+      ? join(env['APPDATA'] ?? homedir(), 'upgradepilot')
+      : join(env['XDG_CONFIG_HOME'] ?? join(homedir(), '.config'), 'upgradepilot'));
   return join(base, 'config.json');
 }
 
@@ -43,8 +43,8 @@ export interface LlmConfig {
   model: string;
   /**
    * The key itself. Accepted from the two files that are never committed —
-   * `stratigraph.config.local.json` and the user config — and refused in the
-   * shared `stratigraph.config.json`. See `readConfigFile`.
+   * `upgradepilot.config.local.json` and the user config — and refused in the
+   * shared `upgradepilot.config.json`. See `readConfigFile`.
    */
   apiKey: string | null;
   /** Which file supplied `apiKey`, so `doctor` can name it rather than guess. */
@@ -131,7 +131,7 @@ export const DEFAULT_INTERPRET: InterpretConfig = {
 /** Used when `llm.enabled` and nothing more specific was configured. */
 export const DEFAULT_MODEL = 'claude-opus-5';
 
-/** White-label branding for `stratigraph report` (ADR-0025). */
+/** White-label branding for `upgradepilot report` (ADR-0025). */
 export interface ReportConfig {
   brand: {
     name: string | null;
@@ -148,7 +148,7 @@ export interface ReportConfig {
  */
 export type CoverageConfig = CoverageThresholds;
 
-export interface StratigraphConfig {
+export interface UpgradePilotConfig {
   /** Absolute path to the repository under analysis. */
   repoPath: string;
   /** Absolute path to the fact store. Never inside the analysed repo by default. */
@@ -241,9 +241,9 @@ const KNOWN_BRAND_KEYS = new Set(['name', 'logo', 'accent']);
  * Precedence, highest first:
  *
  *   CLI flags
- *   stratigraph.config.local.json   this machine, this project  (gitignored)
- *   stratigraph.config.json         this project, everyone      (committed)
- *   ~/.config/stratigraph/config.json   this person, every project
+ *   upgradepilot.config.local.json   this machine, this project  (gitignored)
+ *   upgradepilot.config.json         this project, everyone      (committed)
+ *   ~/.config/upgradepilot/config.json   this person, every project
  *   defaults
  *
  * The two project files are looked up in the working directory first, then in
@@ -252,7 +252,7 @@ const KNOWN_BRAND_KEYS = new Set(['name', 'logo', 'accent']);
  * project's committed choices should win over a personal default, and anything
  * a person wants to override for one project goes in the local file.
  */
-export function loadConfig(overrides: ConfigOverrides = {}): StratigraphConfig {
+export function loadConfig(overrides: ConfigOverrides = {}): UpgradePilotConfig {
   const cwd = overrides.cwd ?? process.cwd();
   const env = overrides.env ?? process.env;
   const fromCli = overrides.repo;
@@ -316,7 +316,7 @@ export function loadConfig(overrides: ConfigOverrides = {}): StratigraphConfig {
   // override a secret CI exported.
   const dotenv = loadDotenv([cwd, repoPath], env);
 
-  const dbRaw = overrides.db ?? file.db ?? join('.stratigraph', `${basename(repoPath)}.db`);
+  const dbRaw = overrides.db ?? file.db ?? join('.upgradepilot', `${basename(repoPath)}.db`);
   const dbBase = overrides.db ? cwd : configPath && file.db ? dirOf(configPath) : cwd;
 
   return {
@@ -388,7 +388,7 @@ export function loadConfig(overrides: ConfigOverrides = {}): StratigraphConfig {
 }
 
 /** Which files were read, weakest first, for `init` and `doctor` to report. */
-export function describeSource(config: StratigraphConfig): string {
+export function describeSource(config: UpgradePilotConfig): string {
   const files = [config.userSource, config.source, config.localSource].filter(
     (path) => path !== null,
   );

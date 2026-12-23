@@ -1,5 +1,5 @@
 /**
- * `stratigraph upgrade plan|run` — ADR-0047.
+ * `upgradepilot upgrade plan|run` — ADR-0047.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -259,7 +259,7 @@ export function renderReactPlan(planned: NonNullable<Awaited<ReturnType<typeof p
   if (facts.next !== null) lines.push(`Next.js ${facts.next}: its own majors move React too; upgrade Next.js rather than React directly.`);
   const runner = testRunnerOf(project);
   lines.push(runner === null ? 'No test runner found: only the build will vouch for each hop.' : `Tests: ${runner}. A hop is kept only if every test that passed before still passes.`);
-  lines.push(`Run it: stratigraph upgrade run --to react@${hops.at(-1)?.to ?? facts.major}${where === '.' ? '' : ` --dir ${where}`}`);
+  lines.push(`Run it: upgradepilot upgrade run --to react@${hops.at(-1)?.to ?? facts.major}${where === '.' ? '' : ` --dir ${where}`}`);
   return lines.join('\n');
 }
 
@@ -284,7 +284,7 @@ export function renderAngularPlan(planned: NonNullable<Awaited<ReturnType<typeof
       ? 'No test runner found (Karma, Jest, Vitest): only the build will vouch for each hop.'
       : `Tests: ${runner}. A hop is kept only if every test that passed before still passes.`,
   );
-  lines.push(`Run it: stratigraph upgrade run --to angular@${planned.hops.at(-1)?.to ?? planned.facts.major}${where === '.' ? '' : ` --dir ${where}`}`);
+  lines.push(`Run it: upgradepilot upgrade run --to angular@${planned.hops.at(-1)?.to ?? planned.facts.major}${where === '.' ? '' : ` --dir ${where}`}`);
   return lines.join('\n');
 }
 

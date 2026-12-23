@@ -1,4 +1,4 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.Locator;

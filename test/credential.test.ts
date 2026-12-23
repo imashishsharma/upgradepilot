@@ -24,12 +24,12 @@ function llm(overrides: Partial<LlmConfig> = {}): LlmConfig {
 /** An environment with nothing the SDK could pick up on its own. */
 function bareEnv(): NodeJS.ProcessEnv {
   return {
-    ANTHROPIC_CONFIG_DIR: join(tmpdir(), 'stratigraph-no-such-config-dir'),
+    ANTHROPIC_CONFIG_DIR: join(tmpdir(), 'upgradepilot-no-such-config-dir'),
   } as NodeJS.ProcessEnv;
 }
 
 function keyFile(contents: string): string {
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-key-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-key-'));
   const path = join(dir, 'api-key');
   writeFileSync(path, contents);
   return path;
@@ -44,10 +44,10 @@ describe('resolveCredential', () => {
     // When the config records which file it came from, that is what is named.
     expect(
       resolveCredential(
-        llm({ apiKey: 'sk-inline', apiKeySource: '/home/me/.config/stratigraph/config.json' }),
+        llm({ apiKey: 'sk-inline', apiKeySource: '/home/me/.config/upgradepilot/config.json' }),
         bareEnv(),
       )?.describe,
-    ).toBe('/home/me/.config/stratigraph/config.json');
+    ).toBe('/home/me/.config/upgradepilot/config.json');
   });
 
   it('reads a key file, trimming the trailing newline an editor leaves', () => {
@@ -86,7 +86,7 @@ describe('resolveCredential', () => {
   });
 
   it('finds an `ant auth login` profile, so a logged-in user is not told to get a key', () => {
-    const configDir = mkdtempSync(join(tmpdir(), 'stratigraph-ant-'));
+    const configDir = mkdtempSync(join(tmpdir(), 'upgradepilot-ant-'));
     mkdirSync(join(configDir, 'credentials'));
     const env = { ANTHROPIC_CONFIG_DIR: configDir } as NodeJS.ProcessEnv;
 
@@ -112,7 +112,7 @@ describe('resolveCredential', () => {
     // Silently using a different credential than the one someone configured is
     // how the wrong account gets billed.
     const env = { ...bareEnv(), ANTHROPIC_API_KEY: 'sk-env' } as NodeJS.ProcessEnv;
-    const missing = join(tmpdir(), 'stratigraph-no-such-key-file');
+    const missing = join(tmpdir(), 'upgradepilot-no-such-key-file');
 
     expect(() => resolveCredential(llm({ apiKeyFile: missing }), env)).toThrow(InterpretError);
     expect(() => resolveCredential(llm({ apiKeyFile: missing }), env)).toThrow(

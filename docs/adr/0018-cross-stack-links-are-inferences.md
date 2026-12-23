@@ -168,7 +168,7 @@ reports nothing at all and says so. That is the failure mode this ADR chose.
   meaningful: every inferred edge can be opened at its cited line and compared
   against the `@GetMapping` it claims to reach.
 - Both stacks must be extracted into one run for any of this to exist. That is
-  what `stratigraph extract` now guarantees, and a run holding only one stack
+  what `upgradepilot extract` now guarantees, and a run holding only one stack
   produces zero links rather than a wrong number of them.
 
 ## Amendment (2.0.1)

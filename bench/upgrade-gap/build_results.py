@@ -5,7 +5,7 @@ Counts (tests, diff stats, exit codes) are read from the logs; failures, categor
 judgment/mechanical and minute estimates are the hand-classified part of the gap map."""
 import json, os, re
 
-G = os.path.expanduser(os.environ.get("GAPMAP", "~/.cache/stratigraph/gapmap"))
+G = os.path.expanduser(os.environ.get("GAPMAP", "~/.cache/upgradepilot/gapmap"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 def rd(n, f, d=None):

@@ -15,7 +15,7 @@ labelledBy: >
   are the two WAR profiles (killbill, killpay) confirmed via
   <packaging>war</packaging>; all other modules are <packaging>jar</packaging>
   libraries or the root/`profiles` aggregator poms, not containers.
-  `endpoints` were extracted with a small script (not stratigraph) that
+  `endpoints` were extracted with a small script (not upgradepilot) that
   parses the 28 JAX-RS resource classes under jaxrs/src/main/java/.../resources,
   resolves class- and method-level @Path string-literal concatenations
   against the named constants defined in JaxrsResource.java (e.g.

@@ -67,7 +67,7 @@ export async function runHistory(options: HistoryOptions): Promise<HistoryResult
   if (toplevel === null) {
     throw new HistoryError(
       `${config.repoPath} is not inside a git repository — history mining needs one. ` +
-        `Run \`stratigraph doctor\` to check that git is on the PATH.`,
+        `Run \`upgradepilot doctor\` to check that git is on the PATH.`,
     );
   }
   const shallow = isShallowClone(config.repoPath);
@@ -86,7 +86,7 @@ export async function runHistory(options: HistoryOptions): Promise<HistoryResult
     info(`git: analysing ${prefix} of the repository at ${toplevel}`);
   }
 
-  requireStore(config.dbPath, 'run `stratigraph init` first, then this command again.');
+  requireStore(config.dbPath, 'run `upgradepilot init` first, then this command again.');
   const db = openDatabase(config.dbPath, { mustExist: true });
   try {
     assertSchemaCurrent(db);
@@ -189,7 +189,7 @@ function checkRun(run: Run, repoPath: string): void {
     warn(
       `run ${run.id} recorded HEAD ${run.repoHead.slice(0, 10)}, but the repository is now at ` +
         `${head.slice(0, 10)} — its facts and this history describe different snapshots. ` +
-        `Re-run \`stratigraph extract\` to line them up.`,
+        `Re-run \`upgradepilot extract\` to line them up.`,
     );
   }
 }

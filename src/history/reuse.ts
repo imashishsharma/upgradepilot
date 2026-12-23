@@ -40,7 +40,7 @@ export function historyKey(input: HistoryKeyInput): string | null {
   if (input.since !== null && !/^\d{4}-\d{2}-\d{2}/.test(input.since)) return null;
   const hash = createHash('sha256');
   const part = (value: string) => hash.update(`${value}\0`);
-  part('stratigraph-history/1');
+  part('upgradepilot-history/1');
   part(TOOL_VERSION);
   part(input.head);
   part(input.since ?? '');

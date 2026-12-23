@@ -33,7 +33,7 @@ beforeEach(() => {
   process.env['GIT_AUTHOR_EMAIL'] = 't@example.invalid';
   process.env['GIT_COMMITTER_NAME'] = 'T';
   process.env['GIT_COMMITTER_EMAIL'] = 't@example.invalid';
-  repo = mkdtempSync(join(tmpdir(), 'stratigraph-secfix-'));
+  repo = mkdtempSync(join(tmpdir(), 'upgradepilot-secfix-'));
   gitIn(repo, ['init', '-q', '-b', 'main']);
   const files: Record<string, string> = {
     'build.gradle': "plugins {\n    id 'org.springframework.boot' version '3.4.1'\n}\ndependencies {\n    implementation 'org.yaml:snakeyaml:1.25'\n    implementation 'com.acme:widgets:2.0.0'\n}\n",
@@ -45,9 +45,9 @@ beforeEach(() => {
   }
   gitIn(repo, ['add', '-A']);
   gitIn(repo, ['commit', '-q', '-m', 'initial']);
-  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-secfix-cwd-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-secfix-cwd-'));
   runInit({ repo, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', `${repo.split('/').pop()}.db`), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', `${repo.split('/').pop()}.db`), { mustExist: true });
   runId = createRun(db, repo).id;
   const finding = db.prepare(`INSERT INTO finding (run_id, rule, title, detail, severity) VALUES (?, ?, ?, ?, ?)`);
   finding.run(runId, 'vulnerable-dependency', 'org.yaml:snakeyaml 1.25: CVE-2022-1471', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 1.25\nfixVersion: 1.33\nadvisory: GHSA-mjmj high https://osv.dev/vulnerability/GHSA-mjmj s', 'high');
@@ -102,7 +102,7 @@ describe('security --fix', () => {
     expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("'org.yaml:snakeyaml:1.33'");
     expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("'com.acme:widgets:2.0.0'");
     expect(readFileSync(join(repo, 'src/main/resources/config/application-prod.yml'), 'utf8')).toContain('include-stacktrace: never');
-    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/security-fixes');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upgradepilot/security-fixes');
     expect(readFileSync(join(repo, FIX_REPORT), 'utf8')).toContain('## Needs your decision');
     expect(gitIn(repo, ['log', '--format=%s', 'main..HEAD'])).toContain('security: upgrade org.yaml:snakeyaml 1.25 → 1.33');
   });

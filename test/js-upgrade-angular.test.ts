@@ -58,7 +58,7 @@ beforeEach(() => {
   process.env['GIT_AUTHOR_EMAIL'] = 't@example.invalid';
   process.env['GIT_COMMITTER_NAME'] = 'T';
   process.env['GIT_COMMITTER_EMAIL'] = 't@example.invalid';
-  repo = mkdtempSync(join(tmpdir(), 'stratigraph-ng-'));
+  repo = mkdtempSync(join(tmpdir(), 'upgradepilot-ng-'));
   gitIn(repo, ['init', '-q', '-b', 'main']);
   write(
     repo,
@@ -194,7 +194,7 @@ describe('Angular upgrade run', () => {
       ['AI fix for 1 build error(s) after Angular 17', true],
     ]);
     expect(installed(repo, 'ngx-widget')).toBe('2.1.0');
-    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/upgrade-angular-17');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upgradepilot/upgrade-angular-17');
     const md = readFileSync(join(repo, JS_REPORT_MD), 'utf8');
     expect(md).toContain('## Angular 16 → 17 (17.3.0): done');
     expect(md).toContain('ngx-dead 1.0.0 (its newest release asks for ^16.0.0)');

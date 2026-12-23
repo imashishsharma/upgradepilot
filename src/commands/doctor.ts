@@ -7,7 +7,7 @@ import {
   LOCAL_CONFIG_FILENAME,
   userConfigPath,
   type ConfigOverrides,
-  type StratigraphConfig,
+  type UpgradePilotConfig,
 } from '../config.js';
 import { currentVersion, openDatabase } from '../db/database.js';
 import { SCHEMA_VERSION } from '../db/migrations/index.js';
@@ -35,7 +35,7 @@ export function runDoctor(overrides: ConfigOverrides): Check[] {
   const checks: Check[] = [];
 
   checks.push({
-    name: 'stratigraph',
+    name: 'upgradepilot',
     status: 'ok',
     detail: `v${TOOL_VERSION}, fact-store schema v${SCHEMA_VERSION}`,
   });
@@ -100,7 +100,7 @@ export function runDoctor(overrides: ConfigOverrides): Check[] {
               ? // No pinned checksum means this is a checkout, where maven is
                 // the route and a download would be refused anyway.
                 `jar not found — build it with \`cd extractors/java && ./mvnw package\`, or set java.jar / ${JAR_ENV_VAR}`
-              : `jar not found — run \`stratigraph fetch-extractor\` to download it (verified), or set java.jar / ${JAR_ENV_VAR}`,
+              : `jar not found — run \`upgradepilot fetch-extractor\` to download it (verified), or set java.jar / ${JAR_ENV_VAR}`,
         },
   );
 
@@ -137,13 +137,13 @@ export function runDoctor(overrides: ConfigOverrides): Check[] {
         detail:
           version === SCHEMA_VERSION
             ? `${config.dbPath} (schema v${version})`
-            : `${config.dbPath} is at schema v${version}, tool expects v${SCHEMA_VERSION} — run \`stratigraph init\``,
+            : `${config.dbPath} is at schema v${version}, tool expects v${SCHEMA_VERSION} — run \`upgradepilot init\``,
       });
     } else {
       checks.push({
         name: 'database',
         status: 'missing',
-        detail: `${config.dbPath} does not exist yet — run \`stratigraph init\``,
+        detail: `${config.dbPath} does not exist yet — run \`upgradepilot init\``,
       });
     }
   } catch (err) {
@@ -161,7 +161,7 @@ export function runDoctor(overrides: ConfigOverrides): Check[] {
  * is a warning, not an error: the structural report is the larger half of what
  * this tool does and needs no model at all.
  */
-function modelCheck(config: StratigraphConfig, env: NodeJS.ProcessEnv): Check {
+function modelCheck(config: UpgradePilotConfig, env: NodeJS.ProcessEnv): Check {
   if (!config.llm.enabled) {
     return {
       name: 'model',

@@ -1,7 +1,7 @@
 /**
- * The upgrade paths `stratigraph upgrade` knows, and the recipe versions it
+ * The upgrade paths `upgradepilot upgrade` knows, and the recipe versions it
  * pins — ADR-0047. Pinned so a run is reproducible; overridable because
- * rewrite-spring moves faster than stratigraph releases.
+ * rewrite-spring moves faster than upgradepilot releases.
  */
 
 export interface UpgradeTarget {
@@ -37,7 +37,7 @@ export function resolveTarget(to: string, lines: Map<string, string> | null): Up
   const landOn = line === undefined ? undefined : lines.get(line);
   if (line === undefined || landOn === undefined || !supported.includes(line)) {
     const noRecipe = line !== undefined && lines.has(line) ? ` (no open-source recipe reaches Spring Boot ${line.split('.')[0]} yet)` : '';
-    throw new Error(`unknown target "${to}"${noRecipe}; released lines stratigraph can reach: ${supported.filter((l) => Number(l.split('.')[0]) >= 3).join(', ')}, or latest`);
+    throw new Error(`unknown target "${to}"${noRecipe}; released lines upgradepilot can reach: ${supported.filter((l) => Number(l.split('.')[0]) >= 3).join(', ')}, or latest`);
   }
   const major = Number(line.split('.')[0]);
   const base = TARGETS[RECIPE_FOR_MAJOR[major]!]!;

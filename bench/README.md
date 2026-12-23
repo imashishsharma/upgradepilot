@@ -1,12 +1,12 @@
 # The benchmark corpus
 
-`stratigraph bench` (ADR-0035) runs the whole pipeline over the public repositories
+`upgradepilot bench` (ADR-0035) runs the whole pipeline over the public repositories
 listed in `corpus.yaml`, each pinned to a commit, and scores the output against
 hand-labelled ground truth in `truth/<name>.yaml`.
 
-Ground truth is labelled **without stratigraph**: by reading the repository's source,
+Ground truth is labelled **without upgradepilot**: by reading the repository's source,
 build files, migrations and git history directly. A truth file derived from
-stratigraph's own output would measure nothing.
+upgradepilot's own output would measure nothing.
 
 Only public repositories. Nothing employer-derived, ever (CLAUDE.md, "Data handling").
 
@@ -19,7 +19,7 @@ repos:
     sha: 0123456789abcdef0123456789abcdef01234567   # full 40-char commit
     why: small sanity baseline             # what this repo tests
     stacks: [java]                          # java | kotlin | angular | typescript
-    config: {}                              # optional stratigraph.config.json overrides
+    config: {}                              # optional upgradepilot.config.json overrides
 ```
 
 ## `truth/<name>.yaml`

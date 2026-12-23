@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 
 import { startsUp } from '../src/upgrade/start-check.js';
 
-const dir = mkdtempSync(join(tmpdir(), 'stratigraph-start-'));
+const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-start-'));
 
 describe('start check', () => {
   it('passes when the URL answers while the application runs, and stops it', async () => {

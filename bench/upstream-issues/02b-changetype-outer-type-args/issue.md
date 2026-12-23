@@ -117,4 +117,4 @@ No recipe error. The failures are the compile errors above.
 Not at the moment.
 
 ---
-Found with an upgrade benchmark: https://github.com/imashishsharma/stratigraph/tree/main/bench/upgrade-gap
+Found with an upgrade benchmark: https://github.com/imashishsharma/upgradepilot/tree/main/bench/upgrade-gap

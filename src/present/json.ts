@@ -28,13 +28,13 @@ import type { GateResult, RankedFindings } from './findings.js';
 export const JSON_FORMAT_VERSION = 1;
 
 export interface Envelope {
-  stratigraph: string;
+  upgradepilot: string;
   format: number;
   command: string;
 }
 
 export function envelope(command: string): Envelope {
-  return { stratigraph: TOOL_VERSION, format: JSON_FORMAT_VERSION, command };
+  return { upgradepilot: TOOL_VERSION, format: JSON_FORMAT_VERSION, command };
 }
 
 /** The run a document describes, and what it could not answer. */

@@ -20,7 +20,7 @@
   var gtag = window.gtag;
   if (typeof gtag !== 'function') return;
 
-  var KEY = 'stratigraph-analytics-consent';
+  var KEY = 'upgradepilot-analytics-consent';
   var NO_ADS = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
   function consent(state) {
     return Object.assign({ analytics_storage: state }, NO_ADS);

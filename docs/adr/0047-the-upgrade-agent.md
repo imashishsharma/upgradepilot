@@ -29,13 +29,13 @@ The product's rules apply here too:
 
 ## Decision
 
-`stratigraph upgrade plan` and `stratigraph upgrade run`, for Maven projects,
+`upgradepilot upgrade plan` and `upgradepilot upgrade run`, for Maven projects,
 with Spring Boot 2.7 → 3.5 as the first path and 3.x → 4.0 as the second.
 
 ### The run
 
 1. **Preconditions.** The work tree must be clean. The run works on a new
-   branch, `stratigraph/upgrade-spring-boot-<to>`, and never on the branch the
+   branch, `upgradepilot/upgrade-spring-boot-<to>`, and never on the branch the
    user is on.
 2. **Baseline.** `mvn verify` with the JDK the project declares, keeping going
    past test failures. Every test's outcome is read from the Surefire/Failsafe
@@ -152,7 +152,7 @@ product note, and the gap map covered only Maven.
 ## Consequences
 
 - The upgrade command builds, downloads and edits, so it is the first part of
-  stratigraph that is not read-only. It confines itself to a branch and a
+  upgradepilot that is not read-only. It confines itself to a branch and a
   clean tree, and it never pushes.
 - Category rules are pattern-matched, and every pattern is tested against a
   real excerpt. An unrecognised failure is reported as `uncategorised` with

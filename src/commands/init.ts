@@ -9,7 +9,7 @@ import {
   LOCAL_CONFIG_FILENAME,
   userConfigPath,
   type ConfigOverrides,
-  type StratigraphConfig,
+  type UpgradePilotConfig,
 } from '../config.js';
 import { configTemplate } from '../config-template.js';
 import { resolveCredential, type Credential } from '../interpret/client.js';
@@ -19,7 +19,7 @@ import { info, warn } from '../log.js';
 
 export interface InitOptions extends ConfigOverrides {
   /**
-   * Write `stratigraph.config.json` as well as the database.
+   * Write `upgradepilot.config.json` as well as the database.
    *
    * Off by default: `init` is also the migrate command, and a routine
    * re-run should not start dropping files into someone's directory.
@@ -96,12 +96,12 @@ export function runInit(overrides: InitOptions): InitResult {
 }
 
 /**
- * Write a starter `stratigraph.config.json`, holding the defaults spelled out.
+ * Write a starter `upgradepilot.config.json`, holding the defaults spelled out.
  *
  * Never overwrites: a config file is something someone edited, and silently
  * replacing it is unrecoverable. An existing file is reported and left alone.
  */
-function writeConfigFile(config: StratigraphConfig, cwd: string): string | null {
+function writeConfigFile(config: UpgradePilotConfig, cwd: string): string | null {
   const path = join(cwd, CONFIG_FILENAME);
   if (existsSync(path)) {
     info(`config      ${short(path)} already exists — left untouched`);
@@ -120,7 +120,7 @@ function writeConfigFile(config: StratigraphConfig, cwd: string): string | null 
  * sets the tool up rather than only when they later wonder why the report has
  * no names in it.
  */
-function reportInterpretation(config: StratigraphConfig, env: NodeJS.ProcessEnv): void {
+function reportInterpretation(config: UpgradePilotConfig, env: NodeJS.ProcessEnv): void {
   if (!config.llm.enabled) {
     info('interpretation disabled — structural output only');
     return;

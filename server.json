@@ -1,19 +1,19 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.imashishsharma/stratigraph",
-  "title": "Stratigraph",
+  "name": "io.github.imashishsharma/upgradepilot",
+  "title": "UpgradePilot",
   "description": "Cited structure of Java/Spring/Angular codebases: dependencies, tables, endpoints, hotspots.",
   "repository": {
-    "url": "https://github.com/imashishsharma/stratigraph",
+    "url": "https://github.com/imashishsharma/upgradepilot",
     "source": "github"
   },
-  "websiteUrl": "https://imashishsharma.github.io/stratigraph/",
+  "websiteUrl": "https://imashishsharma.github.io/upgradepilot/",
   "version": "2.2.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
-      "identifier": "stratigraph",
+      "identifier": "upgradepilot",
       "version": "2.2.1",
       "runtimeHint": "npx",
       "transport": {

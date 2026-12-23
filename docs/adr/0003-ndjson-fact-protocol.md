@@ -22,7 +22,7 @@ Five record types, versioned by a `v` field: `meta`, `file`, `node`, `edge`,
 Nodes are identified by `(kind, fqn)` strings assigned by the extractor. Edges
 reference endpoints by that pair rather than by database id, so an extractor
 never needs to know anything about the store — and its output can be captured to
-a file, diffed in review, and replayed with `stratigraph ingest --from`.
+a file, diffed in review, and replayed with `upgradepilot ingest --from`.
 
 The core validates every line and **throws on the first malformed one**. A fact
 that fails validation is a bug in an extractor; skipping it would silently
@@ -47,7 +47,7 @@ unenforceable at a single choke point.
 
 ## Consequences
 
-- `extractor | stratigraph ingest` works, and so does capturing facts to a file
+- `extractor | upgradepilot ingest` works, and so does capturing facts to a file
   for fixture tests that assert exact output (a CLAUDE.md requirement).
 - Protocol changes need a `v` bump and a compatibility decision.
 - Ingest is currently one process reading one stream. Parallel extractors will

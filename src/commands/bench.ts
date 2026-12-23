@@ -1,9 +1,9 @@
 /**
- * `stratigraph bench` — quality measured, not asserted (ADR-0035).
+ * `upgradepilot bench` — quality measured, not asserted (ADR-0035).
  *
  * Runs the whole pipeline (`extract`, `history`, `analyze --no-llm`, `report`)
  * over every repository in the pinned corpus and scores the stored output
- * against ground truth labelled without stratigraph. The scorecard it writes is
+ * against ground truth labelled without upgradepilot. The scorecard it writes is
  * the only evidence the README is allowed to cite.
  *
  * Cloning is the one network step in this project outside the model call, so
@@ -44,7 +44,7 @@ export interface BenchOptions {
   cwd?: string | undefined;
   corpus?: string | undefined;
   truth?: string | undefined;
-  /** Where clones live. Default `~/.cache/stratigraph/corpus`. */
+  /** Where clones live. Default `~/.cache/upgradepilot/corpus`. */
   cache?: string | undefined;
   /** Where each repository's store and report, and the scorecard, go. */
   out?: string | undefined;
@@ -89,7 +89,7 @@ export interface Scorecard {
 
 export async function runBench(options: BenchOptions): Promise<Scorecard> {
   const cwd = options.cwd ?? process.cwd();
-  const out = resolve(cwd, options.out ?? join('.stratigraph', 'bench'));
+  const out = resolve(cwd, options.out ?? join('.upgradepilot', 'bench'));
   mkdirSync(out, { recursive: true });
 
   if (options.privateRepo !== undefined) {
@@ -108,7 +108,7 @@ export async function runBench(options: BenchOptions): Promise<Scorecard> {
 
   const corpusPath = resolve(cwd, options.corpus ?? join('bench', 'corpus.yaml'));
   const truthDir = resolve(cwd, options.truth ?? join('bench', 'truth'));
-  const cache = resolve(options.cache ?? join(homedir(), '.cache', 'stratigraph', 'corpus'));
+  const cache = resolve(options.cache ?? join(homedir(), '.cache', 'upgradepilot', 'corpus'));
   let corpus = loadCorpus(corpusPath);
   if (options.only !== undefined && options.only.length > 0) {
     const unknown = options.only.filter((name) => !corpus.some((entry) => entry.name === name));
@@ -184,12 +184,12 @@ async function runOne(
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
   writeFileSync(
-    join(work, 'stratigraph.config.json'),
+    join(work, 'upgradepilot.config.json'),
     JSON.stringify({ ...entry.config, repo, db: 'store.db', llm: { enabled: false } }, null, 2),
   );
   // No user config and no .env from the machine running the bench: the
   // scorecard must not depend on who ran it.
-  const env = { ...process.env, STRATIGRAPH_CONFIG_HOME: join(work, 'no-user-config') };
+  const env = { ...process.env, UPGRADEPILOT_CONFIG_HOME: join(work, 'no-user-config') };
   const common = {
     cwd: work,
     env,
@@ -222,7 +222,7 @@ function score(
   started: number,
   processEnv: NodeJS.ProcessEnv,
 ): RepoResult {
-  const env = { ...processEnv, STRATIGRAPH_CONFIG_HOME: join(work, 'no-user-config') };
+  const env = { ...processEnv, UPGRADEPILOT_CONFIG_HOME: join(work, 'no-user-config') };
   const config = loadConfig({ cwd: work, env });
   const db = openDatabase(config.dbPath, { mustExist: true, readonly: true });
   try {
@@ -338,9 +338,9 @@ function fmtRatio(ratio: Ratio | null): string {
 
 export function toMarkdown(card: Scorecard): string {
   const lines = [
-    '# stratigraph benchmark scorecard',
+    '# upgradepilot benchmark scorecard',
     '',
-    `Generated ${card.generatedAt}. Ground truth is labelled without stratigraph (ADR-0035).`,
+    `Generated ${card.generatedAt}. Ground truth is labelled without upgradepilot (ADR-0035).`,
     '',
     '## Targets',
     '',

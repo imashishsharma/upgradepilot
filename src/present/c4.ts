@@ -296,7 +296,7 @@ function buildContainer(
   if (modules.length === 0) {
     notes.push(
       'No build module was observed, so this run has no containers. Run ' +
-        '`stratigraph extract` — history alone cannot say what is deployed.',
+        '`upgradepilot extract` — history alone cannot say what is deployed.',
     );
   } else if (fallback) {
     notes.push(

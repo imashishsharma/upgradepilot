@@ -47,7 +47,7 @@ const POM = (boot: string, extra = '') => `<project>
 `;
 
 function repoWith(files: Record<string, string>): string {
-  const repo = mkdtempSync(join(tmpdir(), 'stratigraph-upgrade-'));
+  const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-upgrade-'));
   gitIn(repo, ['init', '-q', '-b', 'main']);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -140,7 +140,7 @@ describe('upgrade run', () => {
     expect(report.final?.stillFailing).toEqual(['demo.AppTest#needsDocker']);
     expect(calls).toEqual(['baseline', 'recipe', 'build-1', 'build-3']);
 
-    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/upgrade-spring-boot-3.5');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upgradepilot/upgrade-spring-boot-3.5');
     expect(gitIn(repo, ['log', '--format=%s', 'main']).trim()).toBe('initial');
     expect(readFileSync(join(repo, 'notes.txt'), 'utf8')).toBe('mine, untracked');
     expect(gitIn(repo, ['ls-files', 'notes.txt']).trim()).toBe('');

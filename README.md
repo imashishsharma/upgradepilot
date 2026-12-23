@@ -1,21 +1,23 @@
-# stratigraph
+# UpgradePilot
 
-**Upgrade Spring Boot with your tests as the judge, and map large Java, Spring and Angular codebases with every claim cited.**
+**Upgrade Spring Boot, Angular and React automatically, one version at a time, with your build and tests as the judge. Find and safely fix security problems. Explain a legacy codebase to the people who decide, with every claim cited.**
 
-[![npm](https://img.shields.io/npm/v/stratigraph)](https://www.npmjs.com/package/stratigraph)
-[![CI](https://github.com/imashishsharma/stratigraph/actions/workflows/ci.yml/badge.svg)](https://github.com/imashishsharma/stratigraph/actions/workflows/ci.yml)
+Open source legacy code modernization for Java, Spring Boot, Angular and React. It runs on your machine.
+
+[![npm](https://img.shields.io/npm/v/upgradepilot)](https://www.npmjs.com/package/upgradepilot)
+[![CI](https://github.com/imashishsharma/upgradepilot/actions/workflows/ci.yml/badge.svg)](https://github.com/imashishsharma/upgradepilot/actions/workflows/ci.yml)
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.imashishsharma%2Fstratigraph-6f42c1)](https://registry.modelcontextprotocol.io)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.imashishsharma%2Fupgradepilot-6f42c1)](https://registry.modelcontextprotocol.io)
 
-**Website:** https://imashishsharma.github.io/stratigraph/ · open source, runs locally
+**Website:** https://imashishsharma.github.io/upgradepilot/ · open source, runs locally
 
-![An ER diagram stratigraph read from a Spring Boot application's JPA mappings and migrations](https://imashishsharma.github.io/stratigraph/assets/img/og-image.png)
+![An ER diagram upgradepilot read from a Spring Boot application's JPA mappings and migrations](https://imashishsharma.github.io/upgradepilot/assets/img/og-image.png)
 
-## 🔁 Upgrade Spring Boot (2.7 → 3.5, 3.x → 4.0), Maven or Gradle
+## 🔁 Upgrade Spring Boot (2.x → 3.5 → 4.x, up to the latest), Maven or Gradle
 
 ```sh
-npx stratigraph upgrade plan --to 3.5               # read-only: what will break, with file:line citations
-npx stratigraph upgrade run  --to 3.5 --ai claude-code
+npx upgradepilot upgrade plan --to latest            # read-only: what will break, with file:line citations
+npx upgradepilot upgrade run  --to latest --ai claude-code
 ```
 
 OpenRewrite's recipe does most of an upgrade. The **upgrade agent** handles what it leaves broken, on Maven and Gradle builds alike.
@@ -24,46 +26,53 @@ OpenRewrite's recipe does most of an upgrade. The **upgrade agent** handles what
 - **Layered, reviewable commits** on a branch of their own: the recipe, exact known fixes, and AI fixes from Claude Code (opt-in). Application code changed to make a test pass is flagged for review.
 - **It knows when to stop.** An authorisation rule or an HTTP contract is never chosen for you. It hands those back in `upgrade-report.md` with the evidence and the options.
 
-| Benchmark ([details](bench/upgrade-gap/README.md)) | OpenRewrite alone | stratigraph |
+| Benchmark ([details](bench/upgrade-gap/README.md)) | OpenRewrite alone | upgradepilot |
 |---|---|---|
 | 10 public Spring Boot apps: every previously passing test still passes, no human edits | **0 / 10** | **5 / 10** (+2 stopped at a real decision) |
 | 9 apps it had never seen ([details](bench/upgrade-fresh/README.md)) | — | **8 / 9** |
+
+## 🅰️ Upgrade Angular, and ⚛️ React, one major at a time
+
+```sh
+npx upgradepilot upgrade plan --to angular@21        # every hop: Node version, ng update, libraries to move, libraries to replace
+npx upgradepilot upgrade run  --to angular@21
+npx upgradepilot upgrade run  --to react@19          # React's own codemods, createRoot, libraries by their peer ranges
+```
+
+- **The registry is the source of truth.** Which release of each third-party library supports the new version, and which Node each version needs, is read from npm at run time. Nothing is guessed from a table.
+- **Each hop is judged like the Spring upgrade:** the build must pass and every test that passed before must still pass (Karma, Jest or Vitest). A library with no compatible release is named, not silently dropped.
+
+## 🔒 Security: scan, then fix what cannot change behaviour
+
+```sh
+npx upgradepilot security                            # secrets (masked), risky config, injection, weak crypto, known-vulnerable dependencies (OSV)
+npx upgradepilot security --fix --start "./gradlew bootRun" --start-url http://localhost:8080/actuator/health
+```
+
+Safe fixes are applied on a branch, a library's modules moving together. A fix is kept only if the build passes, every passing test still passes, no other library is dragged across a major version, and the application still starts. Everything else (rotating a secret, a CORS rule, a new major version) comes back as a decision with the steps.
 | Gradle: realworld-example-app, JHipster 7.9 ([details](bench/upgrade-gradle/README.md)) | — | **68/68** parity; JHipster stopped at 1 error (needs JHipster 8) |
 | Time and AI cost per app | — | 1–14 min, $0–2.54 |
 
-**Tried it?** Tell us what you upgraded, and what it got wrong, in [Discussions](https://github.com/imashishsharma/stratigraph/discussions/1). **Upgrading a fleet of Boot 2.x services?** [Become a design partner](https://github.com/imashishsharma/stratigraph/issues/new?template=design-partner.yml) and run it on real code with the maintainer.
+**Tried it?** Tell us what you upgraded, and what it got wrong, in [Discussions](https://github.com/imashishsharma/upgradepilot/discussions/1). **Upgrading a fleet of Boot 2.x services?** [Become a design partner](https://github.com/imashishsharma/upgradepilot/issues/new?template=design-partner.yml) and run it on real code with the maintainer.
 
 ## 🗺️ Map a codebase nobody remembers
 
 ```sh
-npx stratigraph scan .        # extract, mine git history, analyse, write the report: one command
+npx upgradepilot scan .        # extract, mine git history, analyse, write the report: one command
 ```
 
 - **Architecture:** deployables, packages and their dependencies, cycles, and C4 diagrams at all four levels.
 - **Data model:** an ER diagram from JPA *and* Liquibase/Flyway, with the drift between them.
 - **HTTP API and risk:** endpoints, Angular → Spring call links, hotspots by recent churn × complexity, and knowledge silos.
 - **Every claim cites a file and line or a commit.** Every view states how much of the code it was built from, and is withheld when that's too little.
-- **MCP server** (`stratigraph mcp`): 13 read-only tools such as `what_breaks_if`, `who_knows` and `where_is_table_written`, for Claude Code, Cursor or any MCP client.
+- **MCP server** (`upgradepilot mcp`): 13 read-only tools such as `what_breaks_if`, `who_knows` and `where_is_table_written`, for Claude Code, Cursor or any MCP client.
 
 Measured on 20 public repositories against hand-labelled ground truth: entity and table recall 100%, endpoint recall 99%, DI edges resolved 95% ([scorecard](bench/scorecard.md)).
 
 <p>
-<img src="https://imashishsharma.github.io/stratigraph/assets/img/report-architecture.webp" alt="Architecture view of the HTML report" width="49%">
-<img src="https://imashishsharma.github.io/stratigraph/assets/img/report-hotspots.webp" alt="Hotspots view of the HTML report" width="49%">
+<img src="https://imashishsharma.github.io/upgradepilot/assets/img/report-architecture.webp" alt="Architecture view of the HTML report" width="49%">
+<img src="https://imashishsharma.github.io/upgradepilot/assets/img/report-hotspots.webp" alt="Hotspots view of the HTML report" width="49%">
 </p>
-
-## Why "stratigraph"
-
-Stratigraphy is how archaeologists read a site: layer by layer, deducing the
-order things happened from what sits on top of what. `stratigraph` does the same
-to a large codebase — it reads the source, reads the git history, and
-reconstructs how the thing came to be shaped the way it is.
-
-Aimed at monoliths and multi-module builds of 100k+ LOC where nobody remembers
-why things are the way they are. Java, Kotlin and Angular first. It runs on
-repositories that do not compile, have never had `node_modules` installed, and
-use layouts nobody has used since Ant — because those are exactly the
-repositories nobody remembers.
 
 ## The codebase map, in detail
 
@@ -88,26 +97,26 @@ repositories nobody remembers.
 ## Sixty seconds
 
 ```sh
-npm install -g stratigraph      # or run every command through: npx stratigraph
+npm install -g upgradepilot      # or run every command through: npx upgradepilot
 
 cd ~/work                       # the fact store lands here, not in the repo
-stratigraph init    --repo ../some-monolith   # create the fact store
-stratigraph extract --repo ../some-monolith   # parse the source into facts
-stratigraph history --repo ../some-monolith   # mine git: churn, coupling, authors
-stratigraph analyze --repo ../some-monolith --no-llm  # cycles, clusters, hotspots
-stratigraph report  --repo ../some-monolith --out ./arch
+upgradepilot init    --repo ../some-monolith   # create the fact store
+upgradepilot extract --repo ../some-monolith   # parse the source into facts
+upgradepilot history --repo ../some-monolith   # mine git: churn, coupling, authors
+upgradepilot analyze --repo ../some-monolith --no-llm  # cycles, clusters, hotspots
+upgradepilot report  --repo ../some-monolith --out ./arch
 open ./arch/index.html
 ```
 
 TypeScript and Angular analysis works out of the box — the extractor ships in
 this package and runs on the Node you already have. Java and Kotlin need a JDK 17+ and
-one more command, `stratigraph fetch-extractor`, which downloads the extractor
+one more command, `upgradepilot fetch-extractor`, which downloads the extractor
 jar and verifies it against a checksum pinned in this package. No API key is
 needed for any of the above: `--no-llm` is the whole structural report, and a
 model only ever adds prose on top of it.
 
 ```sh
-stratigraph doctor    # says which of these your machine can do right now
+upgradepilot doctor    # says which of these your machine can do right now
 ```
 
 ## Contents
@@ -153,7 +162,7 @@ The whole pipeline runs with `--no-llm` and still produces a useful report.
 ## Measured on real repositories
 
 Quality is measured, not asserted ([ADR-0035](docs/adr/0035-quality-is-measured.md)).
-`stratigraph bench` runs the whole pipeline over **20 public repositories**, each
+`upgradepilot bench` runs the whole pipeline over **20 public repositories**, each
 pinned to a commit in [`bench/corpus.yaml`](bench/corpus.yaml), and scores the
 output against ground truth labelled **without** the tool — from each
 repository's source, build files, migrations and `git log` — in
@@ -185,37 +194,37 @@ and the evidence recorded in the truth file.
 Run it yourself:
 
 ```sh
-stratigraph bench --fetch     # clones the corpus into ~/.cache/stratigraph/corpus
-stratigraph bench --private ../your-repo   # aggregates only, nothing that names a file
+upgradepilot bench --fetch     # clones the corpus into ~/.cache/upgradepilot/corpus
+upgradepilot bench --private ../your-repo   # aggregates only, nothing that names a file
 ```
 
 ## Install
 
 ```sh
-npm install -g stratigraph
+npm install -g upgradepilot
 ```
 
 Requires Node 18.18 or newer. Nothing else, until you analyse Java — the Java
 extractor needs a JDK 17+ available, and tells you so rather than crashing.
-`stratigraph doctor` is the honest inventory of what your machine can do:
+`upgradepilot doctor` is the honest inventory of what your machine can do:
 
 ```console
-$ stratigraph doctor
-ok   stratigraph     v1.4.0, fact-store schema v1
+$ upgradepilot doctor
+ok   upgradepilot     v1.4.0, fact-store schema v1
 ok   node            v20.11.1 on darwin-arm64
 ok   git             git version 2.50.1
 warn java            1.8.0_432 from JAVA_HOME is below JDK 17; the Java extractor
                      will not run (this limits the analyser, not the code it can analyse)
 warn jvm extractor   jar not found — see the README for the two commands that build it
 ok   ts extractor    dist/extractors/typescript/main.js (built, no JDK required)
-ok   config          defaults (no stratigraph.config.json found)
+ok   config          defaults (no upgradepilot.config.json found)
 warn model           claude-opus-5, but no credential found
---   database        .stratigraph/my-repo.db does not exist yet — run `stratigraph init`
+--   database        .upgradepilot/my-repo.db does not exist yet — run `upgradepilot init`
 ```
 
 Every `warn` above still leaves a working tool: that machine can analyse any
 TypeScript or Angular repository, mine any git history, and produce the full
-structural report. `stratigraph fetch-extractor` clears the second warning;
+structural report. `upgradepilot fetch-extractor` clears the second warning;
 the first needs a JDK 17+, which the tool will find wherever it is installed
 rather than making you export `JAVA_HOME`.
 
@@ -224,7 +233,7 @@ the image carries its own JDK, git and extractor:
 
 ```sh
 docker run --rm -v "$PWD:/repo:ro" -v "$PWD/out:/work" \
-  ghcr.io/imashishsharma/stratigraph doctor
+  ghcr.io/imashishsharma/upgradepilot doctor
 ```
 
 ## Set your API key
@@ -237,7 +246,7 @@ section entirely and use `analyze --no-llm`.
 Pick one. They are tried in this order:
 
 ```sh
-stratigraph config set-key sk-ant-...     # writes ~/.config/stratigraph/config.json, chmod 600
+upgradepilot config set-key sk-ant-...     # writes ~/.config/upgradepilot/config.json, chmod 600
 ```
 ```sh
 export ANTHROPIC_API_KEY=sk-ant-...       # this shell; put it in ~/.zshrc to keep it
@@ -261,27 +270,27 @@ ant auth login                            # no key at all, if you use the Anthro
 Then confirm — it prints where the key came from, never the key:
 
 ```console
-$ stratigraph doctor
-ok   model        claude-opus-5, credential from ~/.config/stratigraph/config.json
+$ upgradepilot doctor
+ok   model        claude-opus-5, credential from ~/.config/upgradepilot/config.json
 ```
 
-Not sure what is picked up? `stratigraph config` lists every file that can
+Not sure what is picked up? `upgradepilot config` lists every file that can
 affect a run, whether or not it exists, and which one won:
 
 ```console
-$ stratigraph config
+$ upgradepilot config
 Files that configure a run, weakest first. Later ones win.
 
-found   /home/me/.config/stratigraph/config.json    you, every repository
-absent  /home/me/work/stratigraph.config.json       this project, committed  (no key here)
-absent  /home/me/work/stratigraph.config.local.json this project, your machine
+found   /home/me/.config/upgradepilot/config.json    you, every repository
+absent  /home/me/work/upgradepilot.config.json       this project, committed  (no key here)
+absent  /home/me/work/upgradepilot.config.local.json this project, your machine
 absent  /home/me/work/.env                          environment, e.g. ANTHROPIC_API_KEY
 
 model        claude-opus-5
-credential   /home/me/.config/stratigraph/config.json
+credential   /home/me/.config/upgradepilot/config.json
 ```
 
-**A key never goes in `stratigraph.config.json`.** That file is meant to be
+**A key never goes in `upgradepilot.config.json`.** That file is meant to be
 committed, and the tool refuses to load one that contains a key — by the time
 anyone notices, it has to be rotated rather than deleted. The full reference,
 including per-project settings and `apiKeyFile`, is under
@@ -290,14 +299,14 @@ including per-project settings and `apiKeyFile`, is under
 ## Use
 
 ```sh
-stratigraph init    --repo ../some-monolith   # create the fact store
-stratigraph extract --repo ../some-monolith   # run every applicable extractor into it
-stratigraph history --repo ../some-monolith   # mine git: churn, complexity, authors
-stratigraph analyze --repo ../some-monolith   # cycles, clusters, coupling, hotspots, ownership
-stratigraph report  --repo ../some-monolith --out ./arch   # C4 diagrams, HTML, ranked findings
-stratigraph diff    --repo ../some-monolith   # what changed since the previous run
-stratigraph mcp     --repo ../some-monolith   # serve it all to an agent over MCP
-stratigraph prune   --repo ../some-monolith --keep 2   # drop old runs, reclaim the space
+upgradepilot init    --repo ../some-monolith   # create the fact store
+upgradepilot extract --repo ../some-monolith   # run every applicable extractor into it
+upgradepilot history --repo ../some-monolith   # mine git: churn, complexity, authors
+upgradepilot analyze --repo ../some-monolith   # cycles, clusters, coupling, hotspots, ownership
+upgradepilot report  --repo ../some-monolith --out ./arch   # C4 diagrams, HTML, ranked findings
+upgradepilot diff    --repo ../some-monolith   # what changed since the previous run
+upgradepilot mcp     --repo ../some-monolith   # serve it all to an agent over MCP
+upgradepilot prune   --repo ../some-monolith --keep 2   # drop old runs, reclaim the space
 ```
 
 `analyze --no-llm` is the whole report minus the prose: clusters, mismatches,
@@ -330,8 +339,8 @@ service and the Spring endpoint it calls be joined at all, since nodes are
 scoped by `run_id`. `--lang java|ts|all` overrides the detection. A missing JDK
 skips the Java half and keeps going rather than failing the command.
 
-`stratigraph extract --emit` writes the raw NDJSON to stdout instead of storing
-it, and `stratigraph ingest --from facts.ndjson` replays a captured stream.
+`upgradepilot extract --emit` writes the raw NDJSON to stdout instead of storing
+it, and `upgradepilot ingest --from facts.ndjson` replays a captured stream.
 
 ### Angular, and the endpoint it might be calling
 
@@ -420,8 +429,8 @@ one, chosen because it needs no parser and therefore also scores the XML, SQL
 and properties files that turn up in coupling pairs constantly.
 
 ```sh
-stratigraph history --repo ../some-monolith --since '3 years ago'
-stratigraph analyze --repo ../some-monolith --top 40
+upgradepilot history --repo ../some-monolith --since '3 years ago'
+upgradepilot analyze --repo ../some-monolith --top 40
 ```
 
 ### Clusters, and the packages whose name is a lie
@@ -509,7 +518,7 @@ prints the structural report unchanged.
 ### The report you would actually show someone
 
 ```sh
-stratigraph report --repo ../some-monolith --out ./arch
+upgradepilot report --repo ../some-monolith --out ./arch
 ```
 
 ```
@@ -601,11 +610,11 @@ Run against [spring-petclinic](https://github.com/spring-projects/spring-petclin
 
 ### Ask it questions from an agent
 
-`stratigraph mcp` serves the fact store over MCP on stdio, so an agent working
+`upgradepilot mcp` serves the fact store over MCP on stdio, so an agent working
 in the codebase can ask structural questions instead of grepping for them.
 
 ```sh
-claude mcp add stratigraph -- stratigraph mcp --repo ../some-monolith
+claude mcp add upgradepilot -- upgradepilot mcp --repo ../some-monolith
 ```
 
 Thirteen tools, all read-only:
@@ -630,7 +639,7 @@ Thirteen tools, all read-only:
 extractor: a stale store is reported as stale, not silently rebuilt, because a
 tool call is a bad place to start a JVM over 4,000 files. Every answer ends by
 naming the files that changed on disk since the run read them. When a newer
-run completes, for example after `stratigraph scan` in another terminal, the
+run completes, for example after `upgradepilot scan` in another terminal, the
 server moves to it, and the first answer after the move says so, naming both
 runs. That way a transcript shows where answers stop agreeing. `--run <id>`
 pins one run for the session instead
@@ -653,7 +662,7 @@ recorded in the ADR.
 
 ### Keeping it current
 
-Run `stratigraph scan` again after changing code. Extractors whose inputs did
+Run `upgradepilot scan` again after changing code. Extractors whose inputs did
 not change are skipped: their stored facts are replayed instead. An input is
 every file the extractor could read, tracked or not, plus the extractor
 itself. If HEAD has not moved, the history mined last time is reused too. Both
@@ -722,15 +731,15 @@ The npm package does not ship the jar — it is 22 MB of JVM bytecode, and most
 installs never analyse a line of Java. One command downloads it:
 
 ```sh
-stratigraph fetch-extractor
+upgradepilot fetch-extractor
 ```
 
 It is verified against a SHA-256 **written into the npm package by the same
 release job that built and attached the jar**, so the digest never arrives from
 the same place as the file it describes. A mismatch writes nothing and says so.
 There is no flag to skip the check. The jar is cached per version under
-`~/.cache/stratigraph/` — keyed by version, so installing an older
-`stratigraph` cannot silently run a newer extractor — and every command finds
+`~/.cache/upgradepilot/` — keyed by version, so installing an older
+`upgradepilot` cannot silently run a newer extractor — and every command finds
 it there afterwards with no flag.
 
 **This is the only thing in the tool that touches the network, and it is a
@@ -740,22 +749,22 @@ history mining are entirely local; keeping that true is worth one extra line
 
 `--dry-run` prints the URL, the target path and the pinned digest without
 downloading. For an air-gapped machine, fetch the jar somewhere else and drop
-it in — `STRATIGRAPH_CACHE_HOME` points the cache anywhere:
+it in — `UPGRADEPILOT_CACHE_HOME` points the cache anywhere:
 
 ```sh
-STRATIGRAPH_CACHE_HOME=/mnt/share/stratigraph stratigraph extract --repo ../monolith
+UPGRADEPILOT_CACHE_HOME=/mnt/share/upgradepilot upgradepilot extract --repo ../monolith
 ```
 
 Building it yourself still works and still wins over a downloaded jar, because
 a developer who has just run maven means the jar they just built:
 
 ```sh
-git clone https://github.com/imashishsharma/stratigraph
-cd stratigraph/extractors/java && ./mvnw package
+git clone https://github.com/imashishsharma/upgradepilot
+cd upgradepilot/extractors/java && ./mvnw package
 ```
 
 You can also point at one with `--extractor-jar <path>`, `java.jar` in the
-config file, or `STRATIGRAPH_JAVA_JAR`. `stratigraph doctor` reports which of
+config file, or `UPGRADEPILOT_JAVA_JAR`. `upgradepilot doctor` reports which of
 these it found, and when the jar was built.
 
 #### Or skip the toolchain question entirely
@@ -765,7 +774,7 @@ matters:
 
 ```sh
 docker run --rm -v "$PWD:/repo:ro" -v "$PWD/out:/work" \
-  ghcr.io/imashishsharma/stratigraph extract --repo /repo
+  ghcr.io/imashishsharma/upgradepilot extract --repo /repo
 ```
 
 The repository is mounted read-only and the fact store is written to `/work`,
@@ -810,7 +819,7 @@ you have not installed (an `is_stub` node, named by the import that introduced
 it), template type-checking, and DI through a factory or an `InjectionToken`.
 Each produces a diagnostic and an absence, never a wrong edge.
 
-The fact store defaults to `.stratigraph/<repo-name>.db` **under your current
+The fact store defaults to `.upgradepilot/<repo-name>.db` **under your current
 directory**, never inside the repository being analysed.
 
 ### Keeping the fact store small
@@ -821,7 +830,7 @@ quarter's structure next to today's — and it means a store analysed on a
 schedule grows without bound.
 
 ```console
-$ stratigraph prune --repo ../some-monolith --keep 2
+$ upgradepilot prune --repo ../some-monolith --keep 2
 run 1    2026-08-12T22:00:06.038Z      343 nodes      205 commits  delete
 run 2    2026-08-12T22:03:23.143Z      343 nodes        0 commits  delete
 run 3    2026-08-12T22:03:25.010Z      343 nodes        0 commits  delete
@@ -849,7 +858,7 @@ seconds — so that case is a warning before it happens:
 ```
 warning: every run being deleted carries the git history and none of the kept
 runs has any. After this the store has no commits, and hotspots, churn and
-co-change all become unavailable until you run `stratigraph history` again.
+co-change all become unavailable until you run `upgradepilot history` again.
 ```
 
 Nothing prunes automatically. A tool that silently discarded the run you were
@@ -857,15 +866,15 @@ about to compare against would be worse than a large file.
 
 ### Upgrading Spring Boot
 
-`stratigraph upgrade` upgrades a Maven or Gradle project's Spring Boot version: 2.7 →
+`upgradepilot upgrade` upgrades a Maven or Gradle project's Spring Boot version: 2.7 →
 3.5, or 3.x → 4.0. It runs OpenRewrite's upgrade recipe, then works through
 what the recipe leaves broken. It never decides anything that is really your
 choice ([ADR-0047](docs/adr/0047-the-upgrade-agent.md)).
 
 ```sh
-stratigraph upgrade plan --to 3.5          # read-only: versions, JDKs, and where trouble is expected, cited
-stratigraph upgrade run --to 3.5           # recipe + known fixes + verification, on a new branch
-stratigraph upgrade run --to 3.5 --ai claude-code   # ...and let Claude Code attempt the rest
+upgradepilot upgrade plan --to 3.5          # read-only: versions, JDKs, and where trouble is expected, cited
+upgradepilot upgrade run --to 3.5           # recipe + known fixes + verification, on a new branch
+upgradepilot upgrade run --to 3.5 --ai claude-code   # ...and let Claude Code attempt the rest
 ```
 
 What `run` does:
@@ -908,7 +917,7 @@ To use newer recipes, add that repository and its credentials to your
 `--rewrite-spring <version> --rewrite-plugin <version>`. The report records
 which versions ran.
 
-Unlike the rest of stratigraph, `upgrade` builds your project, so Maven
+Unlike the rest of upgradepilot, `upgrade` builds your project, so Maven
 downloads the new versions. It also commits, but only on its own branch, and
 it never pushes. Without `--ai`, no source leaves the machine. With it, the
 Claude Code CLI reads the source under your own account.
@@ -920,7 +929,7 @@ document on stdout; progress stays on stderr, so a pipe carries only the
 document:
 
 ```console
-$ stratigraph analyze --repo ../monolith --no-llm --format json | jq '.findings.bySeverity'
+$ upgradepilot analyze --repo ../monolith --no-llm --format json | jq '.findings.bySeverity'
 {
   "high": 9,
   "medium": 35,
@@ -950,8 +959,8 @@ same reason the rest of the tool does:
 finding reaches that severity:
 
 ```console
-$ stratigraph analyze --repo . --no-llm --fail-on high
-error: 9 finding(s) at or above `high` (9 high). Run `stratigraph report` for the evidence behind each one.
+$ upgradepilot analyze --repo . --no-llm --fail-on high
+error: 9 finding(s) at or above `high` (9 high). Run `upgradepilot report` for the evidence behind each one.
 $ echo $?
 3
 ```
@@ -973,11 +982,11 @@ hands the pipeline the findings that failed it.
 monolith nobody remembers has hundreds of findings on day one, so a gate that
 fails from the first commit gets deleted from the pipeline in a week.
 
-`stratigraph diff` compares two runs, and `--fail-on-new` gates on the
+`upgradepilot diff` compares two runs, and `--fail-on-new` gates on the
 difference:
 
 ```console
-$ stratigraph diff --repo ../monolith --fail-on-new high
+$ upgradepilot diff --repo ../monolith --fail-on-new high
 run 41 (a3f19c2e04, 2026-08-06T09:14:02Z) -> run 47 (7b02de1188, 2026-08-13T09:02:55Z)
 
 Findings
@@ -1021,22 +1030,22 @@ one that reports a rename
 # The base commit, so there is something to compare against.
 - run: |
     git checkout -q ${{ github.event.pull_request.base.sha }}
-    npx stratigraph init    --repo .
-    npx stratigraph extract --repo .
-    npx stratigraph history --repo .
-    npx stratigraph analyze --repo . --no-llm
+    npx upgradepilot init    --repo .
+    npx upgradepilot extract --repo .
+    npx upgradepilot history --repo .
+    npx upgradepilot analyze --repo . --no-llm
 
 # Then this one. Both land in the same store as consecutive runs.
 - run: |
     git checkout -q ${{ github.sha }}
-    npx stratigraph extract --repo .
-    npx stratigraph history --repo .
-    npx stratigraph analyze --repo . --no-llm
+    npx upgradepilot extract --repo .
+    npx upgradepilot history --repo .
+    npx upgradepilot analyze --repo . --no-llm
 
-- run: npx stratigraph diff --repo . --fail-on-new high --format json > diff.json
+- run: npx upgradepilot diff --repo . --fail-on-new high --format json > diff.json
 
 - if: always()
-  run: npx stratigraph report --repo . --out ./arch
+  run: npx upgradepilot report --repo . --out ./arch
 - if: always()
   uses: actions/upload-artifact@v4
   with: { name: architecture, path: ./arch }
@@ -1046,19 +1055,19 @@ one that reports a rename
 so a pipeline can catch a missing `fetch-depth: 0` rather than silently
 comparing understated numbers.
 
-Keep the store between runs (cache `.stratigraph/`) and `stratigraph prune
+Keep the store between runs (cache `.upgradepilot/`) and `upgradepilot prune
 --keep 10` on a schedule; keep it per-job and the base analysis above is what
 gives `diff` its second run.
 
 ### Configuration
 
-No config file is required. `stratigraph analyze --no-llm` needs none at all,
+No config file is required. `upgradepilot analyze --no-llm` needs none at all,
 and every value below has a working default. You create a file to change
 something — see [Set your API key](#set-your-api-key) for the common case.
 
 ```sh
-stratigraph config                      # what is in play right now
-stratigraph init --write-config         # scaffold stratigraph.config.json
+upgradepilot config                      # what is in play right now
+upgradepilot init --write-config         # scaffold upgradepilot.config.json
 ```
 
 `init --write-config` writes the defaults spelled out, so the file is a menu of
@@ -1071,18 +1080,18 @@ Four places, none of which exists until you create it, merged weakest first:
 
 | File | Scope | Committed? | Key allowed? |
 | --- | --- | --- | --- |
-| `~/.config/stratigraph/config.json` | you, every repo you analyse | no — outside every repo | yes |
-| `stratigraph.config.json` | one project, everyone on it | **yes** | **no** |
-| `stratigraph.config.local.json` | one project, your machine | no — `.gitignore` it | yes |
+| `~/.config/upgradepilot/config.json` | you, every repo you analyse | no — outside every repo | yes |
+| `upgradepilot.config.json` | one project, everyone on it | **yes** | **no** |
+| `upgradepilot.config.local.json` | one project, your machine | no — `.gitignore` it | yes |
 | `.env` | environment variables | no — `.gitignore` it | yes |
 
 The project files and `.env` are looked up **in the working directory first,
-then in the repository being analysed** — so `cd ~/work && stratigraph analyze
---repo ../monolith` reads `~/work/stratigraph.config.json`, then falls back to
-`../monolith/stratigraph.config.json`. `--config <path>` overrides the lookup.
+then in the repository being analysed** — so `cd ~/work && upgradepilot analyze
+--repo ../monolith` reads `~/work/upgradepilot.config.json`, then falls back to
+`../monolith/upgradepilot.config.json`. `--config <path>` overrides the lookup.
 
-On Windows the user file is `%APPDATA%\stratigraph\config.json`.
-`XDG_CONFIG_HOME` and `STRATIGRAPH_CONFIG_HOME` are both honoured.
+On Windows the user file is `%APPDATA%\upgradepilot\config.json`.
+`XDG_CONFIG_HOME` and `UPGRADEPILOT_CONFIG_HOME` are both honoured.
 
 Precedence, highest first: **CLI flags → local → project → user → defaults.** A
 project pinning `"model": "claude-opus-5"` beats your personal default; your
@@ -1096,7 +1105,7 @@ default", which is why the scaffolded file can spell every option out.
 
 | Where | How |
 | --- | --- |
-| `llm.apiKey` | Inline. Allowed in the user file and `*.local.json`; **refused** in `stratigraph.config.json` |
+| `llm.apiKey` | Inline. Allowed in the user file and `*.local.json`; **refused** in `upgradepilot.config.json` |
 | `llm.apiKeyFile` | Path to a file holding the key. `~` expands; relative paths resolve against the config file |
 | `llm.apiKeyEnv` | Which environment variable to read — default `ANTHROPIC_API_KEY`, so a team can point at `WORK_ANTHROPIC_KEY` |
 | `.env` | Sets that variable, if it is not already exported |
@@ -1112,7 +1121,7 @@ commands that would fix it — and the structural report is unchanged.
 #### What you can set
 
 The full shape is in
-[`stratigraph.config.example.json`](stratigraph.config.example.json), which
+[`upgradepilot.config.example.json`](upgradepilot.config.example.json), which
 ships with the package. The three worth knowing:
 
 - **`llm.model`** — defaults to `claude-opus-5`. `--model <id>` overrides it per
@@ -1139,7 +1148,7 @@ extractors ──NDJSON──▶ fact store ──▶ history miner ──▶ in
                                                                              HTML, Markdown)
 ```
 
-Presenters read the store and derive nothing. `stratigraph report` opens the
+Presenters read the store and derive nothing. `upgradepilot report` opens the
 database read-only, and every diagram it draws is a projection of rows that
 `extract`, `history` and `analyze` already wrote — so a report cannot disagree
 with the `analyze` run that produced it, and two reports of one run are
@@ -1161,7 +1170,7 @@ npm install
 npm test           # vitest
 npm run typecheck
 npm run build
-npm run stratigraph -- doctor      # run the CLI from source
+npm run upgradepilot -- doctor      # run the CLI from source
 
 cd extractors/java && ./mvnw verify # the extractor and its golden tests
 ```

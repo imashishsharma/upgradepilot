@@ -57,7 +57,7 @@ jobs:
       # uploaded below. `files` in package.json ships it.
       - name: Pin the extractor checksum into the package
         run: |
-          jar=extractors/java/target/stratigraph-java-extractor.jar
+          jar=extractors/java/target/upgradepilot-java-extractor.jar
           sha="$(sha256sum "$jar" | cut -d' ' -f1)"
           printf '{\n  "sha256": "%s",\n  "version": "%s"\n}\n' \
             "$sha" "${GITHUB_REF_NAME#v}" > extractor-checksum.json
@@ -80,7 +80,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: |
-            extractors/java/target/stratigraph-java-extractor.jar
+            extractors/java/target/upgradepilot-java-extractor.jar
             extractor-checksum.json
           fail_on_unmatched_files: true
 
@@ -110,10 +110,10 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           for i in $(seq 1 30); do
-            npm view "stratigraph@$v" version >/dev/null 2>&1 && exit 0
+            npm view "upgradepilot@$v" version >/dev/null 2>&1 && exit 0
             sleep 10
           done
-          echo "npm still does not serve stratigraph@$v"; exit 1
+          echo "npm still does not serve upgradepilot@$v"; exit 1
       - run: ./mcp-publisher login github-oidc
       - run: ./mcp-publisher publish
 

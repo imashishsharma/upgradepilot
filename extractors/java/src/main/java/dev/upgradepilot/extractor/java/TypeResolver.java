@@ -1,4 +1,4 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
 import org.openrewrite.java.tree.Expression;
 import org.openrewrite.java.tree.J;

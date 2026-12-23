@@ -18,14 +18,14 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  repo = mkdtempSync(join(tmpdir(), 'stratigraph-overview-'));
+  repo = mkdtempSync(join(tmpdir(), 'upgradepilot-overview-'));
   writeFileSync(
     join(repo, 'pom.xml'),
     '<project><parent><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-parent</artifactId><version>2.2.5.RELEASE</version></parent></project>',
   );
-  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-overview-cwd-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-overview-cwd-'));
   runInit({ repo, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', `${repo.split('/').pop()}.db`), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', `${repo.split('/').pop()}.db`), { mustExist: true });
   runId = createRun(db, repo).id;
 });
 

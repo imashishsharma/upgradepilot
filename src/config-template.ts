@@ -1,7 +1,7 @@
 /**
- * The config file `stratigraph init` writes.
+ * The config file `upgradepilot init` writes.
  *
- * Held here rather than read from `stratigraph.config.example.json` at runtime,
+ * Held here rather than read from `upgradepilot.config.example.json` at runtime,
  * because the published package ships `dist/` and a file at the repository root
  * is not in it. The example file and this template are checked against each
  * other by a test, so the one people read and the one the tool writes cannot

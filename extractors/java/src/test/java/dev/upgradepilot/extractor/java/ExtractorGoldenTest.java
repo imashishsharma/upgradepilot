@@ -1,4 +1,4 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -22,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * edge) as much as facts going missing. A subset assertion catches only half of
  * that.
  *
- * The golden can be regenerated with {@code -Dstratigraph.updateGoldens=true},
+ * The golden can be regenerated with {@code -Dupgradepilot.updateGoldens=true},
  * but a regenerated golden is only worth having if a human reads the diff.
  */
 class ExtractorGoldenTest {
@@ -40,13 +40,13 @@ class ExtractorGoldenTest {
         List<String> actual = extract(repo);
         Path golden = repo.resolve("expected-facts.ndjson");
 
-        if (Boolean.getBoolean("stratigraph.updateGoldens")) {
+        if (Boolean.getBoolean("upgradepilot.updateGoldens")) {
             Files.write(golden, actual);
             return;
         }
 
         assertTrue(Files.exists(golden),
-                "no golden for " + fixture + "; regenerate with -Dstratigraph.updateGoldens=true");
+                "no golden for " + fixture + "; regenerate with -Dupgradepilot.updateGoldens=true");
         assertEquals(
                 String.join("\n", Files.readAllLines(golden)),
                 String.join("\n", actual),

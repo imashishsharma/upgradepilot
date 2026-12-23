@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Run `stratigraph upgrade run` over the gap-map corpus and tabulate the results
+# Run `upgradepilot upgrade run` over the gap-map corpus and tabulate the results
 # against the OpenRewrite-only baseline (README.md: 0/10 green).
 #
 # usage: agent-bench.sh [--ai] [NAME...]
 #   --ai     pass --ai claude-code (uses your Claude account; costs money)
 #   NAME     only these corpus entries (default: all in corpus.tsv)
 # env:
-#   STRATIGRAPH  command to run (default: node <repo>/dist/cli.js)
-#   WORK         where fresh clones go (default: ~/.cache/stratigraph/upgrade-bench)
-#   GAPMAP       where the gap map's source mirrors are (default: ~/.cache/stratigraph/gapmap)
+#   UPGRADEPILOT  command to run (default: node <repo>/dist/cli.js)
+#   WORK         where fresh clones go (default: ~/.cache/upgradepilot/upgrade-bench)
+#   GAPMAP       where the gap map's source mirrors are (default: ~/.cache/upgradepilot/gapmap)
 #   CORPUS       the corpus to run (default: corpus.tsv next to this script)
 #   RESULTS      where reports and logs go (default: $WORK/results)
 #
@@ -17,9 +17,9 @@
 set -uo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
 ROOT=$(cd "$HERE/../.." && pwd)
-STRATIGRAPH=${STRATIGRAPH:-"node $ROOT/dist/cli.js"}
-WORK=${WORK:-$HOME/.cache/stratigraph/upgrade-bench}
-GAPMAP=${GAPMAP:-$HOME/.cache/stratigraph/gapmap}
+UPGRADEPILOT=${UPGRADEPILOT:-"node $ROOT/dist/cli.js"}
+WORK=${WORK:-$HOME/.cache/upgradepilot/upgrade-bench}
+GAPMAP=${GAPMAP:-$HOME/.cache/upgradepilot/gapmap}
 JDKS=$HOME/.sdkman/candidates/java
 AI=()
 if [ "${1:-}" = "--ai" ]; then AI=(--ai claude-code --ai-budget 3); shift; fi
@@ -37,7 +37,7 @@ while IFS=$'\t' read -r name url sha base_jdk target_jdk recipe mvn_args; do
   src=$url; [ -d "$GAPMAP/_src/$name/.git" ] && src=$GAPMAP/_src/$name
   git clone -q --no-hardlinks "$src" "$dir" && git -C "$dir" checkout -q -B bench "$sha" || { echo "$name: clone failed"; continue; }
   echo "[$(date -u +%H:%M:%S)] $name → $to"
-  (cd "$dir" && $STRATIGRAPH upgrade run . --to "$to" \
+  (cd "$dir" && $UPGRADEPILOT upgrade run . --to "$to" \
       --baseline-java-home "$JDKS/$base_jdk" --target-java-home "$JDKS/$target_jdk" \
       ${mvn_args:+--maven-args "$mvn_args"} "${AI[@]}" > "$RESULTS/$name.log" 2>&1)
   cp "$dir/upgrade-report.json" "$RESULTS/$name.json" 2>/dev/null || echo "$name: no report (see $RESULTS/$name.log)"

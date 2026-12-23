@@ -99,12 +99,12 @@ export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
 
   const preexisting = untracked(repoPath);
   const stamp = new Date(started).toISOString().replace(/[:.]/g, '-');
-  const logDir = join(gitDir(repoPath), 'stratigraph-upgrade', stamp);
+  const logDir = join(gitDir(repoPath), 'upgradepilot-upgrade', stamp);
   mkdirSync(logDir, { recursive: true });
 
   const startBranch = currentBranch(repoPath);
   const startSha = head(repoPath);
-  const branch = options.branch ?? `stratigraph/upgrade-spring-boot-${target.boot}`;
+  const branch = options.branch ?? `upgradepilot/upgrade-spring-boot-${target.boot}`;
   if (branchExists(repoPath, branch)) {
     throw new UpgradeError(`branch ${branch} already exists; delete it or pass --branch.`);
   }
@@ -487,7 +487,7 @@ function classify(log: BuildLog, diff: TestDiff, repoPath: string | null = null)
   // and Failsafe found 0 tests). Only after a successful build: a failed one
   // runs no tests and is already a failure of its own.
   if (log.success && diff.missing.length > 0) {
-    const text = `stratigraph: tests did not run\n${diff.missing.length} test(s) passed at baseline and did not run: ${diff.missing.slice(0, 20).join(', ')}`;
+    const text = `upgradepilot: tests did not run\n${diff.missing.length} test(s) passed at baseline and did not run: ${diff.missing.slice(0, 20).join(', ')}`;
     out.push({ category: categoriseText(text), text });
   }
   return out;

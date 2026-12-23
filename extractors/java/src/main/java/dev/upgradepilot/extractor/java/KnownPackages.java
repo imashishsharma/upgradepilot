@@ -1,4 +1,4 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
 import java.io.BufferedReader;
 import java.io.IOException;

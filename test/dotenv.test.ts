@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { loadDotenv, parseDotenv } from '../src/dotenv.js';
 
 function dir(contents?: string): string {
-  const path = mkdtempSync(join(tmpdir(), 'stratigraph-dotenv-'));
+  const path = mkdtempSync(join(tmpdir(), 'upgradepilot-dotenv-'));
   if (contents !== undefined) writeFileSync(join(path, '.env'), contents);
   return path;
 }

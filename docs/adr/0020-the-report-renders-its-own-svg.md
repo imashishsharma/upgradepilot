@@ -17,7 +17,7 @@ something this project has already said it will not pay:
 - **Mermaid CLI / Structurizr's PNG export** need a headless browser. CLAUDE.md
   lists "a browser" alongside a database server and a JVM in the core as a
   dependency to ask about rather than add, and the whole point of ADR-0004 is
-  that `npx stratigraph` works on a machine with nothing else installed.
+  that `npx upgradepilot` works on a machine with nothing else installed.
 - **mermaid.js inlined into the HTML** avoids the browser at build time by
   moving it to view time, which is legitimate — the reader already has a
   browser. It costs about 3 MB per generated report and a large runtime

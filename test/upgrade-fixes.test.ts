@@ -55,7 +55,7 @@ const POM = `<?xml version="1.0" encoding="UTF-8"?>
 `;
 
 function project(files: Record<string, string>): string {
-  const repo = mkdtempSync(join(tmpdir(), 'stratigraph-fix-'));
+  const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-fix-'));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);

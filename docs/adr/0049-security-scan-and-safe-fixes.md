@@ -48,7 +48,7 @@ It is the one network call outside the interpretation layer:
 - Only package names and exact versions are sent: no code, no paths, no
   repository name.
 - Each run announces it ("asking api.osv.dev about N dependencies").
-- `--offline` or `STRATIGRAPH_OFFLINE=1` skips it. The test suite runs
+- `--offline` or `UPGRADEPILOT_OFFLINE=1` skips it. The test suite runs
   offline, and bench never reaches the security step.
 
 This relaxes CLAUDE.md's "no network" rule for the security layer only.
@@ -56,7 +56,7 @@ Extraction and history mining remain fully local.
 
 ### Fixing (`fix.ts`, `edits.ts`)
 
-`stratigraph security --fix` works on a new branch:
+`upgradepilot security --fix` works on a new branch:
 
 1. A baseline build and test run, with a check that already fails skipped, as
    the upgrade agent does.

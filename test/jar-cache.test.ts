@@ -25,7 +25,7 @@ let cache: string;
 let env: NodeJS.ProcessEnv;
 
 beforeEach(() => {
-  cache = mkdtempSync(join(tmpdir(), 'stratigraph-cache-'));
+  cache = mkdtempSync(join(tmpdir(), 'upgradepilot-cache-'));
   env = { [CACHE_ENV_VAR]: cache };
 });
 
@@ -48,7 +48,7 @@ describe('the cache location', () => {
 
   it('falls back to XDG_CACHE_HOME when there is no override', () => {
     // join, not a literal: the platform's separator is the right answer on Windows.
-    expect(cacheRoot({ env: { XDG_CACHE_HOME: '/x' } })).toBe(join('/x', 'stratigraph', 'java-extractor'));
+    expect(cacheRoot({ env: { XDG_CACHE_HOME: '/x' } })).toBe(join('/x', 'upgradepilot', 'java-extractor'));
   });
 });
 
@@ -157,7 +157,7 @@ describe('fetching the jar', () => {
 
   it('points at the release for the version it was asked for', () => {
     expect(releaseUrl('1.5.0')).toBe(
-      `https://github.com/imashishsharma/stratigraph/releases/download/v1.5.0/${JAR_NAME}`,
+      `https://github.com/imashishsharma/upgradepilot/releases/download/v1.5.0/${JAR_NAME}`,
     );
   });
 });
@@ -188,7 +188,7 @@ describe('finding a jar', () => {
 
   it('offers the fetch command when it lists where it looked', () => {
     const message = missingJarMessage({ env, version: VERSION, buildOutput: '/nope' });
-    expect(message).toContain('stratigraph fetch-extractor');
+    expect(message).toContain('upgradepilot fetch-extractor');
     expect(message).toContain(cachedJarPath(VERSION, { env }));
     expect(message).toContain('./mvnw package');
   });

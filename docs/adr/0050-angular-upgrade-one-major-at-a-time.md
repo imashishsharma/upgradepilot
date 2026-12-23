@@ -20,7 +20,7 @@ whose maintainers stopped before Angular 14.
 
 ## Decision
 
-`stratigraph upgrade plan|run --to angular@<major>` works one major at a
+`upgradepilot upgrade plan|run --to angular@<major>` works one major at a
 time, on a branch. Each hop:
 
 1. **Runs on the right Node.** This is the oldest installed Node that both
@@ -59,7 +59,7 @@ A hop ends green, and the next begins, or it stops with what is left, cited.
 Which releases exist, what each one's peer ranges admit, and which Node
 each one needs: all of these come from the npm registry the project
 installs from (`.npmrc`, `.yarnrc`), at run time. No compatibility table is
-written into stratigraph. It would be stale within one Angular release.
+written into upgradepilot. It would be stale within one Angular release.
 Only package names leave the machine. The install itself needs the
 registry anyway.
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveClasspath } from '../src/toolchain/classpath.js';
 
 function repo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-cp-test-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-cp-test-'));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(join(dir, path, '..'), { recursive: true });
     writeFileSync(join(dir, path), text);
@@ -83,7 +83,7 @@ describe('resolveClasspath for Gradle (ADR-0039, amended)', () => {
   const jdk = (major: number) => ({ javaBin: `/jdk${major}/bin/java`, home: `/jdk${major}`, source: 'sdkman' as const, version: `${major}.0.1`, major, meetsMinimum: major >= 17 });
 
   function gradleRepo(version: string, cached: boolean) {
-    const home = mkdtempSync(join(tmpdir(), 'stratigraph-gradle-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'upgradepilot-gradle-home-'));
     const dir = repo({
       'build.gradle': "plugins { id 'java' }",
       gradlew: '#!/bin/sh',
@@ -110,12 +110,12 @@ describe('resolveClasspath for Gradle (ADR-0039, amended)', () => {
       runtimes: [jdk(8), jdk(11), jdk(17)],
       run: (command, args, _cwd, env) => {
         calls.push({ command, args, env });
-        writeFileSync(args.find((arg) => arg.startsWith('-Dstratigraph.classpathOut='))!.split('=')[1]!, `${jar}\n${jar}\n/not/there.jar\n`);
+        writeFileSync(args.find((arg) => arg.startsWith('-Dupgradepilot.classpathOut='))!.split('=')[1]!, `${jar}\n${jar}\n/not/there.jar\n`);
         return 0;
       },
     });
     expect(calls[0]?.command).toBe(join(dir, process.platform === 'win32' ? 'gradlew.bat' : 'gradlew'));
-    expect(calls[0]?.args).toEqual(expect.arrayContaining(['--offline', '--no-daemon', '-q', 'stratigraphClasspath']));
+    expect(calls[0]?.args).toEqual(expect.arrayContaining(['--offline', '--no-daemon', '-q', 'upgradepilotClasspath']));
     expect(calls[0]?.args[calls[0]!.args.indexOf('-I') + 1]).toMatch(/\.gradle$/);
     // Gradle 6.0 runs on JDKs up to 13: 11 is the newest that qualifies.
     expect(calls[0]?.env['JAVA_HOME']).toBe('/jdk11');

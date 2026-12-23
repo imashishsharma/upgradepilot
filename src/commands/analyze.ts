@@ -4,7 +4,7 @@ import {
   LOCAL_CONFIG_FILENAME,
   userConfigPath,
   type ConfigOverrides,
-  type StratigraphConfig,
+  type UpgradePilotConfig,
 } from '../config.js';
 import { detectClusters, loadClusters, type ClusterResult } from '../analysis/clusters.js';
 import {
@@ -136,7 +136,7 @@ export async function runAnalyze(options: AnalyzeOptions): Promise<AnalyzeResult
   requireStore(
     config.dbPath,
     'analyze derives structure from stored facts, it never extracts. ' +
-      'Run `stratigraph extract` or `stratigraph history` first.',
+      'Run `upgradepilot extract` or `upgradepilot history` first.',
   );
   const db = openDatabase(config.dbPath, { mustExist: true });
   try {
@@ -153,7 +153,7 @@ export async function runAnalyze(options: AnalyzeOptions): Promise<AnalyzeResult
     if (graph.packages.size === 0 && commits === 0) {
       throw new AnalysisError(
         `run ${runId} contains neither code facts nor history — nothing to analyse. ` +
-          `Run \`stratigraph extract\` for structure, \`stratigraph history\` for churn ` +
+          `Run \`upgradepilot extract\` for structure, \`upgradepilot history\` for churn ` +
           `and coupling, or both.`,
       );
     }
@@ -339,7 +339,7 @@ function gateError(gate: GateResult): GateError {
   const breakdown = gate.bySeverity.map((row) => `${row.count} ${row.severity}`).join(', ');
   return new GateError(
     `${gate.offending} finding(s) at or above \`${gate.threshold}\` (${breakdown}). ` +
-      `Run \`stratigraph report\` for the evidence behind each one.`,
+      `Run \`upgradepilot report\` for the evidence behind each one.`,
   );
 }
 
@@ -351,7 +351,7 @@ function gateError(gate: GateResult): GateError {
  * structural report is printed as normal.
  */
 function modelClient(
-  llm: StratigraphConfig['llm'],
+  llm: UpgradePilotConfig['llm'],
   env: NodeJS.ProcessEnv,
 ): { client: ModelClient; credential: Credential } | null {
   if (!llm.enabled) return null;
@@ -418,7 +418,7 @@ function report(
   reportBusFactor(result.busFactor, top);
   if (commits === 0) {
     print('');
-    print('No history mined for this run — run `stratigraph history` for churn and coupling.');
+    print('No history mined for this run — run `upgradepilot history` for churn and coupling.');
   }
 }
 
@@ -567,7 +567,7 @@ function reportInterpretation(result: AnalyzeResult): void {
           `    export ${DEFAULT_API_KEY_ENV}=sk-ant-...\n` +
           `    echo '{"llm":{"apiKey":"sk-ant-..."}}' > ${userConfigPath()}\n` +
           `    echo '{"llm":{"apiKey":"sk-ant-..."}}' > ${LOCAL_CONFIG_FILENAME}\n` +
-          `  then re-run. \`stratigraph doctor\` confirms it without printing the key.`,
+          `  then re-run. \`upgradepilot doctor\` confirms it without printing the key.`,
     );
     return;
   }
@@ -581,7 +581,7 @@ function reportInterpretation(result: AnalyzeResult): void {
     print('');
     print(`Interpretation stopped: ${fatalError}`);
     print('  Nothing above this line is affected — it is all structural.');
-    print('  Check the credential with `stratigraph config`, then re-run.');
+    print('  Check the credential with `upgradepilot config`, then re-run.');
     if (described === 0) return;
   }
 
@@ -682,7 +682,7 @@ function reportCoupling(result: AnalyzeResult, top: number): void {
     print(
       '  This run has no extracted code, so none of these were checked for a dependency.',
     );
-    print('  Run `stratigraph extract` to separate hidden coupling from ordinary imports.');
+    print('  Run `upgradepilot extract` to separate hidden coupling from ordinary imports.');
   }
 
   if (result.coupling.length === 0) {

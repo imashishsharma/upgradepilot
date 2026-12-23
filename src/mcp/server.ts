@@ -82,7 +82,7 @@ export interface McpContext {
 }
 
 /** Names the tools by the question they answer, for the tool list a client shows. */
-export const SERVER_NAME = 'stratigraph';
+export const SERVER_NAME = 'upgradepilot';
 
 const limitArg = z
   .number()
@@ -226,7 +226,7 @@ export function createServer(context: McpContext): McpServer {
       const lines = [
         `run ${summary.runId} of ${summary.repoPath}`,
         `commit ${summary.repoHead ?? 'unknown'} — answers describe this commit, not your working tree`,
-        `analysed by stratigraph ${summary.toolVersion} at ${summary.startedAt} (${summary.status})`,
+        `analysed by upgradepilot ${summary.toolVersion} at ${summary.startedAt} (${summary.status})`,
         '',
         `${summary.counts.files} files, ${summary.counts.nodes} nodes, ${summary.counts.edges} edges`,
         `${summary.counts.packages} packages, ${summary.counts.types} types, ` +
@@ -248,7 +248,7 @@ export function createServer(context: McpContext): McpServer {
         lines.push(
           '',
           `Whether files changed since this run cannot be told for: ${measured.unknown.join(', ')}. ` +
-            'Its inputs were not recorded — extracted before stratigraph 2.1, or a later run ' +
+            'Its inputs were not recorded — extracted before upgradepilot 2.1, or a later run ' +
             'replaced the record.',
         );
       }
@@ -748,7 +748,7 @@ function driftLines(
       '',
       `Stale: ${total} file(s) changed on disk since run ${runId} read them — ` +
         `${named.slice(0, DRIFT_NAMED).join(', ')}${total > DRIFT_NAMED ? `, and ${total - DRIFT_NAMED} more` : ''}. ` +
-        'Anything about them may be out of date. `stratigraph scan` refreshes; extractors whose ' +
+        'Anything about them may be out of date. `upgradepilot scan` refreshes; extractors whose ' +
         'inputs did not change are replayed rather than re-run.',
     ],
     structured,
@@ -777,7 +777,7 @@ function notFound(fqn: string, covered: boolean): string {
         `fqns are case-sensitive, methods carry their erased parameter types, and nested ` +
         `types use "$".`
     : `Nothing has been extracted into this run, so "${fqn}" could not be looked up. ` +
-        `Run \`stratigraph extract\` first.`;
+        `Run \`upgradepilot extract\` first.`;
 }
 
 function dependencyLines(rows: DependencyRow[]): string[] {

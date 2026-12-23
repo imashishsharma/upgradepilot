@@ -1,6 +1,6 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
-import dev.stratigraph.extractor.java.FactEmitter.NodeRef;
+import dev.upgradepilot.extractor.java.FactEmitter.NodeRef;
 import org.openrewrite.ExecutionContext;
 import org.openrewrite.InMemoryExecutionContext;
 import org.openrewrite.tree.ParseError;

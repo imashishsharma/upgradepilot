@@ -19,7 +19,7 @@ import {
 } from '../src/upgrade/gradle.js';
 
 function project(files: Record<string, string>): string {
-  const repo = mkdtempSync(join(tmpdir(), 'stratigraph-gradle-'));
+  const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-gradle-'));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(repo, path)), { recursive: true });
     writeFileSync(join(repo, path), text);
@@ -241,7 +241,7 @@ describe('jakarta APIs missing after the recipe', () => {
 
 describe('the Boot BOM, read from the local cache', () => {
   function cacheWith(bootVersion: string, xml: string): NodeJS.ProcessEnv {
-    const home = mkdtempSync(join(tmpdir(), 'stratigraph-gradle-home-'));
+    const home = mkdtempSync(join(tmpdir(), 'upgradepilot-gradle-home-'));
     const dir = join(home, 'caches', 'modules-2', 'files-2.1', 'org.springframework.boot', 'spring-boot-dependencies', bootVersion, 'abc');
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, `spring-boot-dependencies-${bootVersion}.pom`), xml);

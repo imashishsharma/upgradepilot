@@ -24,9 +24,9 @@ let db: Db;
 let dbPath: string;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-prune-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-prune-'));
   runInit({ repo: FIXTURE, cwd });
-  dbPath = join(cwd, '.stratigraph', 'tiny-java.db');
+  dbPath = join(cwd, '.upgradepilot', 'tiny-java.db');
   db = openDatabase(dbPath, { mustExist: true });
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 });
@@ -128,7 +128,7 @@ function rows(table: string): number {
   return (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n;
 }
 
-describe('stratigraph prune', () => {
+describe('upgradepilot prune', () => {
   it('keeps the newest runs and deletes the rest', () => {
     const ids = [fullRun(), fullRun(), fullRun(), fullRun(), fullRun()];
     db.close();
@@ -253,7 +253,7 @@ describe('stratigraph prune', () => {
     }
 
     expect(warnings.join('')).toMatch(/every run being deleted carries the git history/);
-    expect(warnings.join('')).toMatch(/stratigraph history/);
+    expect(warnings.join('')).toMatch(/upgradepilot history/);
   });
 
   it('stays quiet about history when a kept run still has some', () => {
@@ -284,9 +284,9 @@ describe('stratigraph prune', () => {
   });
 
   it('refuses when there is no store, naming the commands that make one', () => {
-    const empty = mkdtempSync(join(tmpdir(), 'stratigraph-prune-empty-'));
+    const empty = mkdtempSync(join(tmpdir(), 'upgradepilot-prune-empty-'));
     expect(() => runPrune({ repo: FIXTURE, cwd: empty })).toThrow(/no fact store at/);
-    expect(() => runPrune({ repo: FIXTURE, cwd: empty })).toThrow(/stratigraph init/);
+    expect(() => runPrune({ repo: FIXTURE, cwd: empty })).toThrow(/upgradepilot init/);
   });
 
   it('refuses when the store exists but holds no runs', () => {

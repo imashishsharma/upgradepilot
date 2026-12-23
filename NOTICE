@@ -1,4 +1,4 @@
-stratigraph
+upgradepilot
 Copyright 2026 Ashish Sharma
 
 Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
@@ -7,12 +7,12 @@ Licensed under the Apache License, Version 2.0. See LICENSE for the full text.
 Third-party components
 ================================================================================
 
-The npm package `stratigraph` bundles no third-party code. Its runtime
+The npm package `upgradepilot` bundles no third-party code. Its runtime
 dependencies are installed by npm from their own registries under their own
 licences, and are listed in `package.json`.
 
 The **Java extractor jar** — distributed as a GitHub release asset, fetched by
-`stratigraph fetch-extractor`, and baked into the `ghcr.io` container image — is
+`upgradepilot fetch-extractor`, and baked into the `ghcr.io` container image — is
 a shaded ("fat") jar. It redistributes roughly 50 third-party artefacts inside
 itself — including the Kotlin compiler, which is most of its size — so their
 attribution notices travel with it:
@@ -24,7 +24,7 @@ Both are assembled at build time by the maven-shade-plugin from the dependency
 tree that actually produced the jar, rather than transcribed here, so they
 cannot drift from what is really inside it. To read them:
 
-  unzip -p stratigraph-java-extractor.jar META-INF/NOTICE
+  unzip -p upgradepilot-java-extractor.jar META-INF/NOTICE
 
 The principal components, and the licences they are used under:
 

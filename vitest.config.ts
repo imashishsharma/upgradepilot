@@ -4,7 +4,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     // No test may reach the network: the security step skips its OSV lookup.
-    env: { STRATIGRAPH_OFFLINE: '1' },
+    env: { UPGRADEPILOT_OFFLINE: '1' },
     // The CLI acceptance test shells out to tsx; give it room on cold caches.
     testTimeout: 30_000,
     // `packaging.test.ts` packs and installs the real tarball in `beforeAll`,

@@ -75,7 +75,7 @@ function commit(repo: string, message: string, at: string): void {
  * below is exact rather than approximate.
  */
 function buildRepo(): string {
-  const repo = mkdtempSync(join(tmpdir(), 'stratigraph-repo-'));
+  const repo = mkdtempSync(join(tmpdir(), 'upgradepilot-repo-'));
   git(['init', '-q'], repo);
 
   write(repo, 'src/Old.java', 'class Old {\n    void a() {}\n}\n');
@@ -110,10 +110,10 @@ beforeAll(() => {
  * them do deliberately — must not decide what the next test attaches to.
  */
 function freshStore(target = repo, config?: object): { cwd: string; dbPath: string } {
-  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-cwd-'));
-  if (config) writeFileSync(join(cwd, 'stratigraph.config.json'), JSON.stringify(config));
+  const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-cwd-'));
+  if (config) writeFileSync(join(cwd, 'upgradepilot.config.json'), JSON.stringify(config));
   runInit({ repo: target, cwd });
-  return { cwd, dbPath: join(cwd, '.stratigraph', `${basename(target)}.db`) };
+  return { cwd, dbPath: join(cwd, '.upgradepilot', `${basename(target)}.db`) };
 }
 
 function read<T>(dbPath: string, sql: string, ...params: unknown[]): T[] {
@@ -225,7 +225,7 @@ describe.skipIf(!GIT)('runHistory against a real repository', () => {
   it('refuses to attach history to a run holding another repository', async () => {
     const { cwd, dbPath } = freshStore();
     const db = openDatabase(dbPath, { mustExist: true });
-    finishRun(db, createRun(db, mkdtempSync(join(tmpdir(), 'stratigraph-other-'))).id, 'ok');
+    finishRun(db, createRun(db, mkdtempSync(join(tmpdir(), 'upgradepilot-other-'))).id, 'ok');
     db.close();
 
     await expect(runHistory({ repo, cwd })).rejects.toThrow(/two different repositories/);
@@ -249,7 +249,7 @@ describe.skipIf(!GIT)('runHistory against a real repository', () => {
   });
 
   it('fails with a usable message outside a git repository', async () => {
-    const bare = mkdtempSync(join(tmpdir(), 'stratigraph-bare-'));
+    const bare = mkdtempSync(join(tmpdir(), 'upgradepilot-bare-'));
     const { cwd } = freshStore(bare);
 
     await expect(runHistory({ repo: bare, cwd })).rejects.toThrow(HistoryError);
@@ -279,7 +279,7 @@ describe.skipIf(!GIT)('runHistory against a real repository', () => {
     // first and package.json second. Rebuilt here: a lockfile rewritten
     // wholesale on every commit, a manifest bumped alongside it, and one small
     // source file changed a few times (ADR-0030, ADR-0031).
-    const mono = mkdtempSync(join(tmpdir(), 'stratigraph-lock-'));
+    const mono = mkdtempSync(join(tmpdir(), 'upgradepilot-lock-'));
     git(['init', '-q'], mono);
     for (let i = 0; i < 6; i += 1) {
       const lock = Array.from({ length: 400 }, (_, n) => `    "pkg-${n}": { "version": "1.${i}.${n}" },`).join('\n');
@@ -307,7 +307,7 @@ describe.skipIf(!GIT)('runHistory against a real repository', () => {
   });
 
   it('does not count revisions listed in .git-blame-ignore-revs', async () => {
-    const fmt = mkdtempSync(join(tmpdir(), 'stratigraph-ignore-'));
+    const fmt = mkdtempSync(join(tmpdir(), 'upgradepilot-ignore-'));
     git(['init', '-q'], fmt);
     write(fmt, 'src/A.java', 'class A {\n    void a() {}\n}\n');
     commit(fmt, 'initial', '2024-01-01T10:00:00+00:00');

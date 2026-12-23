@@ -17,7 +17,7 @@ import { createServer } from '../src/mcp/server.js';
 setQuiet(true);
 
 function scratch(): string {
-  return mkdtempSync(join(tmpdir(), 'stratigraph-reuse-'));
+  return mkdtempSync(join(tmpdir(), 'upgradepilot-reuse-'));
 }
 
 function fullStack(): string {
@@ -82,7 +82,7 @@ function setup(identity = 'v1') {
       ...(extra.reuse === undefined ? {} : { reuse: extra.reuse }),
     });
   const db = () =>
-    openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), { mustExist: true, readonly: true });
+    openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), { mustExist: true, readonly: true });
   return { repo, dir, extract, db };
 }
 
@@ -243,7 +243,7 @@ describe('the MCP server follows new runs and states drift (ADR-0046)', () => {
   };
 
   async function serve(repo: string, dir: string, runId: number, follow: boolean) {
-    const store = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const store = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });
@@ -252,7 +252,7 @@ describe('the MCP server follows new runs and states drift (ADR-0046)', () => {
       runId,
       minCommits: 5,
       follow,
-      dbPath: join(dir, '.stratigraph', `${basename(repo)}.db`),
+      dbPath: join(dir, '.upgradepilot', `${basename(repo)}.db`),
       repoPath: repo,
     });
     const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();

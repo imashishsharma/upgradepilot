@@ -29,15 +29,15 @@ jobs:
       - name: Cache corpus clones
         uses: actions/cache@v4
         with:
-          path: ~/.cache/stratigraph/corpus
+          path: ~/.cache/upgradepilot/corpus
           key: corpus-${{ hashFiles('bench/corpus.yaml') }}
           restore-keys: corpus-
       - name: Run the benchmark
-        run: node dist/cli.js bench --fetch --extractor-jar extractors/java/target/stratigraph-java-extractor.jar
+        run: node dist/cli.js bench --fetch --extractor-jar extractors/java/target/upgradepilot-java-extractor.jar
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: scorecard
           path: |
-            .stratigraph/bench/scorecard.md
-            .stratigraph/bench/scorecard.json
+            .upgradepilot/bench/scorecard.md
+            .upgradepilot/bench/scorecard.json

@@ -11,12 +11,12 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
 
-  <groupId>dev.stratigraph</groupId>
-  <artifactId>stratigraph-java-extractor</artifactId>
+  <groupId>dev.upgradepilot</groupId>
+  <artifactId>upgradepilot-java-extractor</artifactId>
   <version>2.2.1</version>
   <packaging>jar</packaging>
 
-  <name>stratigraph java extractor</name>
+  <name>upgradepilot java extractor</name>
 
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -108,7 +108,7 @@
   </dependencies>
 
   <build>
-    <finalName>stratigraph-java-extractor</finalName>
+    <finalName>upgradepilot-java-extractor</finalName>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
@@ -128,7 +128,7 @@
               <createDependencyReducedPom>false</createDependencyReducedPom>
               <transformers>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
-                  <mainClass>dev.stratigraph.extractor.java.Main</mainClass>
+                  <mainClass>dev.upgradepilot.extractor.java.Main</mainClass>
                 </transformer>
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
                 <!--
@@ -140,7 +140,7 @@
                   cannot drift from the dependency tree that produced it.
                 -->
                 <transformer implementation="org.apache.maven.plugins.shade.resource.ApacheNoticeResourceTransformer">
-                  <projectName>stratigraph Java extractor</projectName>
+                  <projectName>upgradepilot Java extractor</projectName>
                   <!--
                     Both of these default to the Apache Software Foundation, which
                     would put "Copyright The Apache Software Foundation" at the head
@@ -149,7 +149,7 @@
                     place to be casually wrong about who owns what.
                   -->
                   <organizationName>Ashish Sharma</organizationName>
-                  <organizationURL>https://github.com/imashishsharma/stratigraph</organizationURL>
+                  <organizationURL>https://github.com/imashishsharma/upgradepilot</organizationURL>
                   <!--
                     Stated outright, because the transformer otherwise merges the
                     copyright *years* of everything it bundles and attributes the

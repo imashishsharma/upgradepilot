@@ -8,7 +8,7 @@ import { coordinatesOfJar, mavenDependencies, npmDependencies } from '../src/sec
 import { compareVersions, lookUp, type Fetch } from '../src/security/osv.js';
 
 function dir(files: Record<string, string>): string {
-  const root = mkdtempSync(join(tmpdir(), 'stratigraph-deps-'));
+  const root = mkdtempSync(join(tmpdir(), 'upgradepilot-deps-'));
   for (const [path, text] of Object.entries(files)) writeFileSync(join(root, path), text);
   return root;
 }

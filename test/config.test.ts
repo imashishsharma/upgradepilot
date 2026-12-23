@@ -15,15 +15,15 @@ import {
 } from '../src/config.js';
 
 /**
- * A config home that does not exist, so a real ~/.config/stratigraph/config.json
+ * A config home that does not exist, so a real ~/.config/upgradepilot/config.json
  * on the machine running these tests cannot change their outcome.
  */
 const NO_USER_CONFIG = {
-  STRATIGRAPH_CONFIG_HOME: join(tmpdir(), 'stratigraph-absent-user-config'),
+  UPGRADEPILOT_CONFIG_HOME: join(tmpdir(), 'upgradepilot-absent-user-config'),
 } as NodeJS.ProcessEnv;
 
 function sandbox(): { dir: string; repo: string } {
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-config-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-config-'));
   const repo = join(dir, 'repo');
   mkdirSync(repo);
   return { dir, repo };
@@ -31,18 +31,18 @@ function sandbox(): { dir: string; repo: string } {
 
 /** A user config directory with the given file contents in it. */
 function userConfig(contents: object): NodeJS.ProcessEnv {
-  const home = mkdtempSync(join(tmpdir(), 'stratigraph-userconf-'));
-  mkdirSync(join(home, 'stratigraph'));
-  writeFileSync(join(home, 'stratigraph', 'config.json'), JSON.stringify(contents));
-  return { STRATIGRAPH_CONFIG_HOME: join(home, 'stratigraph') } as NodeJS.ProcessEnv;
+  const home = mkdtempSync(join(tmpdir(), 'upgradepilot-userconf-'));
+  mkdirSync(join(home, 'upgradepilot'));
+  writeFileSync(join(home, 'upgradepilot', 'config.json'), JSON.stringify(contents));
+  return { UPGRADEPILOT_CONFIG_HOME: join(home, 'upgradepilot') } as NodeJS.ProcessEnv;
 }
 
 describe('loadConfig', () => {
-  it('defaults the database to .stratigraph/<repo-name>.db under the cwd', () => {
+  it('defaults the database to .upgradepilot/<repo-name>.db under the cwd', () => {
     const { dir, repo } = sandbox();
     const config = loadConfig({ repo, cwd: dir, env: NO_USER_CONFIG });
     expect(config.repoPath).toBe(repo);
-    expect(config.dbPath).toBe(join(dir, '.stratigraph', 'repo.db'));
+    expect(config.dbPath).toBe(join(dir, '.upgradepilot', 'repo.db'));
     expect(config.source).toBeNull();
   });
 
@@ -51,7 +51,7 @@ describe('loadConfig', () => {
     expect(loadConfig({ repo, cwd: dir, env: NO_USER_CONFIG }).dbPath.startsWith(repo)).toBe(false);
   });
 
-  it('reads stratigraph.config.json from the cwd', () => {
+  it('reads upgradepilot.config.json from the cwd', () => {
     const { dir, repo } = sandbox();
     writeFileSync(
       join(dir, CONFIG_FILENAME),
@@ -281,7 +281,7 @@ describe('history config', () => {
 });
 
 describe('loadConfig — the local overrides file', () => {
-  it('merges stratigraph.config.local.json over the shared one', () => {
+  it('merges upgradepilot.config.local.json over the shared one', () => {
     const { dir, repo } = sandbox();
     writeFileSync(
       join(dir, CONFIG_FILENAME),
@@ -332,9 +332,9 @@ describe('loadConfig — the key', () => {
     // Refused rather than warned about: a warning scrolls past, and by the time
     // anyone notices the key is in the repository's history.
     expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(ConfigError);
-    expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/must not go in stratigraph\.config\.json/);
+    expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/must not go in upgradepilot\.config\.json/);
     // The error names every alternative, so it is actionable on its own.
-    expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/stratigraph\.config\.local\.json/);
+    expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/upgradepilot\.config\.local\.json/);
     expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/llm\.apiKeyFile/);
     expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/ANTHROPIC_API_KEY/);
   });
@@ -409,7 +409,7 @@ describe('loadConfig — the user config file', () => {
     const config = loadConfig({ repo, cwd: dir, env });
     expect(config.llm.model).toBe('claude-sonnet-5');
     expect(config.llm.apiKey).toBe('sk-user');
-    expect(config.userSource).toBe(join(env['STRATIGRAPH_CONFIG_HOME'] as string, 'config.json'));
+    expect(config.userSource).toBe(join(env['UPGRADEPILOT_CONFIG_HOME'] as string, 'config.json'));
     expect(config.source).toBeNull();
   });
 
@@ -465,18 +465,18 @@ describe('loadConfig — the user config file', () => {
 
 describe('report.brand', () => {
   it('rejects a colour that does not parse', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-config-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-config-'));
     writeFileSync(
-      join(dir, 'stratigraph.config.json'),
+      join(dir, 'upgradepilot.config.json'),
       JSON.stringify({ report: { brand: { accent: 'purple' } } }),
     );
     expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(/not a colour/);
   });
 
   it('rejects an unknown brand key', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-config-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-config-'));
     writeFileSync(
-      join(dir, 'stratigraph.config.json'),
+      join(dir, 'upgradepilot.config.json'),
       JSON.stringify({ report: { brand: { color: '#123456' } } }),
     );
     expect(() => loadConfig({ cwd: dir, env: NO_USER_CONFIG })).toThrow(
@@ -485,9 +485,9 @@ describe('report.brand', () => {
   });
 
   it('resolves the logo against the config file', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-config-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-config-'));
     writeFileSync(
-      join(dir, 'stratigraph.config.json'),
+      join(dir, 'upgradepilot.config.json'),
       JSON.stringify({ repo: '.', report: { brand: { logo: 'assets/logo.png' } } }),
     );
     const config = loadConfig({ cwd: dir, env: NO_USER_CONFIG });

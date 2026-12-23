@@ -1,5 +1,5 @@
 /**
- * `stratigraph diff` — what changed between two runs.
+ * `upgradepilot diff` — what changed between two runs.
  *
  * The reason this matters more than its size suggests: `--fail-on` can only be
  * adopted by a repository that already passes it, which excludes every codebase
@@ -39,7 +39,7 @@ export function runDiff(options: DiffOptions = {}): DiffResult {
   const config = loadConfig(options);
   requireStore(
     config.dbPath,
-    'diff compares two runs already in the store. Run `stratigraph analyze` twice first.',
+    'diff compares two runs already in the store. Run `upgradepilot analyze` twice first.',
   );
 
   const db = openDatabase(config.dbPath, { mustExist: true, readonly: true });
@@ -56,7 +56,7 @@ export function runDiff(options: DiffOptions = {}): DiffResult {
       if (!run.analysed) {
         throw new DiffError(
           `run ${run.id} has no analysis output, so comparing against it would report every ` +
-            `finding in the other run as a change. Run \`stratigraph analyze --run ${run.id}\` ` +
+            `finding in the other run as a change. Run \`upgradepilot analyze --run ${run.id}\` ` +
             `first, or pick two runs that have both been analysed.`,
         );
       }
@@ -137,8 +137,8 @@ function resolveRuns(
   const to = options.to ?? analysed[0];
   if (to === undefined) {
     throw new DiffError(
-      `no analysed run in ${dbPath} — diff compares two of them. Run \`stratigraph extract\`, ` +
-        `\`stratigraph history\` and \`stratigraph analyze\`, then again later.`,
+      `no analysed run in ${dbPath} — diff compares two of them. Run \`upgradepilot extract\`, ` +
+        `\`upgradepilot history\` and \`upgradepilot analyze\`, then again later.`,
     );
   }
 

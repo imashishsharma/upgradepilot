@@ -1,5 +1,5 @@
 /**
- * `stratigraph scan [repo]` — the whole pipeline in one command, ending with
+ * `upgradepilot scan [repo]` — the whole pipeline in one command, ending with
  * what it could and could not see (product plan, Phase C: "one command").
  *
  * It is the commands a person would type, in order: `init`, `extract`,
@@ -29,7 +29,7 @@ import { runReport } from './report.js';
 import { runSecurity } from './security.js';
 
 export interface ScanOptions extends ConfigOverrides {
-  /** Where the report goes. Default: `stratigraph-report` in the cwd. */
+  /** Where the report goes. Default: `upgradepilot-report` in the cwd. */
   out?: string | undefined;
   /** Passed to `extract`; tests use it to make a toolchain missing. */
   resolveSpawner?: ExtractOptions['resolveSpawner'];
@@ -76,7 +76,7 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
     warn(`security scan skipped — ${(err as Error).message.split('\n')[0]}`);
   }
 
-  const out = resolve(cwd, options.out ?? 'stratigraph-report');
+  const out = resolve(cwd, options.out ?? 'upgradepilot-report');
   const report = runReport({ ...options, out });
 
   const db = openDatabase(config.dbPath, { mustExist: true, readonly: true });

@@ -61,14 +61,14 @@ export function buildProgram(): Command {
   program.exitOverride();
 
   program
-    .name('stratigraph')
+    .name('upgradepilot')
     .description(
       'Read a codebase and its git history; produce a grounded map of its structure.',
     )
     .version(TOOL_VERSION, '-v, --version')
     .option('--repo <path>', 'repository to analyse (default: current directory)')
-    .option('--db <path>', 'fact store location (default: .stratigraph/<repo-name>.db)')
-    .option('--config <path>', `config file (default: ./stratigraph.config.json)`)
+    .option('--db <path>', 'fact store location (default: .upgradepilot/<repo-name>.db)')
+    .option('--config <path>', `config file (default: ./upgradepilot.config.json)`)
     .option('--model <id>', 'model used by the interpretation layer')
     .option('--java-home <path>', 'JDK used to run the Java extractor')
     .option('--extractor-jar <path>', 'Java extractor jar (default: discovered)')
@@ -165,7 +165,7 @@ export function buildProgram(): Command {
   program
     .command('scan [repo]')
     .description('extract, mine history, analyse and report in one go, then say what was and was not seen')
-    .option('--out <dir>', 'report directory (default: ./stratigraph-report)')
+    .option('--out <dir>', 'report directory (default: ./upgradepilot-report)')
     .option('--no-reuse', "run every extractor even when its inputs are unchanged since the last run")
     .option('--offline', 'do not look up known vulnerabilities (the one network call; sends package names and versions)')
     .action(async (repo: string | undefined, options: { out?: string; reuse: boolean; offline?: boolean }) => {
@@ -208,8 +208,8 @@ export function buildProgram(): Command {
     .description('score the pipeline against the pinned corpus and its hand-labelled ground truth')
     .option('--corpus <file>', 'corpus manifest (default: bench/corpus.yaml)')
     .option('--truth <dir>', 'ground-truth directory (default: bench/truth)')
-    .option('--cache <dir>', 'where corpus clones live (default: ~/.cache/stratigraph/corpus)')
-    .option('--out <dir>', 'stores, reports and the scorecard (default: .stratigraph/bench)')
+    .option('--cache <dir>', 'where corpus clones live (default: ~/.cache/upgradepilot/corpus)')
+    .option('--out <dir>', 'stores, reports and the scorecard (default: .upgradepilot/bench)')
     .option('--only <names>', 'comma-separated corpus names')
     .option('--fetch', 'clone repositories that are missing (the only network step)')
     .option('--private <repo>', 'score a local repository; print aggregates only, never a name')
@@ -386,11 +386,11 @@ export function buildProgram(): Command {
       const js = parseJsTarget(options.to);
       if (js !== null) {
         const planned = await runAngularPlan(repo ?? overrides(program).repo, js, options.dir);
-        if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan-js/1', ...(planned as object) });
+        if (outputFormat() === 'json') printJson({ format: 'upgradepilot-upgrade-plan-js/1', ...(planned as object) });
         return;
       }
       const plan = await runUpgradePlan({ repo: repo ?? overrides(program).repo, to: options.to });
-      if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan/1', ...plan, installed: undefined });
+      if (outputFormat() === 'json') printJson({ format: 'upgradepilot-upgrade-plan/1', ...plan, installed: undefined });
     });
 
   upgrade
@@ -409,7 +409,7 @@ export function buildProgram(): Command {
     .option('--maven-args <args>', 'the same as --build-args (its older name)')
     .option('--baseline-java-home <path>', 'JDK for the build before the upgrade (default: the declared Java level)')
     .option('--target-java-home <path>', 'JDK for the upgraded build (default: lowest installed 17+)')
-    .option('--branch <name>', 'branch to create (default stratigraph/upgrade-spring-boot-<to>)')
+    .option('--branch <name>', 'branch to create (default upgradepilot/upgrade-spring-boot-<to>)')
     .option('--build-timeout <minutes>', 'per build (default 30)')
     .option('--rewrite-spring <version>', 'rewrite-spring recipe version')
     .option('--rewrite-plugin <version>', 'rewrite-maven-plugin version')
@@ -453,7 +453,7 @@ export function buildProgram(): Command {
             branch: options.branch,
             buildTimeoutMinutes: parsePositiveInt('--build-timeout', options.buildTimeout),
           });
-          if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-js/1', ...report });
+          if (outputFormat() === 'json') printJson({ format: 'upgradepilot-upgrade-js/1', ...report });
           if (report.status !== 'upgraded') throw new GateError(`upgrade ${report.status}: see upgrade-report.md on ${report.branch}`);
           return;
         }
@@ -475,7 +475,7 @@ export function buildProgram(): Command {
           rewriteSpring: options.rewriteSpring,
           rewritePlugin: options.rewritePlugin,
         });
-        if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade/1', ...report });
+        if (outputFormat() === 'json') printJson({ format: 'upgradepilot-upgrade/1', ...report });
         // Like --fail-on: the run finished, and the verdict is not green.
         if (report.status !== 'parity') throw new GateError(`upgrade ${report.status}: see upgrade-report.md on ${report.branch}`);
       },
@@ -623,7 +623,7 @@ function isCommanderExit(err: unknown): err is { exitCode: number } {
  * True when this module is the process entry point.
  *
  * `argv[1]` must be resolved through symlinks first: npm installs the bin as
- * `node_modules/.bin/stratigraph`, a symlink to this file, so `argv[1]` is the
+ * `node_modules/.bin/upgradepilot`, a symlink to this file, so `argv[1]` is the
  * link path while `import.meta.url` is always the real path. Comparing them
  * unresolved makes this false for every installed user — the CLI exits 0 having
  * done nothing, which is exactly how 1.0.0 shipped broken.

@@ -1,5 +1,5 @@
 /**
- * `stratigraph fetch-extractor` — download the Java extractor jar.
+ * `upgradepilot fetch-extractor` — download the Java extractor jar.
  *
  * The one command in this tool that touches the network on purpose, and the
  * reason it is a command rather than something `extract` does silently: every
@@ -93,7 +93,7 @@ export async function runFetchExtractor(
   print(
     result.cached
       ? `Already in place. Re-download with --force, or set ${CACHE_ENV_VAR} to use another cache.`
-      : 'The Java extractor is ready. `stratigraph extract` will find it without a flag.',
+      : 'The Java extractor is ready. `upgradepilot extract` will find it without a flag.',
   );
 
   return result;

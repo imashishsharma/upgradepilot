@@ -4,7 +4,7 @@
 # usage: fix.sh NAME N "what was changed before this rebuild" [TARGET_JDK]
 set -uo pipefail
 NAME=$1 N=$2 NOTE=$3 TARGET_JDK=${4:-17.0.13-amzn}
-GAPMAP=${GAPMAP:-$HOME/.cache/stratigraph/gapmap}
+GAPMAP=${GAPMAP:-$HOME/.cache/upgradepilot/gapmap}
 HERE=$(cd "$(dirname "$0")" && pwd)
 W=$GAPMAP/$NAME L=$GAPMAP/_logs/$NAME
 cd "$W" || exit 2

@@ -23,7 +23,7 @@ const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const FIXTURE = join(REPO_ROOT, 'fixtures', 'tiny-java');
 
 function scratch(): string {
-  return mkdtempSync(join(tmpdir(), 'stratigraph-extract-'));
+  return mkdtempSync(join(tmpdir(), 'upgradepilot-extract-'));
 }
 
 /**
@@ -68,7 +68,7 @@ describe('runExtract', () => {
 
     expect(result).toMatchObject({ files: 1, nodes: 2, edges: 0, diagnostics: 1 });
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     expect(db.prepare('SELECT status FROM run WHERE id = ?').get(result.runId)).toEqual({
       status: 'ok',
     });
@@ -79,7 +79,7 @@ describe('runExtract', () => {
     const dir = scratch();
     runInit({ repo: FIXTURE, cwd: dir });
     writeFileSync(
-      join(dir, 'stratigraph.config.json'),
+      join(dir, 'upgradepilot.config.json'),
       JSON.stringify({ exclude: ['generated'], include: ['src/main'] }),
     );
 
@@ -95,7 +95,7 @@ describe('runExtract', () => {
       spawnExtractor: fakeExtractor(dir, script),
     });
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     const { message } = db
       .prepare('SELECT message FROM diagnostic WHERE run_id = ?')
       .get(result.runId) as { message: string };
@@ -124,7 +124,7 @@ describe('runExtract', () => {
       runExtract({ repo: FIXTURE, cwd: dir, spawnExtractor: fakeExtractor(dir, script) }),
     ).rejects.toThrow(/exited with status 3/);
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     expect(db.prepare('SELECT status FROM run ORDER BY id DESC LIMIT 1').get()).toEqual({
       status: 'failed',
     });
@@ -144,7 +144,7 @@ describe('runExtract', () => {
       runExtract({ repo: FIXTURE, cwd: dir, spawnExtractor: fakeExtractor(dir, script) }),
     ).rejects.toThrow(/line 2/);
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     expect(db.prepare('SELECT status FROM run ORDER BY id DESC LIMIT 1').get()).toEqual({
       status: 'failed',
     });
@@ -192,7 +192,7 @@ describe('runExtract across two stacks', () => {
 
     expect(result.languages).toEqual(['java', 'typescript']);
 
-    const db = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const db = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });
@@ -268,7 +268,7 @@ describe('runExtract across two stacks', () => {
       runExtract({ repo, cwd: dir, spawnExtractor: fakeExtractor(dir, script) }),
     ).rejects.toThrow(/typescript extractor exited with status 4/);
 
-    const db = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const db = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });
@@ -312,7 +312,7 @@ describe('runExtract across two stacks', () => {
     expect(result.skipped).toEqual([
       { language: 'java', reason: 'no JDK found. The Java extractor needs a JDK 17+.' },
     ]);
-    const db = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const db = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });
@@ -337,7 +337,7 @@ describe('runExtract across two stacks', () => {
 
     const result = await runExtract({ repo, cwd: dir, resolveSpawner: noJdk(dir) });
 
-    const db = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const db = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });
@@ -363,7 +363,7 @@ describe('runExtract across two stacks', () => {
 
     expect(result.languages).toEqual([]);
     expect(result.runId).toBeGreaterThan(0);
-    const db = openDatabase(join(dir, '.stratigraph', `${basename(repo)}.db`), {
+    const db = openDatabase(join(dir, '.upgradepilot', `${basename(repo)}.db`), {
       mustExist: true,
       readonly: true,
     });

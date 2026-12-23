@@ -206,7 +206,7 @@ describe('explainHotspots', () => {
   });
 
   it('tells a store mined before file roles to re-run history', () => {
-    expect(explainHotspots(db, runId, 0)).toMatch(/Fix: `stratigraph history`/);
+    expect(explainHotspots(db, runId, 0)).toMatch(/Fix: `upgradepilot history`/);
   });
 });
 

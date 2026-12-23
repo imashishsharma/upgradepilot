@@ -46,9 +46,9 @@ let runId: number;
 let client: Client;
 
 beforeEach(async () => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-mcpsrv-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-mcpsrv-'));
   runInit({ repo: FIXTURE, cwd });
-  dbPath = join(cwd, '.stratigraph', 'tiny-java.db');
+  dbPath = join(cwd, '.upgradepilot', 'tiny-java.db');
   db = openDatabase(dbPath, { mustExist: true });
   runId = createRun(db, FIXTURE).id;
   seed();
@@ -159,7 +159,7 @@ describe('the MCP server', () => {
     expect(text).toContain('2 packages');
     // The gaps are load-bearing: this run has no history, and an agent must
     // learn that here rather than inferring it from an empty hotspot list.
-    expect(text).toContain('stratigraph history');
+    expect(text).toContain('upgradepilot history');
   });
 
   it('carries a file and line on every structural claim', async () => {
@@ -201,7 +201,7 @@ describe('the MCP server', () => {
     const text = await callText('find_hotspots');
 
     expect(text).toContain('No history has been mined');
-    expect(text).toContain('stratigraph history');
+    expect(text).toContain('upgradepilot history');
   });
 
   it('states what a table trace is not', async () => {
@@ -243,9 +243,9 @@ describe('the MCP server', () => {
   });
 });
 
-describe('stratigraph mcp', () => {
+describe('upgradepilot mcp', () => {
   it('refuses to create a fact store, because it only ever reads one', async () => {
-    const empty = mkdtempSync(join(tmpdir(), 'stratigraph-mcpmissing-'));
+    const empty = mkdtempSync(join(tmpdir(), 'upgradepilot-mcpmissing-'));
 
     await expect(runMcp({ repo: FIXTURE, cwd: empty })).rejects.toThrow(McpError);
     await expect(runMcp({ repo: FIXTURE, cwd: empty })).rejects.toThrow(

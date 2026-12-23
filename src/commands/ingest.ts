@@ -22,12 +22,12 @@ export interface IngestResult extends FactWriterStats {
  *
  * This is the core's half of the extractor protocol. Extractors are separate
  * processes in whatever language suits their parser; all the core ever sees is
- * this stream. `stratigraph ingest --from facts.ndjson` is also how you replay a
+ * this stream. `upgradepilot ingest --from facts.ndjson` is also how you replay a
  * captured extractor run without re-parsing anything.
  */
 export async function runIngest(options: IngestOptions): Promise<IngestResult> {
   const config = loadConfig(options);
-  requireStore(config.dbPath, 'run `stratigraph init` first, then this command again.');
+  requireStore(config.dbPath, 'run `upgradepilot init` first, then this command again.');
   const db = openDatabase(config.dbPath, { mustExist: true });
   try {
     assertSchemaCurrent(db);

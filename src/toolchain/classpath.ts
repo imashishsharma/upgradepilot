@@ -54,7 +54,7 @@ export function resolveClasspath(options: ClasspathOptions): ClasspathResult {
   // a network step this project does not take. Use it only when it is.
   const command = existsSync(wrapper) && wrapperIsCached(repoPath, options.env) ? wrapper : 'mvn';
 
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-cp-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-cp-'));
   const output = join(dir, 'classpath.txt');
   writeFileSync(output, '');
   const env = { ...options.env, ...(options.javaHome ? { JAVA_HOME: options.javaHome } : {}) };
@@ -150,9 +150,9 @@ function resolveGradleClasspath(options: ClasspathOptions): ClasspathResult {
     javaMajor = fit.major;
   }
 
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-cp-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-cp-'));
   const output = join(dir, 'classpath.txt');
-  const init = join(dir, 'stratigraph-classpath.gradle');
+  const init = join(dir, 'upgradepilot-classpath.gradle');
   writeFileSync(output, '');
   writeFileSync(init, GRADLE_INIT_SCRIPT);
   const run = options.run ?? runProcess;
@@ -168,9 +168,9 @@ function resolveGradleClasspath(options: ClasspathOptions): ClasspathResult {
       '--console=plain',
       '-I',
       init,
-      `-Dstratigraph.classpathOut=${output}`,
-      `-Dstratigraph.configurations=${options.scope === 'runtime' ? 'runtimeClasspath,testRuntimeClasspath' : 'compileClasspath,testCompileClasspath'}`,
-      'stratigraphClasspath',
+      `-Dupgradepilot.classpathOut=${output}`,
+      `-Dupgradepilot.configurations=${options.scope === 'runtime' ? 'runtimeClasspath,testRuntimeClasspath' : 'compileClasspath,testCompileClasspath'}`,
+      'upgradepilotClasspath',
     ],
     repoPath,
     { ...env, ...(javaHome ? { JAVA_HOME: javaHome } : {}) },
@@ -208,16 +208,16 @@ function resolveGradleClasspath(options: ClasspathOptions): ClasspathResult {
 
 /**
  * Prints every project's resolvable classpaths (those named by
- * stratigraph.configurations; compile by default) to the file named by
- * the stratigraph.classpathOut system property. Lenient: an artifact missing from the offline
+ * upgradepilot.configurations; compile by default) to the file named by
+ * the upgradepilot.classpathOut system property. Lenient: an artifact missing from the offline
  * cache is skipped rather than failing the whole resolution. Written for
  * Gradle 5 through 9 (tasks.register, artifactView).
  */
 const GRADLE_INIT_SCRIPT = `allprojects {
-    tasks.register('stratigraphClasspath') {
+    tasks.register('upgradepilotClasspath') {
         doLast {
-            def out = new File(System.getProperty('stratigraph.classpathOut'))
-            System.getProperty('stratigraph.configurations', 'compileClasspath,testCompileClasspath').split(',').each { name ->
+            def out = new File(System.getProperty('upgradepilot.classpathOut'))
+            System.getProperty('upgradepilot.configurations', 'compileClasspath,testCompileClasspath').split(',').each { name ->
                 def configuration = project.configurations.findByName(name)
                 if (configuration != null && configuration.canBeResolved) {
                     configuration.incoming.artifactView { lenient(true) }.files.each { file ->

@@ -1,14 +1,14 @@
 node_modules/
 dist/
 coverage/
-.stratigraph/
+.upgradepilot/
 *.tsbuildinfo
 .DS_Store
 PLAN.md
 
 # Per-person settings, which may hold an API key. The shared
-# stratigraph.config.json is committed; this one never is.
-stratigraph.config.local.json
+# upgradepilot.config.json is committed; this one never is.
+upgradepilot.config.local.json
 
 # Java extractor build output (M1)
 extractors/java/target/

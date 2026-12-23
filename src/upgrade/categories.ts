@@ -134,7 +134,7 @@ const RULES: Rule[] = [
     id: 'tests-not-run',
     title: 'Tests that ran before the upgrade did not run after it',
     disposition: 'judgment',
-    match: has(/^stratigraph: tests did not run/m),
+    match: has(/^upgradepilot: tests did not run/m),
     guidance:
       'The build succeeded but these tests never ran: a test plugin found nothing (e.g. an old Surefire/Failsafe ' +
       'with JUnit 5), an excluded or renamed test directory, or a process the tests need (the application ' +

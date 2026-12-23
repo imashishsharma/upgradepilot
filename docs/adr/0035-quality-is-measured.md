@@ -15,8 +15,8 @@ hand-written fixtures totalling 45 files were the only regression net.
 
 ## Decision
 
-**`stratigraph bench` runs the full pipeline over a pinned public corpus and
-scores it against ground truth labelled without stratigraph.**
+**`upgradepilot bench` runs the full pipeline over a pinned public corpus and
+scores it against ground truth labelled without upgradepilot.**
 
 - `bench/corpus.yaml` pins each repository to a full commit sha. Clones live in
   a cache the tool owns and are created only with `--fetch`, the one network
@@ -25,7 +25,7 @@ scores it against ground truth labelled without stratigraph.**
   deployables, JPA entities and their physical tables, tables, endpoints, a
   sample of injection edges, and a senior engineer's riskiest files. Labels come
   from reading the repository — its source, build files, migrations and
-  `git log` — never from stratigraph's output, or the benchmark measures
+  `git log` — never from upgradepilot's output, or the benchmark measures
   agreement with itself. A truth file records how it was labelled, and is
   refused when it was labelled at a different commit from the pin.
 - Each run writes `scorecard.json` and `scorecard.md`: per-repository counts

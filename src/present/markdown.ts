@@ -38,7 +38,7 @@ export function toMarkdown(ranked: RankedFindings, context: MarkdownContext): st
   const lines: string[] = [
     `# Findings — ${context.repoName}`,
     '',
-    `Run ${context.runId}, stratigraph ${context.toolVersion}, started ${context.startedAt}.`,
+    `Run ${context.runId}, upgradepilot ${context.toolVersion}, started ${context.startedAt}.`,
     context.repoHead === null
       ? 'HEAD was not recorded for this run.'
       : `Facts describe commit \`${context.repoHead}\`, not the working tree.`,
@@ -50,12 +50,12 @@ export function toMarkdown(ranked: RankedFindings, context: MarkdownContext): st
       ...(context.analysisStored
         ? [
             'No findings for this run. That means every rule that ran found nothing —',
-            'not that nothing was looked at. `stratigraph analyze` reports which rules ran.',
+            'not that nothing was looked at. `upgradepilot analyze` reports which rules ran.',
           ]
         : [
             '**No rule has been evaluated against this run.** No analysis output is stored',
             `for run ${context.runId} — no cluster, no finding, no coupled pair — so this is`,
-            'an absence of analysis, not a clean result. Run `stratigraph analyze` and',
+            'an absence of analysis, not a clean result. Run `upgradepilot analyze` and',
             'generate the report again.',
           ]),
       '',

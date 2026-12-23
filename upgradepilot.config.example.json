@@ -1,6 +1,6 @@
 {
   "repo": "../some-monolith",
-  "db": ".stratigraph/monolith.db",
+  "db": ".upgradepilot/monolith.db",
   "exclude": ["node_modules", "target", "generated"],
 
   "java": { "home": null, "jar": null, "classpath": "auto" },

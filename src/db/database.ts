@@ -14,7 +14,7 @@ export type Db = Database.Database;
  * alternative is what shipped before: better-sqlite3's own `TypeError: Cannot
  * open database because the directory does not exist`, printed with a
  * commander stack trace, at the exact moment a first-time user forgets
- * `stratigraph init`.
+ * `upgradepilot init`.
  */
 export class MissingStoreError extends Error {
   constructor(message: string) {
@@ -110,7 +110,7 @@ export function assertSchemaCurrent(db: Db): void {
   }
   if (version < SCHEMA_VERSION) {
     throw new Error(
-      `database schema version ${version} is older than ${SCHEMA_VERSION}; run \`stratigraph init\` to migrate`,
+      `database schema version ${version} is older than ${SCHEMA_VERSION}; run \`upgradepilot init\` to migrate`,
     );
   }
 }

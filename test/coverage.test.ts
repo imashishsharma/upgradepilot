@@ -136,7 +136,7 @@ describe('runCoverage', () => {
     const hotspots = runCoverage(db, runId).views.hotspots;
     expect(hotspots).toMatchObject({ numerator: 0, denominator: 5, withheld: true });
     expect(hotspots.reasons).toEqual([
-      'No git history is stored for this run. Fix: `stratigraph history`.',
+      'No git history is stored for this run. Fix: `upgradepilot history`.',
     ]);
   });
 

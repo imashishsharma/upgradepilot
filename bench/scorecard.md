@@ -1,6 +1,6 @@
-# stratigraph benchmark scorecard
+# upgradepilot benchmark scorecard
 
-Generated 2026-09-28T04:21:35.561Z. Ground truth is labelled without stratigraph (ADR-0035).
+Generated 2026-09-28T04:21:35.561Z. Ground truth is labelled without upgradepilot (ADR-0035).
 
 ## Targets
 

@@ -117,7 +117,7 @@ export function recordHistoryFindings(
     if (!staticGraph) {
       return (
         `  This run has no extracted code, so nothing was checked for a dependency — ` +
-        `no evidence was found either way. Run \`stratigraph extract\` to establish it.`
+        `no evidence was found either way. Run \`upgradepilot extract\` to establish it.`
       );
     }
     if (pair.parsedA && pair.parsedB) {

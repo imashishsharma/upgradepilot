@@ -7,7 +7,7 @@ same for every fixN.log (manual time-boxed fix iterations after the recipe)."""
 import json, os, re, sys, glob
 
 name = sys.argv[1]
-G = os.path.expanduser(os.environ.get("GAPMAP", "~/.cache/stratigraph/gapmap"))
+G = os.path.expanduser(os.environ.get("GAPMAP", "~/.cache/upgradepilot/gapmap"))
 L = os.path.join(G, "_logs", name)
 W = os.path.join(G, name) + "/"
 out = []

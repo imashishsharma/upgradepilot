@@ -10,7 +10,7 @@ smoke test, not a benchmark. The numbers below are reported as they came out.
 | [spring-boot-realworld-example-app](https://github.com/gothinkster/spring-boot-realworld-example-app) | `ee17e31` (master) | 2.6.3 → 3.5 | 7.4 → 7.6.6 (moved by the recipe) |
 | [jhipster-sample-app-gradle](https://github.com/jhipster/jhipster-sample-app-gradle) | `v7.9.4` | 2.7.3 → 3.5 | 7.4.2 → 7.6.6 |
 
-Run with `stratigraph upgrade run <repo> --to 3.5 --ai claude-code`. The only
+Run with `upgradepilot upgrade run <repo> --to 3.5 --ai claude-code`. The only
 per-repo flag was `--build-args "-x webapp -x webapp_test"` on JHipster (see
 below). There were no human edits.
 

@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { assess, cycleOf, readStack } from '../src/analysis/lifecycle.js';
 
 function repo(files: Record<string, string>): string {
-  const dir = mkdtempSync(join(tmpdir(), 'stratigraph-lifecycle-'));
+  const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-lifecycle-'));
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(dir, path)), { recursive: true });
     writeFileSync(join(dir, path), text);

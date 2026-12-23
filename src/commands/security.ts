@@ -1,5 +1,5 @@
 /**
- * `stratigraph security` — scan a repository for security problems (ADR-0049).
+ * `upgradepilot security` — scan a repository for security problems (ADR-0049).
  *
  * Reads the fact store's latest run for file roles, scans the tracked source
  * and configuration, looks up known vulnerabilities in the exact dependency
@@ -71,18 +71,18 @@ export interface SecurityOptions extends ConfigOverrides {
 
 export async function runSecurity(options: SecurityOptions): Promise<SecurityScanResult> {
   const config = loadConfig(options);
-  requireStore(config.dbPath, 'security reads file roles from the fact store. Run `stratigraph scan` (or `extract`) first.');
+  requireStore(config.dbPath, 'security reads file roles from the fact store. Run `upgradepilot scan` (or `extract`) first.');
   const db = openDatabase(config.dbPath, { mustExist: true });
   try {
     assertSchemaCurrent(db);
     const run = latestRun(db);
-    if (run === null) throw new Error('no completed run in the fact store; run `stratigraph scan` first');
+    if (run === null) throw new Error('no completed run in the fact store; run `upgradepilot scan` first');
     const result = await runSecurityScan({
       db,
       runId: run.id,
       repoPath: config.repoPath,
-      // STRATIGRAPH_OFFLINE=1 makes every run offline: CI, tests, an air-gapped machine.
-      offline: options.offline === true || process.env['STRATIGRAPH_OFFLINE'] === '1',
+      // UPGRADEPILOT_OFFLINE=1 makes every run offline: CI, tests, an air-gapped machine.
+      offline: options.offline === true || process.env['UPGRADEPILOT_OFFLINE'] === '1',
       ...(options.fetcher ? { fetcher: options.fetcher } : {}),
       log: info,
     });

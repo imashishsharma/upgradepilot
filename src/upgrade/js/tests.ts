@@ -31,10 +31,10 @@ export function karmaConfigPath(dir: string): string | null {
 
 /** A Karma config that loads the project's own and reports every spec to `out` as JSON. */
 export function karmaWrapper(original: string, out: string): string {
-  return `// Written by stratigraph: the project's Karma config, plus a JSON reporter, headless and run once.
+  return `// Written by upgradepilot: the project's Karma config, plus a JSON reporter, headless and run once.
 const original = require(${JSON.stringify(original)});
 const fs = require('fs');
-function StratigraphReporter(baseReporterDecorator) {
+function UpgradePilotReporter(baseReporterDecorator) {
   baseReporterDecorator(this);
   const results = [];
   this.onSpecComplete = function (browser, spec) {
@@ -48,14 +48,14 @@ function StratigraphReporter(baseReporterDecorator) {
     fs.writeFileSync(${JSON.stringify(out)}, JSON.stringify(results));
   };
 }
-StratigraphReporter.$inject = ['baseReporterDecorator'];
+UpgradePilotReporter.$inject = ['baseReporterDecorator'];
 module.exports = function (config) {
   original(config);
   config.set({
-    plugins: (config.plugins || ['karma-*']).concat([{ 'reporter:stratigraph': ['type', StratigraphReporter] }]),
-    reporters: ['progress', 'stratigraph'],
-    browsers: ['StratigraphChromeHeadless'],
-    customLaunchers: { StratigraphChromeHeadless: { base: 'ChromeHeadless', flags: ['--no-sandbox'] } },
+    plugins: (config.plugins || ['karma-*']).concat([{ 'reporter:upgradepilot': ['type', UpgradePilotReporter] }]),
+    reporters: ['progress', 'upgradepilot'],
+    browsers: ['UpgradePilotChromeHeadless'],
+    customLaunchers: { UpgradePilotChromeHeadless: { base: 'ChromeHeadless', flags: ['--no-sandbox'] } },
     singleRun: true,
     autoWatch: false,
     restartOnFileChange: false,
@@ -71,7 +71,7 @@ export function testCommand(project: JsProject, kind: TestRunnerKind, out: strin
     case 'karma': {
       const original = karmaConfigPath(project.dir);
       if (original === null) return null;
-      const wrapper = join(wrapperDir, 'karma.stratigraph.cjs');
+      const wrapper = join(wrapperDir, 'karma.upgradepilot.cjs');
       writeFileSync(wrapper, karmaWrapper(original, out));
       return [bin('ng'), 'test', '--watch=false', `--karma-config=${wrapper}`];
     }

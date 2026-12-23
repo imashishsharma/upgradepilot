@@ -12,7 +12,7 @@ import {
 } from '../src/history/complexity.js';
 
 function scratch(): string {
-  return mkdtempSync(join(tmpdir(), 'stratigraph-complexity-'));
+  return mkdtempSync(join(tmpdir(), 'upgradepilot-complexity-'));
 }
 
 function write(name: string, content: string | Buffer): string {

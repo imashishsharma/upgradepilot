@@ -1,6 +1,6 @@
-package dev.stratigraph.extractor.java;
+package dev.upgradepilot.extractor.java;
 
-import dev.stratigraph.extractor.java.FactEmitter.NodeRef;
+import dev.upgradepilot.extractor.java.FactEmitter.NodeRef;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -215,7 +215,7 @@ final class Persistence {
                 if (Naming.UNKNOWN.equals(naming.strategy)) {
                     emitter.diagnostic("info",
                             entity.fqn + " has no explicit @Table name and its module sets a physical "
-                                    + "naming strategy stratigraph does not know (" + naming.source
+                                    + "naming strategy upgradepilot does not know (" + naming.source
                                     + "), so its table was not recorded",
                             entity.path, entity.line);
                     continue;

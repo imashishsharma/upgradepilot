@@ -7,7 +7,7 @@
 ## Amendment (M8): the fetch is a command, not a first use
 
 This ADR says the jar is "fetched on first use". It is not. It is fetched by
-`stratigraph fetch-extractor`, and `extract` never reaches the network — the
+`upgradepilot fetch-extractor`, and `extract` never reaches the network — the
 missing-jar message names the command instead of running it.
 
 The consequence section below already required the download to be "explicit,
@@ -19,14 +19,14 @@ as written, which matters more for a tool asking to be pointed at a private
 codebase than one saved keystroke does.
 
 Everything else stands: cached per version under the platform cache dir,
-`STRATIGRAPH_CACHE_HOME` for a pre-populated or air-gapped cache, verified
+`UPGRADEPILOT_CACHE_HOME` for a pre-populated or air-gapped cache, verified
 against a digest written into the npm tarball by the same release job that
 builds and attaches the jar — so the digest never arrives from the same place
 as the file it describes. There is no flag to skip verification.
 
 ## Context
 
-`stratigraph` is meant to be installed and used by people who did not build it.
+`upgradepilot` is meant to be installed and used by people who did not build it.
 It has a TypeScript core and a JVM extractor (ADR-0001). Users must not have to
 care about that, and must not have to match a particular Node or Java version to
 run it.
@@ -41,7 +41,7 @@ Two hazards:
 
 ## Decision
 
-**One npm package, `stratigraph`.** `npx stratigraph analyze .` is the install
+**One npm package, `upgradepilot`.** `npx upgradepilot analyze .` is the install
 story. Not split into core/cli/mcp packages until someone asks to consume the
 core independently — early fragmentation is a tax paid forever.
 
@@ -54,7 +54,7 @@ OpenRewrite fat jar is tens of megabytes; putting it in the npm tarball would
 make every install pay for a language they may not use. Instead — the pattern
 `esbuild` and `sharp` use — the jar is downloaded from the GitHub release that
 matches the installed package version, verified against a checksum pinned in the
-package, and cached under the platform cache dir (`~/.cache/stratigraph/` on
+package, and cached under the platform cache dir (`~/.cache/upgradepilot/` on
 Linux). Version-pinning the jar to the package version means the two can never
 drift.
 
@@ -73,7 +73,7 @@ friction that reliably converts into "never ran it". Versions are read from each
 JDK's `release` file rather than by executing it, so discovery costs file I/O
 rather than a subprocess per candidate.
 
-A missing or too-old JDK is reported by `stratigraph doctor` with the required
+A missing or too-old JDK is reported by `upgradepilot doctor` with the required
 version named and the versions actually installed listed, and it disables the
 Java extractor only — every other extractor and every analysis over
 already-extracted facts still runs. It is never a stack trace.
@@ -83,7 +83,7 @@ toolchain question entirely and is the form CI pipelines and enterprise teams
 adopt. Expected shape:
 
 ```
-docker run --rm -v "$PWD:/repo" ghcr.io/<owner>/stratigraph analyze /repo
+docker run --rm -v "$PWD:/repo" ghcr.io/<owner>/upgradepilot analyze /repo
 ```
 
 **Release automation**: one GitHub Actions workflow on tag — build the jar,

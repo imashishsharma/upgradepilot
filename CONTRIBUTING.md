@@ -1,4 +1,4 @@
-# Contributing to stratigraph
+# Contributing to upgradepilot
 
 Thanks for looking. Issues, questions and pull requests are all welcome — and
 so is telling me the tool was wrong about your codebase, which is the most
@@ -15,7 +15,7 @@ npm install
 npm test                 # vitest — needs no JDK
 npm run typecheck
 npm run build
-npm run stratigraph -- doctor    # the CLI, from source
+npm run upgradepilot -- doctor    # the CLI, from source
 
 cd extractors/java && ./mvnw verify   # the JVM extractor and its golden tests
 ```
@@ -27,7 +27,7 @@ point at a newer one for that command only:
 JAVA_HOME=/path/to/jdk17 ./mvnw verify
 ```
 
-`stratigraph doctor` is the fastest way to find out what your machine can and
+`upgradepilot doctor` is the fastest way to find out what your machine can and
 cannot do, and its output is what an issue should usually start with.
 
 ## The one rule
@@ -63,7 +63,7 @@ catches only half of that.
 Goldens can be regenerated:
 
 ```sh
-cd extractors/java && ./mvnw verify -Dstratigraph.updateGoldens=true
+cd extractors/java && ./mvnw verify -Dupgradepilot.updateGoldens=true
 ```
 
 A regenerated golden is only worth having if a human reads the diff. Read it.
@@ -91,7 +91,7 @@ The tool is young and the most valuable contributions are not code:
   says the wrong thing.
 - **A language you need.** Java, Kotlin and TypeScript/Angular are what exist.
 
-If you are opening a bug, `stratigraph doctor --format json` is worth pasting —
+If you are opening a bug, `upgradepilot doctor --format json` is worth pasting —
 most surprises turn out to be a toolchain difference rather than a parser one.
 
 ## Licence of contributions

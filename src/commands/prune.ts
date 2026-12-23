@@ -1,5 +1,5 @@
 /**
- * `stratigraph prune` — drop old runs and give the disk back.
+ * `upgradepilot prune` — drop old runs and give the disk back.
  *
  * Every `extract`, `history` and `ingest` opens a run and nothing has ever
  * closed one, so a store analysed weekly in CI grows without bound: each run
@@ -67,7 +67,7 @@ export function runPrune(options: PruneOptions = {}): PruneResult {
 
   requireStore(
     config.dbPath,
-    'there is nothing to prune. Run `stratigraph init` and `stratigraph extract` first.',
+    'there is nothing to prune. Run `upgradepilot init` and `upgradepilot extract` first.',
   );
 
   const bytesBefore = statSync(config.dbPath).size;
@@ -173,7 +173,7 @@ function report(kept: PrunedRun[], doomed: PrunedRun[], dryRun: boolean): void {
     warn(
       `every run being deleted carries the git history and none of the kept runs has any. ` +
         `After this the store has no commits, and hotspots, churn and co-change all become ` +
-        `unavailable until you run \`stratigraph history\` again. Keep more runs, or re-mine ` +
+        `unavailable until you run \`upgradepilot history\` again. Keep more runs, or re-mine ` +
         `history into the newest one first.`,
     );
   }

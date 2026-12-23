@@ -30,14 +30,14 @@ let env: NodeJS.ProcessEnv;
 let printed: string[];
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-cfgcmd-'));
-  userHome = join(mkdtempSync(join(tmpdir(), 'stratigraph-cfghome-')), 'stratigraph');
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-cfgcmd-'));
+  userHome = join(mkdtempSync(join(tmpdir(), 'upgradepilot-cfghome-')), 'upgradepilot');
   // Every credential source must be pointed somewhere empty, not just the
-  // stratigraph one: `ant auth login` writes a profile under
+  // upgradepilot one: `ant auth login` writes a profile under
   // ANTHROPIC_CONFIG_DIR, and a developer who has run it would otherwise see
   // these tests find a real credential and fail.
   env = {
-    STRATIGRAPH_CONFIG_HOME: userHome,
+    UPGRADEPILOT_CONFIG_HOME: userHome,
     ANTHROPIC_CONFIG_DIR: join(cwd, 'no-anthropic-profile'),
   } as NodeJS.ProcessEnv;
 
@@ -120,7 +120,7 @@ describe('configTemplate', () => {
     // The file someone reads and the file the tool writes must configure the
     // same things, or one of them is quietly wrong.
     const example = JSON.parse(
-      readFileSync(join(REPO_ROOT, 'stratigraph.config.example.json'), 'utf8'),
+      readFileSync(join(REPO_ROOT, 'upgradepilot.config.example.json'), 'utf8'),
     ) as Record<string, unknown>;
     const template = JSON.parse(configTemplate({ repo: '.' })) as Record<string, unknown>;
 

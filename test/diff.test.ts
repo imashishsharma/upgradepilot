@@ -25,9 +25,9 @@ let cwd: string;
 let db: Db;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-diff-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-diff-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
 });
 

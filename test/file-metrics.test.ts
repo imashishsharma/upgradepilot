@@ -15,7 +15,7 @@ let repo: string;
 beforeEach(() => {
   db = openDatabase(':memory:');
   migrate(db);
-  repo = mkdtempSync(join(tmpdir(), 'stratigraph-metrics-'));
+  repo = mkdtempSync(join(tmpdir(), 'upgradepilot-metrics-'));
   runId = createRun(db, repo).id;
 });
 

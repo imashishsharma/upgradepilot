@@ -32,9 +32,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-containers-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-containers-'));
   runInit({ repo: join(FIXTURES, 'tiny-java'), cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, join(FIXTURES, 'tiny-java')).id;
 });
 

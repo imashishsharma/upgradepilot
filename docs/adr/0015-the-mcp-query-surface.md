@@ -45,7 +45,7 @@ what it is, with the command that would fix it. This is the layering rule
 one — an MCP server is started by a client, often several at once, and a tool
 call that quietly starts a JVM to parse 4,000 files is not a query.
 
-`stratigraph mcp` therefore fails immediately, with the `init`/`extract` command
+`upgradepilot mcp` therefore fails immediately, with the `init`/`extract` command
 in the message, rather than creating a database on demand the way `init` does.
 
 ### One run, pinned at startup

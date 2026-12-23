@@ -20,7 +20,7 @@ describe('JS upgrade helpers', () => {
   });
 
   it('knows the package manager from the lockfile, and the registry from the project config', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-js-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-js-'));
     expect(packageManagerOf(dir)).toBe('npm');
     writeFileSync(join(dir, 'yarn.lock'), '# yarn lockfile v1\n');
     expect(packageManagerOf(dir)).toBe('yarn');
@@ -45,7 +45,7 @@ describe('JS upgrade helpers', () => {
   });
 
   it('reads Karma results from its JSON reporter, and Jest/Vitest results from theirs', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-js-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-js-'));
     writeFileSync(join(dir, 'karma.json'), JSON.stringify([{ id: 'Cart › adds', outcome: 'passed', message: null }, { id: 'Cart › totals', outcome: 'failed', message: 'Expected 2 to be 3.' }]));
     expect([...readTestResults('karma', join(dir, 'karma.json'), dir).values()].map((t) => [t.id, t.outcome])).toEqual([
       ['Cart › adds', 'passed'],
@@ -84,7 +84,7 @@ describe('Angular known fixes', () => {
     const { execFileSync } = await import('node:child_process');
     const { mkdirSync, readFileSync } = await import('node:fs');
     const { materialRenames } = await import('../src/upgrade/js/frameworks.js');
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-ng-fix-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-ng-fix-'));
     mkdirSync(join(dir, 'src/app'), { recursive: true });
     writeFileSync(join(dir, 'src/app/note.component.html'), '<textarea matInput matTextareaAutosize matAutosizeMinRows="2"></textarea>\n');
     execFileSync('git', ['init', '-q'], { cwd: dir });

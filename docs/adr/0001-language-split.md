@@ -53,7 +53,7 @@ constrain the fact vocabulary to what LSP happens to model.
 - A parser crash or OOM kills one extractor, not the analysis. Partial results
   survive and the failure is recorded as a diagnostic.
 - Extractors can be run by hand and their output captured, diffed, and replayed
-  (`stratigraph ingest --from facts.ndjson`). This makes fixture testing exact.
+  (`upgradepilot ingest --from facts.ndjson`). This makes fixture testing exact.
 - Someone can add an extractor for a language we have never heard of without
   touching the core, in whatever language that ecosystem's parser lives in.
 - Cost: an IPC boundary and a serialization format to maintain, and users of the

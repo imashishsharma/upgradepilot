@@ -2,7 +2,7 @@
  * Known vulnerabilities from OSV (https://osv.dev), the open vulnerability
  * database behind GitHub advisories, PyPA, Go and others.
  *
- * The one network call stratigraph makes outside the interpretation layer
+ * The one network call upgradepilot makes outside the interpretation layer
  * (ADR-0049). What leaves the machine: package names and exact versions,
  * nothing else — no code, no paths, no repository name. It is announced each
  * time and skipped with `--offline`.

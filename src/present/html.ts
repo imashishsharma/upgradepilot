@@ -236,7 +236,7 @@ function accentStyle(brand: ResolvedBrand | null): string {
 }
 
 /**
- * The stratigraph mark: three strata, reading top-down the way the tool reads
+ * The upgradepilot mark: three strata, reading top-down the way the tool reads
  * a codebase. Inline SVG so it costs no request and no bytes beyond these,
  * and drawn from `--accent` so a branded report's mark keeps to the brand.
  */
@@ -310,7 +310,7 @@ function header(context: ReportContext): string {
         '</span>';
   return [
     '<header>',
-    `<div class="brand-row"><p class="brand">${STRATA_MARK}<span>stratigraph</span></p>` +
+    `<div class="brand-row"><p class="brand">${STRATA_MARK}<span>upgradepilot</span></p>` +
       `${brandMark}${themeSwitch()}</div>`,
     `<h1>${escapeText(repoName)}</h1>`,
     '<p class="subtitle">Architecture &amp; structure report</p>',
@@ -321,7 +321,7 @@ function header(context: ReportContext): string {
           `${escapeText(head.slice(0, 12))}</code></span>`) +
       `<span class="meta-item">${escapeText(run.startedAt)}</span>` +
       `<span class="meta-item">run ${run.runId}</span>` +
-      `<span class="meta-item">stratigraph v${escapeText(TOOL_VERSION)}</span>` +
+      `<span class="meta-item">upgradepilot v${escapeText(TOOL_VERSION)}</span>` +
       '</p>',
     '</header>',
   ].join('\n');
@@ -365,14 +365,14 @@ function cover(data: ReportData, context: ReportContext): string {
   const brand = context.brand;
   return [
     '<section class="cover">',
-    `<p class="brand">${STRATA_MARK}<span>stratigraph</span></p>`,
+    `<p class="brand">${STRATA_MARK}<span>upgradepilot</span></p>`,
     brand?.name ? `<p class="cover-for">Prepared for ${escapeText(brand.name)}</p>` : '',
     `<h1>${escapeText(repoName)}</h1>`,
     '<p class="subtitle">Architecture &amp; structure report</p>',
     '<dl class="meta">',
     row('Commit', run.repoHead ?? 'not recorded'),
     row('Generated', run.startedAt),
-    row('Tool', `stratigraph ${TOOL_VERSION}`),
+    row('Tool', `upgradepilot ${TOOL_VERSION}`),
     '</dl>',
     tilesHtml(data, context),
     '</section>',
@@ -393,7 +393,7 @@ function summarySection(data: ReportData, context: ReportContext): string {
     row('Commit', run.repoHead ?? 'not recorded'),
     row('Run status', runStatus(run)),
     row('Languages', run.languages.join(', ') || 'none'),
-    row('Extracted by', `stratigraph ${run.toolVersion}`),
+    row('Extracted by', `upgradepilot ${run.toolVersion}`),
     '</dl>',
     extractorTable(run),
     withheldSummary(run),
@@ -1061,7 +1061,7 @@ function findingsSection(ranked: RankedFindings, analysisStored: boolean): strin
       : '<p class="empty"><strong>No rule has been evaluated against this run.</strong> ' +
           'No analysis output is stored for it &mdash; no cluster, no finding, no coupled ' +
           'pair &mdash; so this is an absence of analysis, not a clean result. Run ' +
-          '<code>stratigraph analyze</code> and generate the report again.</p>';
+          '<code>upgradepilot analyze</code> and generate the report again.</p>';
   }
 
   const publishable = ranked.total - ranked.uncited;
@@ -1185,8 +1185,8 @@ function limitsSection(context: ReportContext, data: ReportData): string {
 function footer(run: RunSummary): string {
   return [
     '<footer>',
-    `<p>Facts extracted by stratigraph ${escapeText(run.toolVersion)}, run ${run.runId}; ` +
-      `report rendered by stratigraph ${escapeText(TOOL_VERSION)}. Regenerating from the ` +
+    `<p>Facts extracted by upgradepilot ${escapeText(run.toolVersion)}, run ${run.runId}; ` +
+      `report rendered by upgradepilot ${escapeText(TOOL_VERSION)}. Regenerating from the ` +
       'same run with the same version produces the same bytes.</p>',
     '</footer>',
   ].join('\n');

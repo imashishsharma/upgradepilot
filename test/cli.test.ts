@@ -40,7 +40,7 @@ function runCli(args: string[], cwd: string): { status: number; stdout: string; 
   const env: NodeJS.ProcessEnv = {
     ...process.env,
     ANTHROPIC_CONFIG_DIR: join(cwd, 'no-credentials'),
-    STRATIGRAPH_CONFIG_HOME: join(cwd, 'no-user-config'),
+    UPGRADEPILOT_CONFIG_HOME: join(cwd, 'no-user-config'),
   };
   delete env['ANTHROPIC_API_KEY'];
   delete env['ANTHROPIC_AUTH_TOKEN'];
@@ -59,7 +59,7 @@ function runCli(args: string[], cwd: string): { status: number; stdout: string; 
 }
 
 function scratch(): string {
-  return mkdtempSync(join(tmpdir(), 'stratigraph-cli-'));
+  return mkdtempSync(join(tmpdir(), 'upgradepilot-cli-'));
 }
 
 /** git is present on every CI runner, but the suite must not require it. */
@@ -72,14 +72,14 @@ function hasGit(): boolean {
   }
 }
 
-describe('stratigraph init', () => {
+describe('upgradepilot init', () => {
   it('creates a database with the full schema and exits zero', () => {
     // The M0 acceptance criterion, run the way a user would run it.
     const dir = scratch();
     const { status } = runCli(['init', '--repo', FIXTURE], dir);
     expect(status).toBe(0);
 
-    const dbPath = join(dir, '.stratigraph', 'tiny-java.db');
+    const dbPath = join(dir, '.upgradepilot', 'tiny-java.db');
     expect(existsSync(dbPath)).toBe(true);
 
     const db = openDatabase(dbPath, { mustExist: true, readonly: true });
@@ -92,7 +92,7 @@ describe('stratigraph init', () => {
     const result = runInit({ repo: FIXTURE, cwd: dir });
     expect(result.schemaVersion).toBe(SCHEMA_VERSION);
     expect(result.applied).toEqual([1, 2]);
-    expect(result.dbPath).toBe(join(dir, '.stratigraph', 'tiny-java.db'));
+    expect(result.dbPath).toBe(join(dir, '.upgradepilot', 'tiny-java.db'));
   });
 
   it('is safe to run twice', () => {
@@ -139,7 +139,7 @@ describe('--format json', () => {
     expect(() => JSON.parse(result.stdout)).not.toThrow();
     // Progress happened, and none of it landed in the document.
     expect(result.stderr.length).toBeGreaterThan(0);
-    expect(result.stderr).not.toContain('"stratigraph"');
+    expect(result.stderr).not.toContain('"upgradepilot"');
   });
 
   it('does not emit the human lines as well', () => {
@@ -280,13 +280,13 @@ describe('a command run before init', () => {
 
       expect(status).toBe(2);
       expect(stderr).toMatch(/no fact store at/);
-      expect(stderr).toMatch(/stratigraph (init|extract)/);
+      expect(stderr).toMatch(/upgradepilot (init|extract)/);
       expect(stderr).not.toMatch(/better-sqlite3|SqliteError|at Command\./);
     });
   }
 });
 
-describe('stratigraph ingest', () => {
+describe('upgradepilot ingest', () => {
   it('reads NDJSON from a file into the fact store', async () => {
     const dir = scratch();
     runInit({ repo: FIXTURE, cwd: dir });
@@ -324,7 +324,7 @@ describe('stratigraph ingest', () => {
     const result = await runIngest({ repo: FIXTURE, cwd: dir, from: factsPath });
     expect(result).toMatchObject({ files: 1, nodes: 2, edges: 1, stubs: 1 });
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     expect(db.prepare('SELECT status FROM run WHERE id = ?').get(result.runId)).toEqual({
       status: 'ok',
     });
@@ -341,7 +341,7 @@ describe('stratigraph ingest', () => {
       /line 1/,
     );
 
-    const db = openDatabase(join(dir, '.stratigraph', 'tiny-java.db'), { mustExist: true, readonly: true });
+    const db = openDatabase(join(dir, '.upgradepilot', 'tiny-java.db'), { mustExist: true, readonly: true });
     expect(db.prepare('SELECT status FROM run ORDER BY id DESC LIMIT 1').get()).toEqual({
       status: 'failed',
     });
@@ -354,7 +354,7 @@ describe('stratigraph ingest', () => {
   });
 });
 
-describe('stratigraph analyze', () => {
+describe('upgradepilot analyze', () => {
   /** A three-package cycle, written the way an extractor would emit it. */
   function seed(dir: string): string {
     const factsPath = join(dir, 'facts.ndjson');
@@ -417,7 +417,7 @@ describe('stratigraph analyze', () => {
     // Both routes into the store are named: with M2 there are two, and a
     // message that mentions only `extract` sends a user with no JDK nowhere.
     expect(stderr).toMatch(/no runs in/);
-    expect(stderr).toMatch(/stratigraph extract` or `stratigraph history/);
+    expect(stderr).toMatch(/upgradepilot extract` or `upgradepilot history/);
   });
 
   it('rejects a --run that is not a positive integer', () => {
@@ -429,13 +429,13 @@ describe('stratigraph analyze', () => {
   });
 });
 
-describe('stratigraph doctor', () => {
+describe('upgradepilot doctor', () => {
   it('reports on the toolchain without failing when a JDK is missing', () => {
     const dir = scratch();
     const checks = runDoctor({ repo: FIXTURE, cwd: dir });
     const names = checks.map((c) => c.name);
     expect(names).toEqual([
-      'stratigraph',
+      'upgradepilot',
       'node',
       'git',
       'java',

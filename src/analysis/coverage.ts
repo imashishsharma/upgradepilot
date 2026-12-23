@@ -230,7 +230,7 @@ function historyBasis(db: Db, runId: number, what: 'complexity' | 'history'): Ba
   const reasons: string[] = [];
   const mined = count(db, 'SELECT COUNT(*) AS n FROM git_commit WHERE run_id = ?', runId);
   if (mined === 0) {
-    reasons.push('No git history is stored for this run. Fix: `stratigraph history`.');
+    reasons.push('No git history is stored for this run. Fix: `upgradepilot history`.');
   } else if (what === 'complexity' && numerator < denominator) {
     reasons.push(
       `${fmt(denominator - numerator)} source file(s) have no complexity score (binary, too ` +
@@ -262,7 +262,7 @@ function judge(view: ViewId, basis: Basis, inventory: number, threshold: number)
       withheld: false,
       statement:
         'Coverage unknown: this run holds no inventory of the repository\'s files, so what ' +
-        'was not read cannot be counted. Fix: `stratigraph extract`.',
+        'was not read cannot be counted. Fix: `upgradepilot extract`.',
     };
   }
   if (basis.denominator === 0) {

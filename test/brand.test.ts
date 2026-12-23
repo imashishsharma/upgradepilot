@@ -60,7 +60,7 @@ describe('resolveBrand', () => {
   });
 
   it('embeds a logo as a data URI', () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-brand-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-brand-'));
     const logo = join(dir, 'logo.svg');
     writeFileSync(logo, '<svg xmlns="http://www.w3.org/2000/svg"/>');
     const brand = resolveBrand({ ...noBrand, logo });

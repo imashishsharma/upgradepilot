@@ -17,7 +17,7 @@ export interface CorpusEntry {
   sha: string;
   why: string;
   stacks: string[];
-  /** Merged into the generated stratigraph.config.json. */
+  /** Merged into the generated upgradepilot.config.json. */
   config: Record<string, unknown>;
   /** Extra JVM arguments for the Java extractor, e.g. ["-Xmx6g"]. */
   javaOpts: string[];

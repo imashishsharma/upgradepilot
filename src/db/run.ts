@@ -91,7 +91,7 @@ export function noCompletedRunMessage(db: Db, dbPath: string): string {
     .prepare('SELECT id, status FROM run ORDER BY id DESC LIMIT 1')
     .get() as { id: number; status: string } | undefined;
   if (last === undefined) {
-    return `no runs in ${dbPath} — run \`stratigraph extract\` or \`stratigraph history\` first`;
+    return `no runs in ${dbPath} — run \`upgradepilot extract\` or \`upgradepilot history\` first`;
   }
   const what = last.status === 'failed' ? 'failed' : 'never finished';
   return (

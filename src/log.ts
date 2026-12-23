@@ -1,7 +1,7 @@
 /**
  * Progress and diagnostics go to stderr; a command's actual product goes to
- * stdout. So `stratigraph doctor > report.txt` captures the report, while
- * `stratigraph ingest` progress stays out of a pipe feeding `jq`.
+ * stdout. So `upgradepilot doctor > report.txt` captures the report, while
+ * `upgradepilot ingest` progress stays out of a pipe feeding `jq`.
  */
 let quiet = false;
 
@@ -12,7 +12,7 @@ let quiet = false;
  * one that already exists: the human lines a command prints are the same
  * information as the document, so emitting both would put two answers in one
  * pipe. Progress on stderr is unaffected either way, which is what lets
- * `stratigraph analyze --format json | jq` work with progress still visible.
+ * `upgradepilot analyze --format json | jq` work with progress still visible.
  */
 export type OutputFormat = 'text' | 'json';
 

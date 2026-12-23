@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { createInterface } from 'node:readline';
 import { PassThrough, type Readable } from 'node:stream';
 
-import { loadConfig, type ConfigOverrides, type StratigraphConfig } from '../config.js';
+import { loadConfig, type ConfigOverrides, type UpgradePilotConfig } from '../config.js';
 import { assertSchemaCurrent, openDatabase, requireStore, type Db } from '../db/database.js';
 import { createRun, finishRun, recordExtractor } from '../db/run.js';
 import { ingestInto } from '../facts/ingest.js';
@@ -108,7 +108,7 @@ export async function runExtract(options: ExtractOptions): Promise<ExtractResult
   // them building a toolchain the real error does not need. `--emit` writes
   // to stdout and is exempt.
   if (!options.emit) {
-    requireStore(config.dbPath, 'run `stratigraph init` first, then this command again.');
+    requireStore(config.dbPath, 'run `upgradepilot init` first, then this command again.');
   }
 
   const selected = selectLanguages(config, options);
@@ -190,7 +190,7 @@ export async function runExtract(options: ExtractOptions): Promise<ExtractResult
     };
   }
 
-  requireStore(config.dbPath, 'run `stratigraph init` first, then this command again.');
+  requireStore(config.dbPath, 'run `upgradepilot init` first, then this command again.');
   const db = openDatabase(config.dbPath, { mustExist: true });
   try {
     assertSchemaCurrent(db);
@@ -326,7 +326,7 @@ export async function runExtract(options: ExtractOptions): Promise<ExtractResult
  * `--lang` is honoured even when detection disagrees, because detection is a
  * bounded walk and a user pointing at a subdirectory knows better than it does.
  */
-function selectLanguages(config: StratigraphConfig, options: ExtractOptions): Language[] {
+function selectLanguages(config: UpgradePilotConfig, options: ExtractOptions): Language[] {
   const requested = options.languages;
   if (requested === 'all') return [...LANGUAGES];
   if (requested !== undefined) return LANGUAGES.filter((language) => requested.has(language));
@@ -362,7 +362,7 @@ function start(
 function spawnerFor(
   language: Language,
   options: ExtractOptions,
-  config: StratigraphConfig,
+  config: UpgradePilotConfig,
   env: NodeJS.ProcessEnv,
   notes: Map<Language, string>,
   identities: Map<Language, string[]>,
@@ -449,13 +449,13 @@ function javaSpawner(
   if (!java) {
     throw new ExtractError(
       `no JDK found. The Java extractor needs a JDK ${MIN_JAVA_MAJOR}+; set java.home in the ` +
-        `config, --java-home, or JAVA_HOME. Run \`stratigraph doctor\` for what this machine has.`,
+        `config, --java-home, or JAVA_HOME. Run \`upgradepilot doctor\` for what this machine has.`,
     );
   }
   if (!java.meetsMinimum) {
     throw new ExtractError(
       `found Java ${java.version} from ${java.source}, but the Java extractor needs a JDK ` +
-        `${MIN_JAVA_MAJOR}+. Run \`stratigraph doctor\` to see what else is installed.`,
+        `${MIN_JAVA_MAJOR}+. Run \`upgradepilot doctor\` to see what else is installed.`,
     );
   }
 

@@ -75,7 +75,7 @@ history does, and it is recomputed idempotently wherever it is needed.
 
 - A user can override a misclassification the way the repository already
   would: with `linguist-generated` / `linguist-vendored` in `.gitattributes`.
-  No stratigraph-specific knob is added until someone needs one.
+  No upgradepilot-specific knob is added until someone needs one.
 - The rule list is a judgement, and it will be wrong somewhere. That is why each
   row names its rule: a wrong role is visible and has an obvious fix, instead of
   being a silent input to a ranking.

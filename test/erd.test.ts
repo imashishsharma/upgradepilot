@@ -27,9 +27,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-erd-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-erd-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, FIXTURE).id;
 });
 

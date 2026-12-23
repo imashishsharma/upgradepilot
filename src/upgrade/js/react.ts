@@ -43,7 +43,7 @@ export interface ReactHop {
   /** Packages of the React set, to their release in the new major. */
   set: Array<{ name: string; from: string; to: string }>;
   codemods: Codemod[];
-  /** React 18's root API, rewritten in the entry files by stratigraph itself (react-root.ts). */
+  /** React 18's root API, rewritten in the entry files by upgradepilot itself (react-root.ts). */
   rootApi: boolean;
   companions: Array<{ name: string; from: string; to: string; alsoNeeds: string[] }>;
   held: Array<{ name: string; version: string; peer: string }>;

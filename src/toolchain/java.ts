@@ -33,7 +33,7 @@ export interface JavaRuntime {
   javaBin: string;
   /** JDK home, when we know it. Absent for a bare `java` found on PATH. */
   home?: string;
-  /** Where we found it, so `stratigraph doctor` can explain itself. */
+  /** Where we found it, so `upgradepilot doctor` can explain itself. */
   source: JavaSource;
   version: string;
   major: number;

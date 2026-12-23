@@ -7,8 +7,8 @@
 
 import { info } from './log.js';
 
-export const DISCUSSION_URL = 'https://github.com/imashishsharma/stratigraph/discussions/1';
-export const DESIGN_PARTNER_URL = 'https://github.com/imashishsharma/stratigraph/issues/new?template=design-partner.yml';
+export const DISCUSSION_URL = 'https://github.com/imashishsharma/upgradepilot/discussions/1';
+export const DESIGN_PARTNER_URL = 'https://github.com/imashishsharma/upgradepilot/issues/new?template=design-partner.yml';
 
 export function feedbackLines(command: 'scan' | 'upgrade'): string[] {
   return command === 'upgrade'

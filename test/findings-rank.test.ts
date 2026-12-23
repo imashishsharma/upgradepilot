@@ -25,9 +25,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-findings-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-findings-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, FIXTURE).id;
 });
 
@@ -292,12 +292,12 @@ describe('findings.md', () => {
     const out = toMarkdown(rankFindings(db, runId, { top: 20 }), {
       ...context,
       analysisStored: false,
-      gaps: ['No analysis output is stored for this run. Fix: `stratigraph analyze`.'],
+      gaps: ['No analysis output is stored for this run. Fix: `upgradepilot analyze`.'],
     });
     expect(out).toContain('No rule has been evaluated against this run');
     expect(out).not.toContain('every rule that ran found nothing');
     expect(out).toContain('## Limits of this run');
-    expect(out).toContain('Fix: `stratigraph analyze`.');
+    expect(out).toContain('Fix: `upgradepilot analyze`.');
   });
 
   it('keeps the clean-result wording when analysis ran and found nothing', () => {
@@ -310,10 +310,10 @@ describe('findings.md', () => {
     finding({ title: 'a.b depends on b.a', severity: 'high', detail: 'two hops' });
     const out = toMarkdown(rankFindings(db, runId, { top: 20 }), {
       ...context,
-      gaps: ['No git history was mined. Fix: `stratigraph history`.'],
+      gaps: ['No git history was mined. Fix: `upgradepilot history`.'],
     });
     expect(out).toContain('## Limits of this run');
-    expect(out).toContain('Fix: `stratigraph history`.');
+    expect(out).toContain('Fix: `upgradepilot history`.');
   });
 
   it('writes the ranked findings with their evidence', () => {

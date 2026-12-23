@@ -33,9 +33,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-mcp-'));
+  const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-mcp-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, FIXTURE).id;
 });
 
@@ -230,8 +230,8 @@ describe('describeRun', () => {
     });
     // The gaps are the point: an agent must be able to see that hotspots are
     // unavailable before it concludes this codebase has none.
-    expect(summary?.gaps.join(' ')).toContain('stratigraph history');
-    expect(summary?.gaps.join(' ')).toContain('stratigraph analyze');
+    expect(summary?.gaps.join(' ')).toContain('upgradepilot history');
+    expect(summary?.gaps.join(' ')).toContain('upgradepilot analyze');
     // An agent reading this run must not take an empty findings list for a
     // clean one, so the gap has to name which kind of empty it is.
     expect(summary?.gaps.join(' ')).toContain('no rule was evaluated');
@@ -549,7 +549,7 @@ describe('findHotspots', () => {
     const result = findHotspots(db, runId, {});
 
     expect(result).toMatchObject({ covered: false, files: [] });
-    expect(result.note).toContain('stratigraph history');
+    expect(result.note).toContain('upgradepilot history');
   });
 });
 

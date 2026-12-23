@@ -1,5 +1,5 @@
 /**
- * One repository's scorecard: stratigraph's stored output against ground truth
+ * One repository's scorecard: upgradepilot's stored output against ground truth
  * labelled without it (ADR-0035).
  *
  * Reads the store and the written report, nothing else. Every metric is a

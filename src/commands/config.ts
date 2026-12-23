@@ -1,5 +1,5 @@
 /**
- * `stratigraph config` — answer "where does this setting come from?" and
+ * `upgradepilot config` — answer "where does this setting come from?" and
  * "where do I put my key?" without anyone hand-editing JSON.
  *
  * Both questions have well-defined answers in `config.ts`; the only reason they
@@ -110,7 +110,7 @@ function report(
   } else if (credential === null) {
     print('credential   none found — interpretation will be skipped');
     print('');
-    print(`Set one with:  stratigraph config set-key sk-ant-...`);
+    print(`Set one with:  upgradepilot config set-key sk-ant-...`);
     print(`or:            export ${DEFAULT_API_KEY_ENV}=sk-ant-...`);
   } else {
     print(`credential   ${credential.describe}`);
@@ -136,7 +136,7 @@ export function runConfigSetKey(
 ): SetKeyResult {
   const key = apiKey.trim();
   if (key.length === 0) {
-    throw new ConfigError('a key is required: stratigraph config set-key sk-ant-...');
+    throw new ConfigError('a key is required: upgradepilot config set-key sk-ant-...');
   }
 
   const path = userConfigPath(overrides.env ?? process.env);
@@ -176,7 +176,7 @@ export function runConfigSetKey(
   tighten(path);
 
   print(`${replaced ? 'Replaced' : 'Wrote'} llm.apiKey in ${path}`);
-  print('Check it with: stratigraph doctor');
+  print('Check it with: upgradepilot doctor');
   return { path, replaced };
 }
 

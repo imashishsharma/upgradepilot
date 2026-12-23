@@ -22,7 +22,7 @@
 set -uo pipefail
 NAME=$1 URL=$2 SHA=$3 BASE_JDK=$4 TARGET_JDK=$5 RECIPE=$6
 PHASES=${7:-"clone baseline recipe post"}
-GAPMAP=${GAPMAP:-$HOME/.cache/stratigraph/gapmap}
+GAPMAP=${GAPMAP:-$HOME/.cache/upgradepilot/gapmap}
 JDKS=$HOME/.sdkman/candidates/java
 REWRITE_PLUGIN=${REWRITE_PLUGIN:-6.46.1}
 REWRITE_SPRING=${REWRITE_SPRING:-6.37.1}

@@ -1,5 +1,5 @@
 /**
- * `stratigraph mcp` — serve the fact store over MCP on stdio.
+ * `upgradepilot mcp` — serve the fact store over MCP on stdio.
  *
  * Layer 5, and the strictest layer boundary in the tool: this command opens the
  * database **read-only**, never starts an extractor, and never writes a row. A
@@ -53,7 +53,7 @@ export async function runMcp(options: McpOptions): Promise<McpServing> {
   if (!existsSync(config.dbPath)) {
     throw new McpError(
       `no fact store at ${config.dbPath} — the MCP server only reads, it never extracts. ` +
-        `Run \`stratigraph init\`, then \`stratigraph extract\` and \`stratigraph history\`, ` +
+        `Run \`upgradepilot init\`, then \`upgradepilot extract\` and \`upgradepilot history\`, ` +
         `then start this again.`,
     );
   }

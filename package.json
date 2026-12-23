@@ -1,21 +1,21 @@
 {
-  "name": "stratigraph",
+  "name": "upgradepilot",
   "version": "2.2.1",
-  "mcpName": "io.github.imashishsharma/stratigraph",
-  "description": "Upgrade Spring Boot 2.7→3.5/4.0 (Maven or Gradle) with your tests as the judge, and map large Java/Spring/Angular codebases (architecture, data model, API, hotspots), every claim cited. MCP server included.",
+  "mcpName": "io.github.imashishsharma/upgradepilot",
+  "description": "Upgrade Spring Boot, Angular and React automatically, one version at a time, kept only if your build and tests agree. Security scan with safe auto-fixes. Legacy code modernization reports with every claim cited. MCP server included.",
   "license": "Apache-2.0",
   "type": "module",
   "engines": {
     "node": ">=18.18"
   },
   "bin": {
-    "stratigraph": "dist/cli.js"
+    "upgradepilot": "dist/cli.js"
   },
   "author": "Ashish Sharma",
   "files": [
     "dist",
     "extractor-checksum.json",
-    "stratigraph.config.example.json",
+    "upgradepilot.config.example.json",
     "LICENSE",
     "NOTICE",
     "CHANGELOG.md"
@@ -26,7 +26,7 @@
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json",
     "prepack": "npm run build",
-    "stratigraph": "tsx src/cli.ts"
+    "upgradepilot": "tsx src/cli.ts"
   },
   "dependencies": {
     "@angular/compiler": "^19.2.25",
@@ -47,36 +47,44 @@
     "vitest": "^3.2.7"
   },
   "keywords": [
-    "spring-boot",
-    "spring-boot-upgrade",
-    "spring-boot-3",
+    "angular",
+    "angular-upgrade",
+    "architecture",
+    "c4",
+    "claude-code",
+    "code-archaeology",
+    "code-modernization",
+    "codemod",
+    "er-diagram",
     "gradle",
-    "maven",
-    "spring-boot-4",
-    "migration",
-    "openrewrite",
     "jakarta",
     "java",
     "kotlin",
-    "angular",
-    "static-analysis",
-    "architecture",
-    "c4",
-    "er-diagram",
     "legacy-code",
-    "code-archaeology",
+    "legacy-modernization",
+    "maven",
     "mcp",
     "mcp-server",
-    "claude-code"
+    "migration",
+    "openrewrite",
+    "react-upgrade",
+    "security-scanner",
+    "spring-boot",
+    "spring-boot-3",
+    "spring-boot-4",
+    "spring-boot-upgrade",
+    "static-analysis",
+    "upgrade",
+    "vulnerability-scanner"
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/imashishsharma/stratigraph.git"
+    "url": "git+https://github.com/imashishsharma/upgradepilot.git"
   },
   "bugs": {
-    "url": "https://github.com/imashishsharma/stratigraph/issues"
+    "url": "https://github.com/imashishsharma/upgradepilot/issues"
   },
-  "homepage": "https://imashishsharma.github.io/stratigraph/",
+  "homepage": "https://imashishsharma.github.io/upgradepilot/",
   "publishConfig": {
     "access": "public",
     "provenance": true

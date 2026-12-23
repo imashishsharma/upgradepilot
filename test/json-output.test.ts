@@ -31,9 +31,9 @@ let db: Db;
 let runId: number;
 
 beforeEach(() => {
-  cwd = mkdtempSync(join(tmpdir(), 'stratigraph-json-'));
+  cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-json-'));
   runInit({ repo: FIXTURE, cwd });
-  db = openDatabase(join(cwd, '.stratigraph', 'tiny-java.db'), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', 'tiny-java.db'), { mustExist: true });
   runId = createRun(db, FIXTURE).id;
 });
 
@@ -160,7 +160,7 @@ describe('the JSON contract', () => {
       interpretationSkipped: 'disabled',
     });
 
-    expect(document['stratigraph']).toMatch(/^\d+\.\d+\.\d+/);
+    expect(document['upgradepilot']).toMatch(/^\d+\.\d+\.\d+/);
     expect(document['format']).toBe(JSON_FORMAT_VERSION);
     expect(document['command']).toBe('analyze');
   });
@@ -180,7 +180,7 @@ describe('the JSON contract', () => {
     // array and a clean repository are indistinguishable without this.
     const run = document['run'] as Record<string, unknown>;
     expect(run['coverage']).toMatchObject({ history: false });
-    expect((run['gaps'] as string[]).join(' ')).toMatch(/stratigraph history/);
+    expect((run['gaps'] as string[]).join(' ')).toMatch(/upgradepilot history/);
   });
 
   it('says when the item list is capped rather than letting the totals not add up', () => {

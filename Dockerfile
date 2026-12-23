@@ -44,23 +44,23 @@ COPY --from=eclipse-temurin:17-jdk /opt/java/openjdk /opt/java/openjdk
 ENV JAVA_HOME=/opt/java/openjdk
 ENV PATH="${JAVA_HOME}/bin:${PATH}"
 
-WORKDIR /opt/stratigraph
+WORKDIR /opt/upgradepilot
 COPY --from=core /src/node_modules ./node_modules
 COPY --from=core /src/dist ./dist
 # LICENSE and NOTICE ride along: the image redistributes the shaded extractor
 # jar, and Apache-2.0 section 4(d) wants the attribution with it.
-COPY package.json stratigraph.config.example.json LICENSE NOTICE ./
+COPY package.json upgradepilot.config.example.json LICENSE NOTICE ./
 
 # Baked in rather than fetched: an image that downloads its own extractor on
 # first run would defeat the point of shipping one that needs no network.
-COPY --from=jar /src/extractors/java/target/stratigraph-java-extractor.jar ./extractors/java/target/
-ENV STRATIGRAPH_JAVA_JAR=/opt/stratigraph/extractors/java/target/stratigraph-java-extractor.jar
+COPY --from=jar /src/extractors/java/target/upgradepilot-java-extractor.jar ./extractors/java/target/
+ENV UPGRADEPILOT_JAVA_JAR=/opt/upgradepilot/extractors/java/target/upgradepilot-java-extractor.jar
 
-RUN ln -s /opt/stratigraph/dist/cli.js /usr/local/bin/stratigraph \
-  && chmod +x /opt/stratigraph/dist/cli.js
+RUN ln -s /opt/upgradepilot/dist/cli.js /usr/local/bin/upgradepilot \
+  && chmod +x /opt/upgradepilot/dist/cli.js
 
 # The repository is mounted, and the fact store is written to the working
 # directory — never inside the repository being analysed, same as the CLI.
 WORKDIR /work
-ENTRYPOINT ["stratigraph"]
+ENTRYPOINT ["upgradepilot"]
 CMD ["doctor"]

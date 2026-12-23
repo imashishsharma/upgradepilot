@@ -14,7 +14,7 @@ describe('the Claude Code fixer process', () => {
   });
 
   it('takes the answer and stops waiting when the CLI keeps running after giving it', async () => {
-    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-fixer-'));
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-fixer-'));
     const fake = join(dir, 'fake-claude');
     // Prints its result, then hangs as if a child process held stdout open.
     writeFileSync(

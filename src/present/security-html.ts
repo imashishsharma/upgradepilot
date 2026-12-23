@@ -14,7 +14,7 @@ const DISPOSITION: Record<string, string> = {
 
 export function securitySection(view: SecurityView): string {
   if (!view.ran) {
-    return '<p>The security scan did not run for this report. Run <code>stratigraph security</code> (or <code>stratigraph scan</code>).</p>';
+    return '<p>The security scan did not run for this report. Run <code>upgradepilot security</code> (or <code>upgradepilot scan</code>).</p>';
   }
   const parts: string[] = [
     `<p class="lead">${escapeText(summary(view))}</p>`,

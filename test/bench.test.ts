@@ -13,7 +13,7 @@ import { setQuiet } from '../src/log.js';
 setQuiet(true);
 
 function scratch(): string {
-  return mkdtempSync(join(tmpdir(), 'stratigraph-bench-'));
+  return mkdtempSync(join(tmpdir(), 'upgradepilot-bench-'));
 }
 
 function write(root: string, path: string, text: string): void {
@@ -150,7 +150,7 @@ describe('runBench', () => {
       value: '1/1',
       pass: true,
     });
-    expect(existsSync(join(home, '.stratigraph', 'bench', 'scorecard.md'))).toBe(true);
+    expect(existsSync(join(home, '.upgradepilot', 'bench', 'scorecard.md'))).toBe(true);
   }, 60_000);
 
   it('refuses a truth file labelled at a different commit than the corpus pins', async () => {

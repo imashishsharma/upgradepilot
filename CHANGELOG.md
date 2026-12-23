@@ -20,7 +20,7 @@ over.
   support lifecycle (endoflife.date, with the date the data was taken) and
   how ready the code is for an upgrade. It is built only from facts.
 - **Security** ([ADR-0049](docs/adr/0049-security-scan-and-safe-fixes.md)).
-  - `stratigraph security` scans for committed secrets, risky production
+  - `upgradepilot security` scans for committed secrets, risky production
     configuration, SQL built by concatenation, weak crypto and Angular
     sanitiser bypasses. Every finding cites its file and line, and a
     secret's value is never written.
@@ -163,9 +163,9 @@ and has a test written from generic data.
 
 ### Added
 
-- **Listed in the official MCP Registry** as `io.github.imashishsharma/stratigraph`. The
+- **Listed in the official MCP Registry** as `io.github.imashishsharma/upgradepilot`. The
   npm package carries `mcpName`, `server.json` describes the server
-  (`npx stratigraph mcp`, stdio), and every release now publishes it through
+  (`npx upgradepilot mcp`, stdio), and every release now publishes it through
   GitHub OIDC with no stored token.
 
 ## [2.1.1] — 2026-10-08
@@ -194,7 +194,7 @@ Found by running the upgrade agent on 9 apps it had never seen
 
 ### Added
 
-- **`stratigraph upgrade plan|run`: a Spring Boot upgrade agent**
+- **`upgradepilot upgrade plan|run`: a Spring Boot upgrade agent**
   ([ADR-0047](docs/adr/0047-the-upgrade-agent.md)). It handles 2.7 → 3.5 and
   3.x → 4.0 for Maven projects.
   - `plan` reads the project with no build and no network. It lists the
@@ -263,7 +263,7 @@ Found by running the upgrade agent on 9 apps it had never seen
 
 ### Added
 
-- A product website at https://imashishsharma.github.io/stratigraph/, now the
+- A product website at https://imashishsharma.github.io/upgradepilot/, now the
   npm package's homepage.
 
 ## [2.0.0] — 2026-09-29
@@ -277,7 +277,7 @@ and measures it against 20 public repositories labelled by hand.
 ### Breaking
 
 - **Fact-store schema 2** (migration 0002): file roles, the hotspot window,
-  per-extractor outcomes. Run `stratigraph init` to migrate; re-extract.
+  per-extractor outcomes. Run `upgradepilot init` to migrate; re-extract.
 - **Hotspots rank recent change in source files** — commits in a 12-month
   window, sweeps and `.git-blame-ignore-revs` excluded, complexity compared
   within file type — and `find_hotspots` ranks by `change-complexity`
@@ -306,7 +306,7 @@ and measures it against 20 public repositories labelled by hand.
   (`coverage.minRatio`, default 50%) is withheld with the reason
   ([ADR-0033](docs/adr/0033-coverage-is-a-ratio.md)). The report's Summary
   shows the run's status and what each extractor read.
-- **`stratigraph bench`**: the pipeline scored against a pinned 20-repository
+- **`upgradepilot bench`**: the pipeline scored against a pinned 20-repository
   corpus and ground truth labelled without the tool; `--private` for a local
   repository, aggregates only; a nightly CI job
   ([ADR-0035](docs/adr/0035-quality-is-measured.md)).
@@ -331,7 +331,7 @@ and measures it against 20 public repositories labelled by hand.
   coverage.
 - **MCP tools** `what_breaks_if`, `who_knows`, `where_is_table_written` and
   `explain_hotspot`.
-- **`stratigraph scan [repo]`**: the whole pipeline in one command, ending
+- **`upgradepilot scan [repo]`**: the whole pipeline in one command, ending
   with what was and was not seen.
 
 ### Changed
@@ -354,7 +354,7 @@ and measures it against 20 public repositories labelled by hand.
   surface all work; a *call* from Kotlin into Java does not resolve and says so
   rather than guessing ([ADR-0029](docs/adr/0029-kotlin-rides-the-java-extractor.md)).
   The extractor jar is 87 MB as a result.
-- **`stratigraph diff`** — findings gained and resolved between two runs, and
+- **`upgradepilot diff`** — findings gained and resolved between two runs, and
   how the structure moved. `--fail-on-new <severity>` fails a build only for
   regressions, which is the gate a repository with existing debt can switch on
   today ([ADR-0027](docs/adr/0027-comparing-two-runs.md)).
@@ -364,11 +364,11 @@ and measures it against 20 public repositories labelled by hand.
 - **`--fail-on <severity>`** on `analyze` and `report`, exiting **3** — distinct
   from 1 and 2, so a pipeline can tell "nine high findings" from "the tool
   could not run".
-- **`stratigraph fetch-extractor`** downloads the JVM extractor jar, verified
+- **`upgradepilot fetch-extractor`** downloads the JVM extractor jar, verified
   against a checksum pinned into the npm package by the same release job that
   built and attached it. Replaces "clone the repository and run maven".
 - **A Docker image** carrying its own JDK, git and extractor.
-- **`stratigraph prune`** — drop old runs and actually return the disk, with
+- **`upgradepilot prune`** — drop old runs and actually return the disk, with
   every run listed and its fate before anything is deleted.
 - `NOTICE`, `CONTRIBUTING.md`, `SECURITY.md` and issue templates.
 
@@ -456,12 +456,12 @@ and measures it against 20 public repositories labelled by hand.
   protocol, the Java extractor, and `init` / `ingest` / `doctor`
   ([ADR-0001](docs/adr/0001-language-split.md)–[ADR-0004](docs/adr/0004-distribution-and-runtime-independence.md)).
 
-[1.6.1]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.6.1
-[1.6.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.6.0
-[1.5.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.5.0
-[1.4.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.4.0
-[1.3.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.3.0
-[1.2.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.2.0
-[1.1.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.1.0
-[1.0.1]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.0.1
-[1.0.0]: https://github.com/imashishsharma/stratigraph/releases/tag/v1.0.0
+[1.6.1]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.6.1
+[1.6.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.6.0
+[1.5.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.5.0
+[1.4.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.4.0
+[1.3.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.3.0
+[1.2.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.2.0
+[1.1.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.1.0
+[1.0.1]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.0.1
+[1.0.0]: https://github.com/imashishsharma/upgradepilot/releases/tag/v1.0.0

@@ -5,7 +5,7 @@
 # a listed framework gains types, and review the diff.
 set -euo pipefail
 M2="${M2:-$HOME/.m2/repository}"
-OUT="extractors/java/src/main/resources/dev/stratigraph/extractor/java/known-packages.txt"
+OUT="extractors/java/src/main/resources/dev/upgradepilot/extractor/java/known-packages.txt"
 JARS=(
   jakarta/persistence/jakarta.persistence-api/3.1.0/jakarta.persistence-api-3.1.0.jar
   jakarta/validation/jakarta.validation-api/3.0.2/jakarta.validation-api-3.0.2.jar

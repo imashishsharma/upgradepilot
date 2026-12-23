@@ -67,7 +67,7 @@ quarter of the call and injection edges.
 
 Gradle is now resolved the same way Maven is, and under the same rules:
 
-- **Offline only.** An init script adds a `stratigraphClasspath` task to
+- **Offline only.** An init script adds a `upgradepilotClasspath` task to
   every project and writes its resolvable `compileClasspath` and
   `testCompileClasspath`, leniently, to a file. The build runs with
   `--offline`, so only what the local Gradle cache holds is used.

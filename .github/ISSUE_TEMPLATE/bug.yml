@@ -21,7 +21,7 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `stratigraph doctor --format json`
+      label: Output of `upgradepilot doctor --format json`
       description: |
         Reports *where* a credential came from and never the credential itself,
         so it is safe to paste.

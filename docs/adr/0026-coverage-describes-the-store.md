@@ -10,8 +10,8 @@
 two sentences, so this sequence is always one forgotten command away:
 
 ```sh
-stratigraph extract --repo ../monolith    # opens run 3
-stratigraph report  --repo ../monolith --out ./arch
+upgradepilot extract --repo ../monolith    # opens run 3
+upgradepilot report  --repo ../monolith --out ./arch
 ```
 
 Run 3 has facts and no analysis. The report rendered it without complaint:
@@ -64,7 +64,7 @@ history:
 
 > **No rule has been evaluated against this run.** No analysis output is stored
 > for run 3 — no cluster, no finding, no coupled pair — so this is an absence of
-> analysis, not a clean result. Run `stratigraph analyze` and generate the
+> analysis, not a clean result. Run `upgradepilot analyze` and generate the
 > report again.
 
 A run that `analyze` genuinely left with nothing to say is reported identically.

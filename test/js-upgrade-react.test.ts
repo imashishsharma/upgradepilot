@@ -46,7 +46,7 @@ function install(root: string): void {
 beforeEach(() => {
   for (const key of ['GIT_AUTHOR_NAME', 'GIT_COMMITTER_NAME']) process.env[key] = 'T';
   for (const key of ['GIT_AUTHOR_EMAIL', 'GIT_COMMITTER_EMAIL']) process.env[key] = 't@example.invalid';
-  repo = mkdtempSync(join(tmpdir(), 'stratigraph-react-'));
+  repo = mkdtempSync(join(tmpdir(), 'upgradepilot-react-'));
   gitIn(repo, ['init', '-q', '-b', 'main']);
   write(
     repo,
@@ -116,6 +116,6 @@ describe('React upgrade', () => {
     ]);
     expect(readFileSync(join(repo, 'src/index.js'), 'utf8')).toContain("createRoot(document.getElementById('root')).render(<App />);");
     expect(commands).toContain('yarn run build [CI=false]');
-    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/upgrade-react-18');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('upgradepilot/upgrade-react-18');
   });
 });

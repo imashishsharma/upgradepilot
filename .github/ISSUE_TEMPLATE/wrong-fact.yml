@@ -47,7 +47,7 @@ body:
   - type: textarea
     id: doctor
     attributes:
-      label: Output of `stratigraph doctor --format json`
+      label: Output of `upgradepilot doctor --format json`
       description: |
         Most surprises turn out to be a toolchain difference rather than a
         parser one. This reports *where* a credential came from and never the

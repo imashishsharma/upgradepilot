@@ -94,7 +94,7 @@ function readinessHtml(overview: Overview): string {
               )
               .join('') +
             '</ul>',
-        `<p>Run <code>${escapeText(entry.command)}</code> for the full plan with file and line, then <code>stratigraph upgrade run</code> to do it on a branch.</p>`,
+        `<p>Run <code>${escapeText(entry.command)}</code> for the full plan with file and line, then <code>upgradepilot upgrade run</code> to do it on a branch.</p>`,
       ].join('\n'),
     )
     .join('\n');
