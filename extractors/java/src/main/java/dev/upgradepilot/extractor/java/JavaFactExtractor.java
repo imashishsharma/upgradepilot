@@ -467,6 +467,28 @@ final class JavaFactExtractor {
                     new NodeRef("class", target),
                     path, line(anImport), null);
         }
+        // The file's own package is imported implicitly: a type used from it
+        // is a dependency with no import line. The compiler's attribution
+        // lists the types in use; each from this package earns an edge, cited
+        // at the package declaration. Without it, Vet and the Specialty it
+        // holds read as two files that change together for no reason.
+        J.Package declaration = cu.getPackageDeclaration();
+        String ownPackage = declaration == null ? "" : declaration.getPackageName();
+        for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
+            JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+            if (fq == null || !ownPackage.equals(fq.getPackageName())) {
+                continue;
+            }
+            String target = fq.getFullyQualifiedName().replace('$', '.');
+            if (target.equals(owner) || target.startsWith(owner + ".") || !seen.add(target)) {
+                continue;
+            }
+            emitter.edge("imports",
+                    new NodeRef("class", owner),
+                    new NodeRef("class", target),
+                    path, declaration == null ? 1 : line(declaration),
+                    Map.of("resolution", TypeResolver.Resolution.SAME_PACKAGE.wireName));
+        }
     }
 
     /** Emits the declarations in one compilation unit. */

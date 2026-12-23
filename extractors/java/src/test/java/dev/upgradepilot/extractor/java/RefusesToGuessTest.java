@@ -713,6 +713,40 @@ class RefusesToGuessTest {
     }
 
     @Test
+    void aTypeUsedFromTheSamePackageIsADependencyToo(@TempDir Path repo) throws Exception {
+        // Java imports a file's own package implicitly: a Vet holding a set of
+        // Specialty needs no import line, and still depends on it.
+        write(repo, "src/app/vet/Specialty.java", """
+                package app.vet;
+                public class Specialty { }
+                """);
+        write(repo, "src/app/vet/Unrelated.java", """
+                package app.vet;
+                public class Unrelated { }
+                """);
+        write(repo, "src/app/vet/Vet.java", """
+                package app.vet;
+                import java.util.Set;
+                public class Vet {
+                    private Set<Specialty> specialties;
+                }
+                """);
+
+        List<JsonNode> facts = extract(repo);
+
+        assertTrue(has(facts, "edge", node ->
+                        "imports".equals(node.path("kind").asText())
+                                && "app.vet.Vet".equals(node.path("src").path("fqn").asText())
+                                && "app.vet.Specialty".equals(node.path("dst").path("fqn").asText())
+                                && "same-package".equals(node.path("attrs").path("resolution").asText())),
+                "a Vet holding Set<Specialty> from its own package has no edge to Specialty");
+        assertFalse(has(facts, "edge", node ->
+                        "imports".equals(node.path("kind").asText())
+                                && "app.vet.Unrelated".equals(node.path("dst").path("fqn").asText())),
+                "drew an edge to a same-package type the file never uses");
+    }
+
+    @Test
     void anElementCollectionRecordsTheTableItsValuesLiveIn(@TempDir Path repo) throws Exception {
         write(repo, "src/app/Video.java", """
                 package app;

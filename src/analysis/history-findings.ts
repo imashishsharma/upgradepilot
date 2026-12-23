@@ -153,7 +153,10 @@ export function recordHistoryFindings(
   function couplingSeverity(pair: CoupledPair, staticGraph: boolean): string {
     const checkable = staticGraph && pair.parsedA && pair.parsedB;
     if (!checkable) return 'low';
-    return pair.strength >= 0.8 ? 'high' : pair.strength >= 0.5 ? 'medium' : 'low';
+    // A perfect ratio over a handful of commits is a coincidence as often as
+    // it is coupling: 4 of 4 on a small repository is not high evidence.
+    if (pair.strength >= 0.8) return pair.shared >= HIGH_MIN_SHARED ? 'high' : 'medium';
+    return pair.strength >= 0.5 ? 'medium' : 'low';
   }
 
   db.transaction(() => {
@@ -166,6 +169,10 @@ export function recordHistoryFindings(
       // also imports is the dependency doing its job, not news — and on a large
       // repository those would bury the ones that matter.
       if (pair.staticEdges > 0) continue;
+      // Not architecture: a file with no code in it (package-info.java changes
+      // only with licence headers and docs), or two tests that change together
+      // (tests of one feature, or two databases' versions of one test).
+      if (noCode(pair.pathA) || noCode(pair.pathB) || (isTestPath(pair.pathA) && isTestPath(pair.pathB))) continue;
       const shas = (
         sharedCommits.all({ runId, a: pair.pathA, b: pair.pathB, limit: EVIDENCE }) as Array<{
           sha: string;
@@ -285,6 +292,19 @@ export function recordHistoryFindings(
 }
 
 /** A 0..1 share as a whole percentage, for evidence text. */
+/** Shared commits a coupling must rest on before it can be rated high. */
+export const HIGH_MIN_SHARED = 5;
+
+/** Files that hold declarations about a package or module, never code. */
+function noCode(path: string): boolean {
+  return /(^|\/)(package-info|module-info)\.java$/.test(path);
+}
+
+/** Test sources by the conventions of the ecosystems read: Maven/Gradle test roots, *.spec / *.test files, __tests__. */
+export function isTestPath(path: string): boolean {
+  return /(^|\/)src\/(test|it|integrationTest|testFixtures)\//.test(path) || /\.(spec|test)\.[cm]?[jt]sx?$/.test(path) || /(^|\/)__tests__\//.test(path);
+}
+
 function percent(share: number): string {
   return `${Math.round(share * 100)}%`;
 }

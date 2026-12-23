@@ -310,6 +310,25 @@ describe('recordHistoryFindings', () => {
     expect(cited.every((c) => c.kind === 'commit')).toBe(true);
   });
 
+  it('rates a perfect ratio over few shared commits medium, not high', () => {
+    recordHistoryFindings(db, runId, { pairs: [pair({ strength: 1, shared: 4 })], hotspots: [], busFactor: [], staticGraph: true });
+    expect(findings(COUPLING_RULE)[0]).toMatchObject({ severity: 'medium' });
+  });
+
+  it('says nothing about package-info.java, or about two tests that change together', () => {
+    recordHistoryFindings(db, runId, {
+      pairs: [
+        pair({ pathA: 'src/main/java/app/model/package-info.java', pathB: 'src/main/java/app/owner/Owner.java' }),
+        pair({ pathA: 'src/test/java/app/MySqlIntegrationTests.java', pathB: 'src/test/java/app/PostgresIntegrationTests.java' }),
+        pair({ pathA: 'src/app/cart.component.spec.ts', pathB: 'src/app/order.component.spec.ts' }),
+      ],
+      hotspots: [],
+      busFactor: [],
+      staticGraph: true,
+    });
+    expect(findings(COUPLING_RULE)).toEqual([]);
+  });
+
   it('says nothing about a pair the static graph already explains', () => {
     // The dependency doing its job is not news, and on a large repository
     // those would bury the pairs that matter.
