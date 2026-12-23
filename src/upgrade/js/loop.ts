@@ -78,6 +78,7 @@ export interface HopContext {
   bin: (name: string) => string;
   run: (command: string[], label: string) => Promise<CommandResult>;
   install: (label: string) => Promise<{ ok: boolean; log: string }>;
+  registry: Registry;
 }
 
 export interface Framework<H extends FrameworkHop = FrameworkHop> {
@@ -396,7 +397,7 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
   return finish(report.hops.every((hop) => hop.status === 'green') ? 'upgraded' : 'stuck');
 
   function context(env: NodeJS.ProcessEnv): HopContext {
-    return { dir, env, bin, run: (command, label) => run(command, `${(n += 1)}-${label}`, env), install: (label) => install(env, label) };
+    return { dir, env, bin, run: (command, label) => run(command, `${(n += 1)}-${label}`, env), install: (label) => install(env, label), registry: options.registry };
   }
 
   /** The oldest Node every requirement admits; failing that, one the new release and the dependencies admit. */

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Fixer } from '../src/upgrade/fixer.js';
 import { planAngular } from '../src/upgrade/js/angular.js';
-import { frameworkLockstep } from '../src/upgrade/js/frameworks.js';
+import { frameworkLockstep, frameworkPeers } from '../src/upgrade/js/frameworks.js';
 import { JS_REPORT_MD, runAngularUpgrade } from '../src/upgrade/js/loop.js';
 import { readJsProject, setDependencyVersion } from '../src/upgrade/js/project.js';
 import type { Packument, Registry } from '../src/upgrade/js/registry.js';
@@ -286,5 +286,20 @@ describe('the framework lockstep after ng update', () => {
     expect(after.devDependencies['@angular/language-service']).toBe('~15.2.10');
     expect(after.dependencies['@angular/fire']).toBe('^7.0.0');
     expect(frameworkLockstep(result.text, '15.2.10')).toBeNull();
+  });
+});
+
+describe('the toolchain peers after ng update', () => {
+  it('moves TypeScript into the range the installed compiler asks for, to the newest release it admits', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-ng-peers-'));
+    write(dir, 'node_modules/@angular/compiler-cli/package.json', JSON.stringify({ version: '15.2.10', peerDependencies: { '@angular/compiler': '15.2.10', typescript: '>=4.8.2 <5.0' } }));
+    write(dir, 'node_modules/@angular-devkit/build-angular/package.json', JSON.stringify({ version: '15.2.11', peerDependencies: { typescript: '>=4.8.2 <5.0', karma: '^6.3.0' } }));
+    write(dir, 'node_modules/typescript/package.json', JSON.stringify({ version: '5.1.6' }));
+    write(dir, 'node_modules/karma/package.json', JSON.stringify({ version: '6.4.4' }));
+    const manifest = JSON.stringify({ devDependencies: { typescript: '~5.1.6', karma: '~6.4.0' } }, null, 2);
+    const typescript = packument('typescript', { '4.8.4': {}, '4.9.5': {}, '5.0.4': {}, '5.1.6': {} });
+    const result = (await frameworkPeers(dir, manifest, async (name) => (name === 'typescript' ? typescript : null)))!;
+    expect(JSON.parse(result.text).devDependencies).toEqual({ typescript: '~4.9.5', karma: '~6.4.0' });
+    expect(result.moved).toEqual(['typescript 5.1.6 → 4.9.5 (>=4.8.2 <5.0)']);
   });
 });

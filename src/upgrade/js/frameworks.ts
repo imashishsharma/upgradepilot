@@ -12,7 +12,8 @@ import { newestAdmitting, planAngular, type Hop as AngularHop } from './angular.
 import type { Problem } from './build-output.js';
 import type { Framework, FrameworkHop, KnownJsFix } from './loop.js';
 import type { JsProject } from './project.js';
-import { setDependencyVersion } from './project.js';
+import { installedVersion, setDependencyVersion } from './project.js';
+import { admits, releases, type Registry } from './registry.js';
 import { entryCandidates, newestForReact, planReact, sourceDirs, type ReactHop } from './react.js';
 import { toCreateRoot } from './react-root.js';
 
@@ -30,16 +31,25 @@ export const ANGULAR: Framework<AngularHop> = {
     const reason = 'the Angular packages and their migrations';
     if (result.exitCode !== 0) return { ok: false, log: result.log, what, reason };
     const path = join(ctx.dir, 'package.json');
+    let log = result.log;
+    const done = [what];
     const lockstep = frameworkLockstep(readFileSync(path, 'utf8'), hop.landing);
-    if (lockstep === null) return { ok: true, log: result.log, what, reason };
-    writeFileSync(path, lockstep.text);
-    const installed = await ctx.install(`lockstep-${hop.to}`);
-    return {
-      ok: installed.ok,
-      log: `${result.log}\n${installed.log}`,
-      what: `${what}, then ${lockstep.moved.join(', ')} to ${hop.landing} with core`,
-      reason,
-    };
+    if (lockstep !== null) {
+      writeFileSync(path, lockstep.text);
+      const installed = await ctx.install(`lockstep-${hop.to}`);
+      log += `\n${installed.log}`;
+      if (!installed.ok) return { ok: false, log, what, reason };
+      done.push(`${lockstep.moved.join(', ')} to ${hop.landing} with core`);
+    }
+    const peers = await frameworkPeers(ctx.dir, readFileSync(path, 'utf8'), ctx.registry);
+    if (peers !== null) {
+      writeFileSync(path, peers.text);
+      const installed = await ctx.install(`peers-${hop.to}`);
+      log += `\n${installed.log}`;
+      if (!installed.ok) return { ok: false, log, what, reason };
+      done.push(peers.moved.join(', '));
+    }
+    return { ok: true, log, what: done.join(', then '), reason };
   },
   async afterCompanions(hop, ctx) {
     // A Material line that lagged core skipped its own migrations: run them now.
@@ -79,6 +89,51 @@ export function frameworkLockstep(packageJson: string, landing: string): { text:
   let text = packageJson;
   for (const name of moved) text = setDependencyVersion(text, name, landing) ?? text;
   return { text, moved };
+}
+
+/** The installed packages whose peer ranges the framework's toolchain is held to. */
+const ANGULAR_TOOLCHAIN = ['@angular/core', '@angular/compiler-cli', '@angular-devkit/build-angular'];
+
+/**
+ * Move a dependency the project declares (TypeScript, zone.js, rxjs) into the
+ * peer ranges the toolchain it now has installed declares, when ng update left
+ * it outside them (Angular CLI 15 wrote typescript 5.1.6 for a compiler that
+ * asks for >=4.8.2 <5.0): the newest release every one of those ranges admits.
+ * Null when every peer is satisfied, or no release satisfies them all.
+ */
+export async function frameworkPeers(dir: string, packageJson: string, registry: Registry): Promise<{ text: string; moved: string[] } | null> {
+  const parsed = JSON.parse(packageJson) as Record<string, Record<string, string> | undefined>;
+  const declared = { ...parsed.dependencies, ...parsed.devDependencies };
+  const ranges = new Map<string, string[]>();
+  for (const tool of ANGULAR_TOOLCHAIN) {
+    const manifest = installedManifest(dir, tool);
+    for (const [peer, range] of Object.entries(manifest?.peerDependencies ?? {})) {
+      if (declared[peer] === undefined || peer.startsWith('@angular/')) continue;
+      ranges.set(peer, [...(ranges.get(peer) ?? []), range]);
+    }
+  }
+  let text = packageJson;
+  const moved: string[] = [];
+  for (const [peer, wanted] of ranges) {
+    const current = installedVersion(dir, peer);
+    if (current !== null && wanted.every((range) => admits(range, current))) continue;
+    const packument = await registry(peer);
+    const best = packument === null ? undefined : releases(packument).filter((release) => wanted.every((range) => admits(range, release.version))).at(-1);
+    if (best === undefined) continue;
+    const next = setDependencyVersion(text, peer, best.version);
+    if (next === null) continue;
+    text = next;
+    moved.push(`${peer} ${current ?? declared[peer]} → ${best.version} (${[...new Set(wanted)].join(' and ')})`);
+  }
+  return moved.length === 0 ? null : { text, moved };
+}
+
+function installedManifest(dir: string, name: string): { peerDependencies?: Record<string, string> } | null {
+  try {
+    return JSON.parse(readFileSync(join(dir, 'node_modules', name, 'package.json'), 'utf8')) as { peerDependencies?: Record<string, string> };
+  } catch {
+    return null;
+  }
 }
 
 /** `yarn run build` and the like: a React project builds the way its own scripts say. */
