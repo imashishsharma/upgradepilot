@@ -22,6 +22,9 @@ over.
   Spring Boot 2.4+ refuses at start-up, moves to a profile group on
   `application.yml`.
 
+- Known fix: a private method Spring must call through a proxy (a
+  `@Scheduled` method on a proxied bean), which Spring 6 refuses at start-up,
+  becomes package-private, in the class the error names only.
 - Known fix: beans that depend on each other in a cycle, which Spring Boot
   2.6+ refuses at start-up, get `spring.main.allow-circular-references: true`,
   the documented way to keep the old behaviour. The report says that

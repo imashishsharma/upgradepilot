@@ -334,6 +334,42 @@ const privateBean: KnownFix = {
   },
 };
 
+/** Spring 6 cannot invoke a private method through a proxy; the error names the method and its class. */
+const privateProxiedMethod: KnownFix = {
+  id: 'private-proxied-method',
+  tools: ['maven', 'gradle'],
+  categories: ['private-proxied-method'],
+  attempt: async (context) => {
+    const wanted = new Map<string, Set<string>>();
+    for (const failure of failuresOf(context, 'private-proxied-method')) {
+      for (const match of failure.text.matchAll(/Need to invoke method '(\w+)' found on proxy for target class '(\w+)'/g)) {
+        const methods = wanted.get(match[2] as string) ?? new Set<string>();
+        methods.add(match[1] as string);
+        wanted.set(match[2] as string, methods);
+      }
+    }
+    if (wanted.size === 0) return null;
+    const changed: string[] = [];
+    const named: string[] = [];
+    for (const file of sourceFiles(context.repoPath)) {
+      const methods = wanted.get(file.split('/').at(-1)!.replace(/\.(java|kt)$/, ''));
+      if (methods === undefined) continue;
+      const source = readText(context.repoPath, file);
+      if (source === null) continue;
+      let next = source;
+      for (const name of methods) {
+        next = next.replace(new RegExp(`^([ \\t]*)private\\s+((?:[\\w<>,.?\\[\\] ]+\\s+)?${name}\\s*\\()`, 'gm'), '$1$2');
+      }
+      if (next !== source) {
+        writeFileSync(join(context.repoPath, file), next);
+        changed.push(file);
+        named.push(...methods);
+      }
+    }
+    return changed.length > 0 ? { description: `make ${named.join(', ')} package-private so Spring can call it through the proxy`, changed } : null;
+  },
+};
+
 /** Generated API code still on javax: the generator's Boot 3 mode, as upstream projects did. */
 const openapiJakarta: KnownFix = {
   id: 'openapi-generator-jakarta',
@@ -658,6 +694,7 @@ const circularReferences: KnownFix = {
 };
 
 export const KNOWN_FIXES: KnownFix[] = [
+  privateProxiedMethod,
   circularReferences,
   hibernateDialect,
   profileSpecificConfig,

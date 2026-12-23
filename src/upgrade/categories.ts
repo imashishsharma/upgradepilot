@@ -288,6 +288,13 @@ const RULES: Rule[] = [
     guidance: 'Flyway 10+ ships each database in its own module. Add org.flywaydb:flyway-database-<db>.',
   },
   {
+    id: 'private-proxied-method',
+    title: 'A private method Spring must call through the bean\'s proxy (a @Scheduled or @EventListener method)',
+    disposition: 'mechanical',
+    match: has(/Need to invoke method '\w+' found on proxy for target class '\w+' but cannot be delegated to target bean/),
+    guidance: 'Spring 6 cannot invoke a private method through a proxy; package-private visibility, as the error asks, changes nothing else.',
+  },
+  {
     id: 'circular-references',
     title: 'Beans depend on each other in a cycle, which Spring Boot 2.6+ refuses by default',
     disposition: 'mechanical',

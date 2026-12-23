@@ -196,6 +196,18 @@ describe('known fixes (from the gap map)', () => {
     expect(read(repo, 'src/test/java/c/Utils.java')).toContain('@Bean\n    MvcIntrospector mvcHandlerMappingIntrospector()');
   });
 
+  it('makes a private method Spring must call through a proxy package-private, in the class named only', async () => {
+    const jobs = 'class Jobs {\n    @Scheduled(cron = "0 0 * * * *")\n    private void sweep() {\n        helper();\n    }\n\n    private void helper() {}\n}\n';
+    const other = 'class Other {\n    private void sweep() {}\n}\n';
+    const repo = project({ 'pom.xml': POM, 'src/main/java/c/Jobs.java': jobs, 'src/main/java/c/Other.java': other });
+    const message = "Caused by: java.lang.IllegalStateException: Need to invoke method 'sweep' found on proxy for target class 'Jobs' but cannot be delegated to target bean. Switch its visibility to package or protected.";
+    expect(categoriseText(message).id).toBe('private-proxied-method');
+    const result = await run('private-proxied-method', repo, failing(message));
+    expect(result?.changed).toEqual(['src/main/java/c/Jobs.java']);
+    expect(read(repo, 'src/main/java/c/Jobs.java')).toBe(jobs.replace('    private void sweep()', '    void sweep()'));
+    expect(read(repo, 'src/main/java/c/Other.java')).toBe(other);
+  });
+
   it('runs the formatter the build uses (petclinic)', async () => {
     const pom = POM.replace('<artifactId>maven-compiler-plugin</artifactId>', '<artifactId>spring-javaformat-maven-plugin</artifactId>');
     const repo = project({ 'pom.xml': pom });
