@@ -54,6 +54,9 @@ the code when it is incidental. Either way, before the commit.
 | [0044](0044-api-first-controllers.md) | A controller override named for an OpenAPI operationId serves that operation | accepted |
 | [0045](0045-node-server-routes.md) | Koa and Express routes are endpoints when the router provably comes from their imports | accepted |
 | [0046](0046-incremental-runs-replay-unchanged-inputs.md) | Incremental runs replay what an unchanged input produced; the MCP server follows new runs and states drift | accepted |
+| [0047](0047-the-upgrade-agent.md) | The upgrade agent: recipe, known fixes, an opt-in AI loop, and a handoff when a human must decide | accepted |
+| [0048](0048-the-overview-a-page-for-the-person-who-decides.md) | The overview: a page for the person who decides, built only from facts | accepted |
+| [0049](0049-security-scan-and-safe-fixes.md) | Security: scan code, config and dependencies; fix only what cannot change behaviour | accepted |
 
 Format: context, decision, alternatives considered (with why each was rejected),
 consequences — including the costs, not only the benefits.
