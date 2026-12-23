@@ -29,6 +29,8 @@ import { layout, layoutGraph } from './layout.js';
 import { toClassMermaid, toErMermaid, toMermaid } from './mermaid.js';
 import { escapeAttr, escapeText, toSvg } from './svg.js';
 import type { DependencyMatrix, HotspotChart, HttpSurface } from './surface.js';
+import { OVERVIEW_STYLE, overviewSection } from './overview-html.js';
+import type { Overview } from '../analysis/overview.js';
 
 export interface ReportContext {
   run: RunSummary;
@@ -53,6 +55,8 @@ export interface ReportData {
   ranked: RankedFindings;
   /** The first-hour answers' inputs that no other panel carries. */
   firstHour?: FirstHourData | undefined;
+  /** The leaders' page: verdict, top risks, stack currency, upgrade readiness. */
+  overview?: Overview | undefined;
 }
 
 /** Inputs to the five first-hour answers that no other panel already holds. */
@@ -88,7 +92,8 @@ export function toHtml(data: ReportData, context: ReportContext): string {
   // view that vanished would be an absence nobody notices.
   const views = context.run.coverage.views;
   const panels: Panel[] = [
-    panel('summary', 'Summary', 'Summary', summarySection(data, context)),
+    ...(data.overview ? [panel('overview', 'Overview', 'Overview', overviewSection(data.overview))] : []),
+    panel('summary', data.overview ? 'Technical summary' : 'Summary', data.overview ? 'Technical summary' : 'Summary', summarySection(data, context)),
     panel(
       'findings',
       'Findings',
@@ -120,7 +125,7 @@ export function toHtml(data: ReportData, context: ReportContext): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeText(title)}</title>`,
-    `<style>${STYLE}\n${themeStyle()}\n${themeSwitchStyle()}\n${tabStyle(panels)}${accentStyle(context.brand)}</style>`,
+    `<style>${STYLE}\n${OVERVIEW_STYLE}\n${themeStyle()}\n${themeSwitchStyle()}\n${tabStyle(panels)}${accentStyle(context.brand)}</style>`,
     '</head>',
     '<body>',
     // The scheme toggle: `:root:has()` reads these from anywhere, and a
