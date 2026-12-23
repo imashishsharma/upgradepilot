@@ -28,7 +28,7 @@ import { ANGULAR } from './frameworks.js';
 import { parseBuildOutput, type Problem } from './build-output.js';
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
-import { installCommand, installedVersion, JsUpgradeError, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
+import { installCommand, installedVersion, JsUpgradeError, peerRangesOn, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
 import { rewriteSpecifiers } from './replacements.js';
 import type { Packument, Registry } from './registry.js';
 import type { CommandResult, Runner } from './run.js';
@@ -450,7 +450,11 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
       const declared = now.dependencies.find((dep) => dep.name === name);
       if (declared === undefined) continue;
       const packument = await options.registry(name);
-      const newest = packument === null ? null : framework.newest(packument, hop);
+      // Only releases the other installed packages' peer ranges admit (typescript under the Angular compiler).
+      const held = peerRangesOn(dir, name, now.dependencies);
+      const admitted =
+        packument === null ? null : { ...packument, versions: Object.fromEntries(Object.entries(packument.versions).filter(([version]) => held.every((range) => admits(range, version)))) };
+      const newest = admitted === null ? null : framework.newest(admitted, hop);
       const installedNow = readInstalled(name);
       if (newest === null || installedNow === null || !semver.gt(newest.version, installedNow)) continue;
       return {

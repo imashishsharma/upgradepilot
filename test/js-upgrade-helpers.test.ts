@@ -1,11 +1,11 @@
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
 import { chooseNode } from '../src/upgrade/js/node.js';
-import { packageManagerOf, setDependencyVersion } from '../src/upgrade/js/project.js';
+import { packageManagerOf, peerRangesOn, setDependencyVersion } from '../src/upgrade/js/project.js';
 import { projectRegistry } from '../src/upgrade/js/registry.js';
 import { readTestResults } from '../src/upgrade/js/tests.js';
 import { guardrailViolations } from '../src/upgrade/fixer.js';
@@ -17,6 +17,21 @@ describe('JS upgrade helpers', () => {
     expect(setDependencyVersion(text, '@angular/cli', '14.2.0')).toBe(text.replace('^13.2.5', '^14.2.0'));
     expect(setDependencyVersion(text, 'rxjs', '7.8.1')).toBe(text.replace('"6.6.0"', '"7.8.1"'));
     expect(setDependencyVersion(text, 'lodash', '4.0.0')).toBeNull();
+  });
+
+  it('reads the peer ranges the other installed dependencies hold a library to (TypeScript under the Angular compiler)', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-js-'));
+    for (const [name, manifest] of Object.entries({
+      '@angular/compiler-cli': { version: '15.2.10', peerDependencies: { typescript: '>=4.8.2 <5.0' } },
+      '@angular-devkit/build-angular': { version: '15.2.11', peerDependencies: { typescript: '>=4.8.2 <5.0', karma: '^6.3.0' } },
+      typescript: { version: '4.9.5', peerDependencies: { typescript: '*' } },
+    })) {
+      mkdirSync(join(dir, 'node_modules', name), { recursive: true });
+      writeFileSync(join(dir, 'node_modules', name, 'package.json'), JSON.stringify(manifest));
+    }
+    const dependencies = ['@angular/compiler-cli', '@angular-devkit/build-angular', 'typescript', 'lodash'].map((name) => ({ name, range: '*', dev: true }));
+    expect(peerRangesOn(dir, 'typescript', dependencies)).toEqual(['>=4.8.2 <5.0', '>=4.8.2 <5.0']);
+    expect(peerRangesOn(dir, 'rxjs', dependencies)).toEqual([]);
   });
 
   it('knows the package manager from the lockfile, and the registry from the project config', () => {

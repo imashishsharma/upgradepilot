@@ -73,6 +73,23 @@ export function installedVersion(dir: string, name: string): string | null {
   }
 }
 
+/** The peer ranges the project's other installed dependencies declare on `name`. */
+export function peerRangesOn(dir: string, name: string, dependencies: Dependency[]): string[] {
+  const ranges: string[] = [];
+  for (const dependency of dependencies) {
+    if (dependency.name === name) continue;
+    const path = join(dir, 'node_modules', dependency.name, 'package.json');
+    if (!existsSync(path)) continue;
+    try {
+      const range = (JSON.parse(readFileSync(path, 'utf8')) as { peerDependencies?: Record<string, string> }).peerDependencies?.[name];
+      if (range !== undefined) ranges.push(range);
+    } catch {
+      // an unreadable manifest declares nothing
+    }
+  }
+  return ranges;
+}
+
 /** The command that installs from the manifest, for this package manager. */
 export function installCommand(manager: PackageManager, options: { legacyPeerDeps?: boolean } = {}): string[] {
   switch (manager) {
