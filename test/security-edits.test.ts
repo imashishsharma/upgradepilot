@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest';
+
+import { bumpGradle, bumpMaven, hideStackTraces, secureRandom } from '../src/security/edits.js';
+
+describe('security edits', () => {
+  it('moves a Gradle version where it is declared: literal, map style, or the property it reads', () => {
+    expect(bumpGradle("implementation 'org.yaml:snakeyaml:1.25'", null, 'org.yaml', 'snakeyaml', '1.25', '1.33')?.script).toBe(
+      "implementation 'org.yaml:snakeyaml:1.33'",
+    );
+    expect(
+      bumpGradle('implementation group: "org.yaml", name: "snakeyaml", version: "1.25"', null, 'org.yaml', 'snakeyaml', '1.25', '1.33')?.script,
+    ).toBe('implementation group: "org.yaml", name: "snakeyaml", version: "1.33"');
+    expect(
+      bumpGradle('implementation "org.yaml:snakeyaml:${snakeyaml_version}"', 'snakeyaml_version=1.25\nother=1\n', 'org.yaml', 'snakeyaml', '1.25', '1.33')
+        ?.properties,
+    ).toBe('snakeyaml_version=1.33\nother=1\n');
+    expect(bumpGradle("implementation 'org.yaml:snakeyaml'", null, 'org.yaml', 'snakeyaml', '1.25', '1.33')).toBeNull();
+  });
+
+  it("moves a Maven dependency's version, or its property, and leaves others alone", () => {
+    const pom = [
+      '<project><properties><jjwt.version>0.11.1</jjwt.version></properties><dependencies>',
+      '<dependency><groupId>org.yaml</groupId><artifactId>snakeyaml</artifactId><version>1.25</version></dependency>',
+      '<dependency><groupId>io.jsonwebtoken</groupId><artifactId>jjwt-api</artifactId><version>${jjwt.version}</version></dependency>',
+      '</dependencies></project>',
+    ].join('\n');
+    expect(bumpMaven(pom, 'org.yaml', 'snakeyaml', '1.25', '1.33')).toContain('<artifactId>snakeyaml</artifactId><version>1.33</version>');
+    expect(bumpMaven(pom, 'io.jsonwebtoken', 'jjwt-api', '0.11.1', '0.11.5')).toContain('<jjwt.version>0.11.5</jjwt.version>');
+    expect(bumpMaven(pom, 'org.slf4j', 'slf4j-api', '1.7.30', '1.7.36')).toBeNull();
+  });
+
+  it('turns stack traces off, and makes Random secure with its import', () => {
+    expect(hideStackTraces('server:\n  error:\n    include-stacktrace: always\n')).toBe('server:\n  error:\n    include-stacktrace: never\n');
+    expect(hideStackTraces('server.error.include-stacktrace=never\n')).toBeNull();
+    const fixed = secureRandom('package a.b;\n\nimport java.util.Random;\n\nclass Otp { int c = new Random().nextInt(9); }\n')!;
+    expect(fixed).toContain('new SecureRandom().nextInt(9)');
+    expect(fixed).toContain('import java.security.SecureRandom;');
+  });
+});

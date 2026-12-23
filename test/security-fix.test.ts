@@ -1,0 +1,90 @@
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+import { runInit } from '../src/commands/init.js';
+import { openDatabase, type Db } from '../src/db/database.js';
+import { createRun } from '../src/db/run.js';
+import { setQuiet } from '../src/log.js';
+import { FIX_REPORT, runSecurityFix } from '../src/security/fix.js';
+import type { Maven } from '../src/upgrade/maven.js';
+
+setQuiet(true);
+
+function gitIn(repo: string, args: string[]): string {
+  return execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], {
+    cwd: repo,
+    encoding: 'utf8',
+  });
+}
+
+let repo: string;
+let db: Db;
+let runId: number;
+
+beforeEach(() => {
+  // Git identity for the commits the fixer makes.
+  process.env['GIT_AUTHOR_NAME'] = 'T';
+  process.env['GIT_AUTHOR_EMAIL'] = 't@example.invalid';
+  process.env['GIT_COMMITTER_NAME'] = 'T';
+  process.env['GIT_COMMITTER_EMAIL'] = 't@example.invalid';
+  repo = mkdtempSync(join(tmpdir(), 'stratigraph-secfix-'));
+  gitIn(repo, ['init', '-q', '-b', 'main']);
+  const files: Record<string, string> = {
+    'build.gradle': "plugins {\n    id 'org.springframework.boot' version '3.4.1'\n}\ndependencies {\n    implementation 'org.yaml:snakeyaml:1.25'\n    implementation 'com.acme:widgets:2.0.0'\n}\n",
+    'src/main/resources/config/application-prod.yml': 'server:\n  error:\n    include-stacktrace: always\n',
+  };
+  for (const [path, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(repo, path)), { recursive: true });
+    writeFileSync(join(repo, path), text);
+  }
+  gitIn(repo, ['add', '-A']);
+  gitIn(repo, ['commit', '-q', '-m', 'initial']);
+  const cwd = mkdtempSync(join(tmpdir(), 'stratigraph-secfix-cwd-'));
+  runInit({ repo, cwd });
+  db = openDatabase(join(cwd, '.stratigraph', `${repo.split('/').pop()}.db`), { mustExist: true });
+  runId = createRun(db, repo).id;
+  const finding = db.prepare(`INSERT INTO finding (run_id, rule, title, detail, severity) VALUES (?, ?, ?, ?, ?)`);
+  finding.run(runId, 'vulnerable-dependency', 'org.yaml:snakeyaml 1.25: CVE-2022-1471', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 1.25\nfixVersion: 1.33\nadvisory: GHSA-mjmj high https://osv.dev/vulnerability/GHSA-mjmj s', 'high');
+  finding.run(runId, 'vulnerable-dependency', 'com.acme:widgets 2.0.0: CVE-2099-1', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 2.0.0\nfixVersion: 2.0.9\nadvisory: GHSA-acme high https://osv.dev/vulnerability/GHSA-acme s', 'high');
+  finding.run(runId, 'security', 'Error responses include stack traces (src/main/resources/config/application-prod.yml)', 'rule: config-stacktrace\ncategory: config\ndisposition: fixable\nwhy: w\nfix: f\nat src/main/resources/config/application-prod.yml:3: include-stacktrace: always', 'medium');
+  finding.run(runId, 'security', 'A private key is committed (key.pem)', 'rule: secret-private-key\ncategory: secret\ndisposition: decision\nwhy: anyone holds it\nfix: rotate it\nat key.pem:1: -----BEGIN PRIVATE KEY-----', 'high');
+});
+
+afterEach(() => {
+  if (db.open) db.close();
+});
+
+/** A build that passes, except that widgets 2.0.9 breaks a test. */
+const build: Maven = async (_args, label) => {
+  const script = readFileSync(join(repo, 'build.gradle'), 'utf8');
+  const broken = script.includes('com.acme:widgets:2.0.9');
+  mkdirSync(join(repo, 'build', 'test-results', 'test'), { recursive: true });
+  writeFileSync(
+    join(repo, 'build', 'test-results', 'test', 'TEST-a.AppTest.xml'),
+    `<testsuite><testcase name="boots" classname="a.AppTest"/><testcase name="widgets" classname="a.AppTest">${broken ? '<failure message="boom"/>' : ''}</testcase></testsuite>`,
+  );
+  const log = broken ? '> Task :test FAILED\n1 test completed, 1 failed\n\n* What went wrong:\nExecution failed for task \':test\'.\n> There were failing tests.\n\nBUILD FAILED\n' : 'BUILD SUCCESSFUL\n';
+  return { exitCode: broken ? 1 : 0, timedOut: false, logPath: join(repo, '..', `${label}.log`), log, seconds: 1 };
+};
+
+describe('security --fix', () => {
+  it('keeps the fixes the tests agree with, finds the one that breaks a test, and hands the rest back', async () => {
+    const report = await runSecurityFix({ db, runId, repoPath: repo, maven: () => build });
+
+    expect(report.status).toBe('fixed');
+    expect(report.applied.map((entry) => entry.fix.id).sort()).toEqual(['dep:org.yaml:snakeyaml', 'stacktrace:src/main/resources/config/application-prod.yml']);
+    expect(report.rejected.map((entry) => [entry.fix.id, entry.reason])).toEqual([['dep:com.acme:widgets', '1 passing test(s) now fail (a.AppTest#widgets)']]);
+    expect(report.decisions.map((decision) => decision.title)).toEqual(['A private key is committed (key.pem)']);
+
+    expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("'org.yaml:snakeyaml:1.33'");
+    expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("'com.acme:widgets:2.0.0'");
+    expect(readFileSync(join(repo, 'src/main/resources/config/application-prod.yml'), 'utf8')).toContain('include-stacktrace: never');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/security-fixes');
+    expect(readFileSync(join(repo, FIX_REPORT), 'utf8')).toContain('## Needs your decision');
+    expect(gitIn(repo, ['log', '--format=%s', 'main..HEAD'])).toContain('security: upgrade org.yaml:snakeyaml 1.25 → 1.33');
+  });
+});

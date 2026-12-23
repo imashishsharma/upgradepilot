@@ -13,9 +13,39 @@ import { latestRun } from '../db/run.js';
 import { info, print } from '../log.js';
 import { runSecurityScan, type SecurityScanResult } from '../security/scan.js';
 import type { Fetch } from '../security/osv.js';
+import { FIX_REPORT, runSecurityFix } from '../security/fix.js';
+import { gradleJdkRange } from '../toolchain/classpath.js';
+import { discoverJavaRuntimes, type JavaRuntime } from '../toolchain/java.js';
+import { detectBuildTool } from '../upgrade/build-tool.js';
+import { chooseJdks, createMaven, type Maven } from '../upgrade/maven.js';
+import { javaMajor } from '../upgrade/pom.js';
+import { dirname } from 'node:path';
+
+/** The build runner for fixes: the project's own build, on the JDK it declares. */
+function fixRunner(repoPath: string, options: SecurityOptions): (logDir: string) => Maven {
+  const tool = detectBuildTool(repoPath);
+  const declared = javaMajor(tool?.facts.javaVersion ?? null);
+  const runtimes = discoverJavaRuntimes();
+  const range = tool?.kind === 'gradle' && tool.facts.gradleVersion ? gradleJdkRange(tool.facts.gradleVersion) : null;
+  const jdk = chooseJdks(declared, declared ?? 17, runtimes, range).baseline;
+  const home = (runtime: JavaRuntime) => runtime.home ?? dirname(dirname(runtime.javaBin));
+  return (logDir) =>
+    createMaven({
+      repoPath,
+      tool: tool?.kind,
+      javaHome: jdk ? home(jdk) : process.env['JAVA_HOME'] ?? '',
+      logDir,
+      extraArgs: (options.buildArgs ?? '').split(/\s+/).filter(Boolean),
+      timeoutMs: (options.buildTimeoutMinutes ?? 30) * 60000,
+    });
+}
 
 export interface SecurityOptions extends ConfigOverrides {
   offline?: boolean | undefined;
+  /** Apply the safe fixes on a branch, judged by build and tests. */
+  fix?: boolean | undefined;
+  buildArgs?: string | undefined;
+  buildTimeoutMinutes?: number | undefined;
   /** Injectable for tests: the OSV client's fetch. */
   fetcher?: Fetch | undefined;
   quietSummary?: boolean | undefined;
@@ -39,6 +69,19 @@ export async function runSecurity(options: SecurityOptions): Promise<SecuritySca
       log: info,
     });
     if (!options.quietSummary) print(summarise(result));
+    if (options.fix) {
+      const report = await runSecurityFix({
+        db,
+        runId: run.id,
+        repoPath: config.repoPath,
+        maven: fixRunner(config.repoPath, options),
+        log: info,
+      });
+      print(
+        `security: ${report.status} — ${report.applied.length} fix(es) applied, ${report.rejected.length} rejected, ` +
+          `${report.decisions.length} decision(s) for you; see ${FIX_REPORT} on branch ${report.branch}`,
+      );
+    }
     return result;
   } finally {
     db.close();

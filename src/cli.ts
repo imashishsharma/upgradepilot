@@ -177,9 +177,19 @@ export function buildProgram(): Command {
     .command('security [repo]')
     .description('find security problems: secrets, risky configuration, injection, weak crypto, and known-vulnerable dependencies')
     .option('--offline', 'do not look up known vulnerabilities (the one network call; sends package names and versions)')
-    .action(async (repo: string | undefined, options: { offline?: boolean }) => {
+    .option('--fix', 'apply the fixes that cannot change behaviour, on a new branch, keeping each only if build and tests still pass')
+    .option('--build-args <args>', 'extra Maven or Gradle arguments for the fix builds')
+    .option('--build-timeout <minutes>', 'stop a fix build after this long (default 30)', (v) => Number(v))
+    .action(async (repo: string | undefined, options: { offline?: boolean; fix?: boolean; buildArgs?: string; buildTimeout?: number }) => {
       const global = overrides(program);
-      await runSecurity({ ...global, repo: repo ?? global.repo, offline: options.offline });
+      await runSecurity({
+        ...global,
+        repo: repo ?? global.repo,
+        offline: options.offline,
+        fix: options.fix,
+        buildArgs: options.buildArgs,
+        buildTimeoutMinutes: options.buildTimeout,
+      });
     });
 
   program
