@@ -14,6 +14,7 @@ import { planUpgrade } from '../upgrade/survey.js';
 import { TARGETS } from '../upgrade/targets.js';
 import { busFactorRisks, topHotspots } from './hotspots.js';
 import { readSecurityView } from './security-view.js';
+import { LIFECYCLES } from './lifecycle-data.js';
 import { LIFECYCLE_CITATION, readStack, type StackItem } from './lifecycle.js';
 
 export type RiskLevel = 'high' | 'medium' | 'low';
@@ -316,19 +317,21 @@ function driftRisk(db: Db, runId: number): Risk[] {
 function upgradeReadiness(repoPath: string, stack: StackItem[]): UpgradeReadiness[] {
   const boot = stack.find((item) => item.product === 'spring-boot');
   if (!boot || boot.state === 'supported') return [];
-  const target = TARGETS['3.5']!;
+  // The newest line the vendor ships (lifecycle data, dated), reached through the newest recipe of its major.
+  const newest = LIFECYCLES['spring-boot']?.cycles[0]?.cycle ?? '4.0';
+  const target = TARGETS[newest] ?? TARGETS['4.0']!;
   const plan = planUpgrade(repoPath, target, []);
   return [
     {
       product: 'Spring Boot',
       from: boot.version,
-      to: target.boot,
+      to: newest,
       expected: plan.expected.map((entry) => ({
         title: entry.category.title,
         disposition: entry.category.disposition,
         places: entry.hits.length + entry.more,
       })),
-      command: `stratigraph upgrade plan --to ${target.boot}`,
+      command: 'stratigraph upgrade plan --to latest',
     },
   ];
 }

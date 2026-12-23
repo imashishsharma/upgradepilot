@@ -10,6 +10,7 @@ import { join } from 'node:path';
 
 import { info, warn } from '../log.js';
 import type { BuildLog } from './build-log.js';
+import { setBootVersion } from './boot-version.js';
 import { detectBuildTool, type BuildTool } from './build-tool.js';
 import { NETWORK_FAILURE, categoriseTest, categoriseText } from './categories.js';
 import { guardrailViolations, type Fixer } from './fixer.js';
@@ -212,6 +213,18 @@ export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
   const recipeSha = commitChanges(repoPath, `upgrade(recipe): ${target.recipe}\n\nOpenRewrite rewrite-spring ${report.rewriteSpring}, unedited.`, preexisting);
   if (recipeSha) report.commits.push({ sha: recipeSha, layer: 'recipe', subject: target.recipe });
   else report.notes.push('The recipe made no changes.');
+  // Past the newest open-source recipe: the version itself moves to the target line's newest patch.
+  if (target.landOn !== undefined) {
+    const after = detectBuildTool(repoPath);
+    const from = after?.facts.bootVersion ?? null;
+    if (after !== null && from !== null && from !== target.landOn && setBootVersion(repoPath, after, from, target.landOn)) {
+      const sha = commitChanges(repoPath, `upgrade: Spring Boot ${from} → ${target.landOn}\n\nThe newest open-source recipe stops at ${from.split('.').slice(0, 2).join('.')}; this moves the version where ${after.facts.bootVersionFrom ?? 'the build'} declares it.`, preexisting);
+      if (sha) report.commits.push({ sha, layer: 'known-fix', subject: `Spring Boot ${from} → ${target.landOn}` });
+      info(`upgrade: Spring Boot ${from} → ${target.landOn} (past the recipe)`);
+    } else {
+      report.notes.push(`The Spring Boot version could not be moved to ${target.landOn} after the recipe (declared at ${after?.facts.bootVersionFrom ?? 'an unknown place'}); move it by hand and run again.`);
+    }
+  }
   let lastGood = head(repoPath);
 
   // 3. The loop.

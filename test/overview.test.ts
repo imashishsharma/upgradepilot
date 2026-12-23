@@ -47,7 +47,7 @@ describe('the overview', () => {
     expect(stack).toMatchObject({ id: 'stack-spring-boot', level: 'high', title: 'Spring Boot 2.2 is out of support' });
     expect(stack!.evidence).toContain('pom.xml (parent spring-boot-starter-parent) declares 2.2.5.RELEASE');
     expect(stack!.evidence.some((line) => line.startsWith('Lifecycle: endoflife.date, retrieved'))).toBe(true);
-    expect(overview.readiness[0]).toMatchObject({ product: 'Spring Boot', from: '2.2.5.RELEASE', to: '3.5' });
+    expect(overview.readiness[0]).toMatchObject({ product: 'Spring Boot', from: '2.2.5.RELEASE', to: '4.2' });
   });
 
   it('names a single active maintainer as a risk, and only then', () => {

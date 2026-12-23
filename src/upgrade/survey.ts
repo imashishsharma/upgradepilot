@@ -204,6 +204,7 @@ export function renderPlan(plan: Plan): string {
   out.push(`  Boot version   ${pom?.bootVersion ?? 'not declared'}${pom?.bootVersionFrom ? `  (${pom.bootVersionFrom})` : ''}`);
   out.push(`  Java declared  ${pom?.javaVersion ?? 'not declared'}`);
   out.push(`  Recipe         ${plan.target.recipe}`);
+  if (plan.target.landOn) out.push(`  Then           Spring Boot ${plan.target.landOn} (no open-source recipe exists past ${plan.target.recipe.replace(/.*_(\d+)_(\d+)$/, '$1.$2')}; the loop fixes what the move breaks)`);
   out.push(`  Baseline JDK   ${plan.jdks.baseline ? `${plan.jdks.baseline.version} (${plan.jdks.baseline.home})` : 'none found'}`);
   out.push(`  Target JDK     ${plan.jdks.target ? `${plan.jdks.target.version} (${plan.jdks.target.home})` : 'none found'}`);
   out.push(`  Runs with      ${plan.hasWrapper ? `the project's wrapper (${pom?.tool === 'gradle' ? './gradlew' : './mvnw'})` : pom?.tool === 'gradle' ? 'gradle on PATH' : 'mvn on PATH'}`);

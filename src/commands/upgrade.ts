@@ -17,7 +17,8 @@ import { javaMajor } from '../upgrade/pom.js';
 import { gradleJdkRange } from '../toolchain/classpath.js';
 import { REPORT_MD, type UpgradeReport } from '../upgrade/report.js';
 import { planUpgrade, renderPlan, type Plan } from '../upgrade/survey.js';
-import { TARGETS, type UpgradeTarget } from '../upgrade/targets.js';
+import { fetchBootLines } from '../upgrade/boot-version.js';
+import { resolveTarget, TARGETS, type UpgradeTarget } from '../upgrade/targets.js';
 import { chooseJdks } from '../upgrade/maven.js';
 import { planAngular, type Hop as AngularHop } from '../upgrade/js/angular.js';
 import { ANGULAR, REACT } from '../upgrade/js/frameworks.js';
@@ -54,10 +55,16 @@ export interface UpgradeRunOptions extends UpgradeCommandOptions {
   rewritePlugin?: string | undefined;
 }
 
-function target(to: string): UpgradeTarget {
-  const found = TARGETS[to];
-  if (!found) throw new UpgradeError(`unknown target "${to}"; supported: ${Object.keys(TARGETS).join(', ')}`);
-  return found;
+/** A fixed recipe line needs no network; 4.1, 4.2 and `latest` read Boot's releases from Maven Central. */
+export async function target(to: string, lines: () => Promise<Map<string, string>> = () => fetchBootLines()): Promise<UpgradeTarget> {
+  if (TARGETS[to] !== undefined && to !== 'latest') return TARGETS[to]!;
+  info('upgrade: reading Spring Boot\'s released versions from Maven Central');
+  const released = await lines().catch(() => null);
+  try {
+    return resolveTarget(to, released);
+  } catch (error) {
+    throw new UpgradeError((error as Error).message);
+  }
 }
 
 function runtimeAt(home: string): JavaRuntime {
@@ -70,16 +77,16 @@ function homeOf(runtime: JavaRuntime): string {
   return runtime.home ?? dirname(dirname(runtime.javaBin));
 }
 
-export function runUpgradePlan(options: UpgradeCommandOptions): Plan {
+export async function runUpgradePlan(options: UpgradeCommandOptions): Promise<Plan> {
   const repoPath = resolve(options.repo ?? '.');
-  const plan = planUpgrade(repoPath, target(options.to));
+  const plan = planUpgrade(repoPath, await target(options.to));
   print(renderPlan(plan));
   return plan;
 }
 
 export async function runUpgradeRun(options: UpgradeRunOptions): Promise<UpgradeReport> {
   const repoPath = resolve(options.repo ?? '.');
-  const upgradeTarget = target(options.to);
+  const upgradeTarget = await target(options.to);
   const tool = detectBuildTool(repoPath);
   if (tool === null) throw new UpgradeError(`no pom.xml or build.gradle in ${repoPath}; the upgrade supports Maven and Gradle projects.`);
   const runtimes = discoverJavaRuntimes();

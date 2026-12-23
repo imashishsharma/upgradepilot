@@ -380,7 +380,7 @@ export function buildProgram(): Command {
   upgrade
     .command('plan [repo]')
     .description('read the project and say what an upgrade will meet; no build (Angular reads the npm registry)')
-    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0), angular@<major> or react@<major>', '3.5')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0, 4.2, latest), angular@<major> or react@<major>', '3.5')
     .option('--dir <path>', 'Angular or React: the folder holding package.json (default: found)')
     .action(async (repo: string | undefined, options: { to: string; dir?: string }) => {
       const js = parseJsTarget(options.to);
@@ -389,14 +389,14 @@ export function buildProgram(): Command {
         if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan-js/1', ...(planned as object) });
         return;
       }
-      const plan = runUpgradePlan({ repo: repo ?? overrides(program).repo, to: options.to });
+      const plan = await runUpgradePlan({ repo: repo ?? overrides(program).repo, to: options.to });
       if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan/1', ...plan, installed: undefined });
     });
 
   upgrade
     .command('run [repo]')
     .description('upgrade on a new branch; keeps only changes that leave fewer failures and no newly red test')
-    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0), angular@<major> or react@<major>', '3.5')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0, 4.2, latest), angular@<major> or react@<major>', '3.5')
     .option('--dir <path>', 'Angular or React: the folder holding package.json (default: found)')
     .option('--ai <fixer>', 'let an AI attempt what known fixes cannot: claude-code (sends source to the model)')
     .option('--ai-budget <usd>', 'spending cap per AI attempt, in US dollars (default 5)')

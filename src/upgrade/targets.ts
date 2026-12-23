@@ -12,6 +12,37 @@ export interface UpgradeTarget {
   recipe: string;
   /** The lowest Java the target Boot line runs on. */
   minJava: number;
+  /**
+   * Past the newest recipe: the exact Boot release to move to after the
+   * recipe has run (the newest patch of the target line, read from Maven
+   * Central at run time). Absent when the recipe lands on the line itself.
+   */
+  landOn?: string;
+}
+
+/** The newest line an open-source recipe exists for, per major. */
+const RECIPE_FOR_MAJOR: Record<number, string> = { 3: '3.5', 4: '4.0' };
+
+/**
+ * `3.5`, `4.0`: a recipe's own line. `4.1`, `4.2`, `latest`: the newest
+ * recipe of that major, then the version moved to the newest patch of the
+ * line. `lines` is line → newest GA patch (boot-version.ts).
+ */
+export function resolveTarget(to: string, lines: Map<string, string> | null): UpgradeTarget {
+  const fixed = TARGETS[to];
+  if (fixed !== undefined && to !== 'latest') return fixed;
+  if (lines === null) throw new Error(`"${to}" needs Spring Boot's release list from Maven Central, which could not be read; use --to 3.5 or --to 4.0.`);
+  const supported = [...lines.keys()].filter((line) => RECIPE_FOR_MAJOR[Number(line.split('.')[0])] !== undefined);
+  const line = to === 'latest' ? supported.at(-1) : to;
+  const landOn = line === undefined ? undefined : lines.get(line);
+  if (line === undefined || landOn === undefined || !supported.includes(line)) {
+    const noRecipe = line !== undefined && lines.has(line) ? ` (no open-source recipe reaches Spring Boot ${line.split('.')[0]} yet)` : '';
+    throw new Error(`unknown target "${to}"${noRecipe}; released lines stratigraph can reach: ${supported.filter((l) => Number(l.split('.')[0]) >= 3).join(', ')}, or latest`);
+  }
+  const major = Number(line.split('.')[0]);
+  const base = TARGETS[RECIPE_FOR_MAJOR[major]!]!;
+  if (base.boot === line) return base;
+  return { ...base, id: to, boot: line, landOn };
 }
 
 export const TARGETS: Record<string, UpgradeTarget> = {
