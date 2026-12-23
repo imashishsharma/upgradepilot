@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { Fixer } from '../src/upgrade/fixer.js';
 import { planAngular } from '../src/upgrade/js/angular.js';
+import { frameworkLockstep } from '../src/upgrade/js/frameworks.js';
 import { JS_REPORT_MD, runAngularUpgrade } from '../src/upgrade/js/loop.js';
 import { readJsProject, setDependencyVersion } from '../src/upgrade/js/project.js';
 import type { Packument, Registry } from '../src/upgrade/js/registry.js';
@@ -257,5 +258,26 @@ describe('Angular upgrade run', () => {
     expect(hop!.steps.at(-1)).toMatchObject({ kept: false, reason: 'breaks a rule: src/app.spec.ts skips or focuses a test (xit)' });
     expect(hop!.problems.map((problem) => problem.message)).toEqual(["Cannot find name 'BROKEN'."]);
     expect(readFileSync(join(repo, 'src/app.spec.ts'), 'utf8').replace(/\r\n/g, '\n')).toBe("it('works', () => {});\n");
+  });
+});
+
+describe('the framework lockstep after ng update', () => {
+  it('puts framework packages ng update moved past core back on core’s release, and leaves Material and the CLI alone', () => {
+    const before = JSON.stringify(
+      {
+        dependencies: { '@angular/core': '^15.2.10', '@angular/common': '^16.2.12', '@angular/cdk': '^15.2.9', '@angular/fire': '^7.0.0' },
+        devDependencies: { '@angular/compiler-cli': '^16.2.12', '@angular/cli': '^15.2.11', '@angular/language-service': '~15.2.10' },
+      },
+      null,
+      2,
+    );
+    const result = frameworkLockstep(before, '15.2.10')!;
+    expect(result.moved).toEqual(['@angular/common', '@angular/compiler-cli']);
+    const after = JSON.parse(result.text);
+    expect(after.dependencies['@angular/common']).toBe('^15.2.10');
+    expect(after.devDependencies['@angular/compiler-cli']).toBe('^15.2.10');
+    expect(after.devDependencies['@angular/language-service']).toBe('~15.2.10');
+    expect(after.dependencies['@angular/fire']).toBe('^7.0.0');
+    expect(frameworkLockstep(result.text, '15.2.10')).toBeNull();
   });
 });

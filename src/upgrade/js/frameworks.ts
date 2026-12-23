@@ -26,7 +26,20 @@ export const ANGULAR: Framework<AngularHop> = {
   },
   async update(hop, ctx) {
     const result = await ctx.run([ctx.bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `ng-update-${hop.to}`);
-    return { ok: result.exitCode === 0, log: result.log, what: `ng update ${hop.update.join(' ')}`, reason: 'the Angular packages and their migrations' };
+    const what = `ng update ${hop.update.join(' ')}`;
+    const reason = 'the Angular packages and their migrations';
+    if (result.exitCode !== 0) return { ok: false, log: result.log, what, reason };
+    const path = join(ctx.dir, 'package.json');
+    const lockstep = frameworkLockstep(readFileSync(path, 'utf8'), hop.landing);
+    if (lockstep === null) return { ok: true, log: result.log, what, reason };
+    writeFileSync(path, lockstep.text);
+    const installed = await ctx.install(`lockstep-${hop.to}`);
+    return {
+      ok: installed.ok,
+      log: `${result.log}\n${installed.log}`,
+      what: `${what}, then ${lockstep.moved.join(', ')} to ${hop.landing} with core`,
+      reason,
+    };
   },
   async afterCompanions(hop, ctx) {
     // A Material line that lagged core skipped its own migrations: run them now.
@@ -44,6 +57,29 @@ export const ANGULAR: Framework<AngularHop> = {
   allowedBash: ['npx ng', 'npx tsc', './node_modules/.bin/ng', './node_modules/.bin/tsc'],
   knownFixes: (problems, dir) => materialRenames(problems, dir),
 };
+
+/**
+ * The framework packages that release in lockstep with @angular/core. ng
+ * update can move them past core (asked for @angular/core@15, Angular CLI 15
+ * wrote 16.2.12 for @angular/common and the rest, the version npm tags
+ * v16-lts), which leaves a build that cannot start.
+ */
+const ANGULAR_LOCKSTEP = [
+  'animations', 'common', 'compiler', 'compiler-cli', 'elements', 'forms', 'language-service', 'localize',
+  'platform-browser', 'platform-browser-dynamic', 'platform-server', 'router', 'service-worker', 'upgrade',
+].map((name) => `@angular/${name}`);
+
+/** Set every lockstep package not on core's major to core's release; null when all are. */
+export function frameworkLockstep(packageJson: string, landing: string): { text: string; moved: string[] } | null {
+  const major = (range: string) => /(\d+)\./.exec(range)?.[1];
+  const parsed = JSON.parse(packageJson) as Record<string, Record<string, string> | undefined>;
+  const declared = { ...parsed.dependencies, ...parsed.devDependencies };
+  const moved = ANGULAR_LOCKSTEP.filter((name) => declared[name] !== undefined && major(declared[name]!) !== major(landing));
+  if (moved.length === 0) return null;
+  let text = packageJson;
+  for (const name of moved) text = setDependencyVersion(text, name, landing) ?? text;
+  return { text, moved };
+}
 
 /** `yarn run build` and the like: a React project builds the way its own scripts say. */
 function scriptCommand(project: JsProject, script: string): string[] {
