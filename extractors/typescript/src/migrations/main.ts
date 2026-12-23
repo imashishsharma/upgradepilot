@@ -178,7 +178,7 @@ export function extract(repoRoot: string, files: string[], emitter: FactEmitter)
       name: table.name,
       file: table.site.file,
       startLine: table.site.line,
-      attrs: { source: 'migration' },
+      attrs: { source: 'migration', ...(table.view ? { view: true } : {}) },
     });
     for (const column of table.columns.values()) {
       emitter.node({

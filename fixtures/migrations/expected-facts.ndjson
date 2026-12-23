@@ -2,9 +2,9 @@
 {"v":1,"type":"file","path":"api/src/main/resources/config/liquibase/master.xml","language":"liquibase-xml","loc":8}
 {"v":1,"type":"file","path":"api/src/main/resources/config/liquibase/changelog/00000000000000_initial_schema.xml","language":"liquibase-xml","loc":31}
 {"v":1,"type":"file","path":"api/src/main/resources/config/liquibase/changelog/20240101_added_entity_Owner.yaml","language":"liquibase-yaml","loc":25}
-{"v":1,"type":"file","path":"api/src/main/resources/config/liquibase/changelog/20240201_rename_and_drop.xml","language":"liquibase-xml","loc":14}
+{"v":1,"type":"file","path":"api/src/main/resources/config/liquibase/changelog/20240201_rename_and_drop.xml","language":"liquibase-xml","loc":15}
 {"v":1,"type":"file","path":"billing/src/main/resources/db/migration/V1__init.sql","language":"sql","loc":15}
-{"v":1,"type":"file","path":"billing/src/main/resources/db/migration/V2__payments.sql","language":"sql","loc":7}
+{"v":1,"type":"file","path":"billing/src/main/resources/db/migration/V2__payments.sql","language":"sql","loc":8}
 {"v":1,"type":"file","path":"billing/src/main/resources/db/migration/V10__rename.sql","language":"sql","loc":4}
 {"v":1,"type":"file","path":"legacy/src/main/resources/schema.sql","language":"sql","loc":7}
 {"v":1,"type":"node","kind":"table","fqn":"app_user","name":"app_user","file":"api/src/main/resources/config/liquibase/changelog/00000000000000_initial_schema.xml","startLine":4,"attrs":{"source":"migration"}}
@@ -21,6 +21,7 @@
 {"v":1,"type":"node","kind":"column","fqn":"owner#telephone","name":"telephone","parent":{"kind":"table","fqn":"owner"},"file":"api/src/main/resources/config/liquibase/changelog/20240201_rename_and_drop.xml","startLine":10,"attrs":{"type":"varchar(20)"}}
 {"v":1,"type":"node","kind":"table","fqn":"role","name":"role","file":"api/src/main/resources/config/liquibase/changelog/00000000000000_initial_schema.xml","startLine":12,"attrs":{"source":"migration"}}
 {"v":1,"type":"node","kind":"column","fqn":"role#name","name":"name","parent":{"kind":"table","fqn":"role"},"file":"api/src/main/resources/config/liquibase/changelog/00000000000000_initial_schema.xml","startLine":13,"attrs":{"type":"varchar(50)","primaryKey":true,"nullable":false}}
+{"v":1,"type":"node","kind":"table","fqn":"owner_summary","name":"owner_summary","file":"api/src/main/resources/config/liquibase/changelog/20240201_rename_and_drop.xml","startLine":12,"attrs":{"source":"migration","view":true}}
 {"v":1,"type":"node","kind":"table","fqn":"invoice","name":"invoice","file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":2,"attrs":{"source":"migration"}}
 {"v":1,"type":"node","kind":"column","fqn":"invoice#id","name":"id","parent":{"kind":"table","fqn":"invoice"},"file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":3,"attrs":{"type":"bigint","primaryKey":true,"nullable":false}}
 {"v":1,"type":"node","kind":"column","fqn":"invoice#amount_cents","name":"amount_cents","parent":{"kind":"table","fqn":"invoice"},"file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":4,"attrs":{"type":"bigint","nullable":false}}
@@ -29,6 +30,7 @@
 {"v":1,"type":"node","kind":"column","fqn":"payment#id","name":"id","parent":{"kind":"table","fqn":"payment"},"file":"billing/src/main/resources/db/migration/V2__payments.sql","startLine":2,"attrs":{"type":"bigint","primaryKey":true,"nullable":false}}
 {"v":1,"type":"node","kind":"column","fqn":"payment#invoice_id","name":"invoice_id","parent":{"kind":"table","fqn":"payment"},"file":"billing/src/main/resources/db/migration/V2__payments.sql","startLine":3,"attrs":{"type":"bigint"}}
 {"v":1,"type":"node","kind":"column","fqn":"payment#paid_at","name":"paid_at","parent":{"kind":"table","fqn":"payment"},"file":"billing/src/main/resources/db/migration/V2__payments.sql","startLine":4,"attrs":{"type":"timestamp"}}
+{"v":1,"type":"node","kind":"table","fqn":"open_invoice","name":"open_invoice","file":"billing/src/main/resources/db/migration/V2__payments.sql","startLine":7,"attrs":{"source":"migration","view":true}}
 {"v":1,"type":"node","kind":"table","fqn":"invoice_line","name":"invoice_line","file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":8,"attrs":{"source":"migration"}}
 {"v":1,"type":"node","kind":"column","fqn":"invoice_line#id","name":"id","parent":{"kind":"table","fqn":"invoice_line"},"file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":9,"attrs":{"type":"bigint","primaryKey":true,"nullable":false}}
 {"v":1,"type":"node","kind":"column","fqn":"invoice_line#invoice_id","name":"invoice_id","parent":{"kind":"table","fqn":"invoice_line"},"file":"billing/src/main/resources/db/migration/V1__init.sql","startLine":10,"attrs":{"type":"bigint","nullable":false}}

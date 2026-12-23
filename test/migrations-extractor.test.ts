@@ -34,7 +34,9 @@ describe('the migrations extractor (ADR-0037)', () => {
       'app_user',
       'invoice',
       'invoice_line',
+      'open_invoice',
       'owner',
+      'owner_summary',
       'payment',
       'report_run',
       'role',
@@ -62,6 +64,12 @@ describe('the migrations extractor (ADR-0037)', () => {
       'user_authority#authority_name -> role',
       'user_authority#user_id -> app_user',
     ]);
+  });
+
+  it('reads a view (Liquibase createView, SQL CREATE VIEW) as a table that exists, marked as a view', async () => {
+    const facts = (await extract()).map((line) => JSON.parse(line) as Fact);
+    const views = facts.filter((f) => f.type === 'node' && f.kind === 'table' && f.attrs?.['view'] === true).map((f) => f.fqn).sort();
+    expect(views).toEqual(['open_invoice', 'owner_summary']);
   });
 
   it('cites each table at the change that created it', async () => {

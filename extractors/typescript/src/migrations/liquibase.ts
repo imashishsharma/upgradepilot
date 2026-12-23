@@ -163,6 +163,12 @@ export class LiquibaseReader {
         case 'dropTable':
           if (a['tableName']) this.state.dropTable(qualify(a['schemaName'], a['tableName']));
           break;
+        case 'createView':
+          if (a['viewName']) this.state.createView(qualify(a['schemaName'], a['viewName']), site);
+          break;
+        case 'dropView':
+          if (a['viewName']) this.state.dropTable(qualify(a['schemaName'], a['viewName']));
+          break;
         case 'renameTable':
           if (a['oldTableName'] && a['newTableName']) {
             this.state.renameTable(qualify(a['schemaName'], a['oldTableName']), qualify(a['schemaName'], a['newTableName']));
@@ -342,6 +348,12 @@ export class LiquibaseReader {
         break;
       case 'dropTable':
         if (table !== null) this.state.dropTable(table);
+        break;
+      case 'createView':
+        if (get('viewName')) this.state.createView(qualify(get('schemaName'), get('viewName') as string), site);
+        break;
+      case 'dropView':
+        if (get('viewName')) this.state.dropTable(qualify(get('schemaName'), get('viewName') as string));
         break;
       case 'renameTable': {
         const from = get('oldTableName');

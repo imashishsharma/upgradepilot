@@ -4,3 +4,4 @@ CREATE TABLE payment (
     paid_at TIMESTAMP
 );
 ALTER TABLE invoice ADD COLUMN status VARCHAR(16) NOT NULL DEFAULT 'OPEN';
+CREATE OR REPLACE VIEW open_invoice AS SELECT id FROM invoice WHERE status = 'OPEN';

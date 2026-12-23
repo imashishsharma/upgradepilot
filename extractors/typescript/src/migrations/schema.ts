@@ -33,6 +33,8 @@ export interface Table {
   site: Site;
   columns: Map<string, Column>;
   foreignKeys: ForeignKey[];
+  /** A view: it exists, but its columns come from a query this reader does not evaluate. */
+  view?: true;
 }
 
 /** Identifier as written, without its quoting. */
@@ -58,6 +60,12 @@ export class SchemaState {
     const table: Table = { name: unquote(name), site, columns: new Map(), foreignKeys: [] };
     this.tables.set(k, table);
     return table;
+  }
+
+  createView(name: string, site: Site): Table {
+    const view = this.createTable(name, site);
+    view.view = true;
+    return view;
   }
 
   /** A table referenced by a change but never created: created at that change, as the tool would fail otherwise. */

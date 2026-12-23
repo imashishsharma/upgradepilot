@@ -9,5 +9,6 @@
         <sql>
             ALTER TABLE owner ADD COLUMN telephone varchar(20);
         </sql>
+        <createView viewName="owner_summary">SELECT id, last_name FROM owner</createView>
     </changeSet>
 </databaseChangeLog>

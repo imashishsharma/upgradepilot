@@ -145,6 +145,10 @@ const CREATE = new RegExp(
   String.raw`^create\s+(?:or\s+replace\s+)?(?:(?:global|local)\s+)?(?:(?:temporary|temp|unlogged|cached|memory)\s+)?table\s+(?:if\s+not\s+exists\s+)?(${NAME})`,
   'i',
 );
+const CREATE_VIEW = new RegExp(
+  String.raw`^create\s+(?:or\s+replace\s+)?(?:(?:temporary|temp|materialized|recursive)\s+)*view\s+(?:if\s+not\s+exists\s+)?(${NAME})`,
+  'i',
+);
 const ALTER = new RegExp(String.raw`^alter\s+table\s+(?:only\s+)?(?:if\s+exists\s+)?(${NAME})\s+([\s\S]*)$`, 'i');
 const DROP = /^drop\s+table\s+(?:if\s+exists\s+)?([\s\S]+?)(?:\s+cascade(?:\s+constraints)?|\s+restrict)?$/i;
 const RENAME = new RegExp(String.raw`^rename\s+table\s+(${NAME})\s+to\s+(${NAME})`, 'i');
@@ -155,6 +159,12 @@ export function applySql(state: SchemaState, sql: string, file: string, firstLin
   for (const statement of statements(sql, firstLine)) {
     const site: Site = { file, line: statement.line };
     const text = statement.text;
+
+    const view = CREATE_VIEW.exec(text);
+    if (view) {
+      state.createView(view[1] as string, site);
+      continue;
+    }
 
     const create = CREATE.exec(text);
     if (create) {
