@@ -22,6 +22,10 @@ over.
   Spring Boot 2.4+ refuses at start-up, moves to a profile group on
   `application.yml`.
 
+- Known fix: beans that depend on each other in a cycle, which Spring Boot
+  2.6+ refuses at start-up, get `spring.main.allow-circular-references: true`,
+  the documented way to keep the old behaviour. The report says that
+  breaking the cycle is the better fix.
 - Known fix: a Hibernate dialect named for a database version
   (`MySQL8Dialect`, `PostgreSQL95Dialect`), which Hibernate 7 removed,
   becomes the unversioned dialect.

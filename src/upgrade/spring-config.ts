@@ -194,3 +194,51 @@ function indentUnit(lines: string[]): number {
   return indents.length === 0 ? 2 : Math.min(...indents);
 }
 
+
+/**
+ * Set one nested key in a YAML file by editing lines only: under the deepest
+ * existing parent, creating the rest. Null when the key is already set, the
+ * file has several documents, or the result would parse to anything but the
+ * original plus that key.
+ */
+export function setYamlKey(text: string, path: string[], value: string): string | null {
+  if (parseAllDocuments(text).length > 1 || parseDocument(text).errors.length > 0) return null;
+  const before = (parse(text) ?? {}) as Record<string, unknown>;
+  let cursor: unknown = before;
+  for (const key of path) {
+    if (cursor === undefined) break;
+    // A scalar where a map would go cannot take the key.
+    if (cursor === null || typeof cursor !== 'object') return null;
+    cursor = (cursor as Record<string, unknown>)[key];
+  }
+  if (cursor !== undefined) return null;
+  const lines = text.split('\n');
+  const unit = indentUnit(lines);
+  let depth = path.length - 1;
+  let at: number | null = null;
+  while (depth > 0) {
+    at = keyLine(lines, path.slice(0, depth));
+    if (at !== null) break;
+    depth -= 1;
+  }
+  const rest = path.slice(depth);
+  const base = at === null ? 0 : indentOf(lines[at]!) + unit;
+  const added = rest.map((key, i) => `${' '.repeat(base + i * unit)}${key}:${i === rest.length - 1 ? ` ${value}` : ''}`);
+  let next: string[];
+  if (at === null) {
+    const trailing = lines.at(-1) === '' ? [''] : [];
+    next = [...lines.slice(0, lines.length - trailing.length), ...added, ...trailing];
+  } else {
+    const end = lastContent(lines, at);
+    next = [...lines.slice(0, end), ...added, ...lines.slice(end)];
+  }
+  const result = next.join('\n');
+  const expected = structuredClone(before);
+  let target = expected as Record<string, unknown>;
+  for (const key of path.slice(0, -1)) {
+    target[key] ??= {};
+    target = target[key] as Record<string, unknown>;
+  }
+  target[path.at(-1)!] = parse(`v: ${value}`).v;
+  return isDeepStrictEqual(parse(result), expected) ? result : null;
+}

@@ -25,7 +25,7 @@ import {
   renameArtifact,
   setProperty,
 } from './pom.js';
-import { profileGroups } from './spring-config.js';
+import { profileGroups, setYamlKey } from './spring-config.js';
 import type { TestResult } from './test-reports.js';
 
 export interface Classified {
@@ -628,7 +628,37 @@ const hibernateDialect: KnownFix = {
   },
 };
 
+/** Boot 2.6 refuses bean cycles by default; this property is its documented way to keep the old behaviour. */
+const circularReferences: KnownFix = {
+  id: 'circular-references',
+  categories: ['circular-references'],
+  tools: ['maven', 'gradle'],
+  attempt: async (context) => {
+    if (failuresOf(context, 'circular-references').length === 0) return null;
+    const mains = git(context.repoPath, ['ls-files', '-z', '*src/main/resources/application.yml', '*src/main/resources/application.yaml', '*src/main/resources/config/application.yml', '*src/main/resources/application.properties', '*src/main/resources/config/application.properties'])
+      .split('\0')
+      .filter((path) => path !== '');
+    const changed: string[] = [];
+    for (const file of mains) {
+      const text = readText(context.repoPath, file);
+      if (text === null) continue;
+      let next: string | null;
+      if (file.endsWith('.properties')) {
+        next = /^\s*spring\.main\.allow-circular-references\s*[=:]/m.test(text) ? null : `${text}${text.endsWith('\n') || text === '' ? '' : '\n'}spring.main.allow-circular-references=true\n`;
+      } else {
+        next = setYamlKey(text, ['spring', 'main', 'allow-circular-references'], 'true');
+      }
+      if (next === null) continue;
+      writeFileSync(join(context.repoPath, file), next);
+      changed.push(file);
+    }
+    if (changed.length === 0) return null;
+    return { description: 'allow circular bean references as before Spring Boot 2.6 (spring.main.allow-circular-references); breaking the cycle is the better fix', changed };
+  },
+};
+
 export const KNOWN_FIXES: KnownFix[] = [
+  circularReferences,
   hibernateDialect,
   profileSpecificConfig,
   gradleWrapper,

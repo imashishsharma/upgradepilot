@@ -3,7 +3,7 @@ import { parse } from 'yaml';
 
 import { categoriseText } from '../src/upgrade/categories.js';
 import { renameRemovedDialects } from '../src/upgrade/known-fixes.js';
-import { profileGroups } from '../src/upgrade/spring-config.js';
+import { profileGroups, setYamlKey } from '../src/upgrade/spring-config.js';
 
 const MAIN = `# Spring Boot configuration
 spring:
@@ -86,5 +86,25 @@ describe('Hibernate dialects named for a database version (removed in Hibernate 
 
   it('recognises the start-up failure', () => {
     expect(categoriseText('Caused by: java.lang.ClassNotFoundException: Could not load requested class: org.hibernate.dialect.MySQL8Dialect').id).toBe('hibernate-removed-dialect');
+  });
+});
+
+describe('setting one nested key by editing lines only', () => {
+  it('adds under the deepest parent that exists, and changes no other line', () => {
+    const text = '# app\nspring:\n  application:\n    name: app\n  # jpa next\n  jpa:\n    open-in-view: false\nserver:\n  port: 8080\n';
+    expect(setYamlKey(text, ['spring', 'main', 'allow-circular-references'], 'true')).toBe(
+      '# app\nspring:\n  application:\n    name: app\n  # jpa next\n  jpa:\n    open-in-view: false\n  main:\n    allow-circular-references: true\nserver:\n  port: 8080\n',
+    );
+    expect(setYamlKey('spring:\n  main:\n    banner-mode: off\n', ['spring', 'main', 'allow-circular-references'], 'true')).toBe(
+      'spring:\n  main:\n    banner-mode: off\n    allow-circular-references: true\n',
+    );
+    expect(setYamlKey('server:\n  port: 1\n', ['spring', 'main', 'allow-circular-references'], 'true')).toBe(
+      'server:\n  port: 1\nspring:\n  main:\n    allow-circular-references: true\n',
+    );
+    expect(setYamlKey('spring:\n  main:\n    allow-circular-references: false\n', ['spring', 'main', 'allow-circular-references'], 'true')).toBeNull();
+  });
+
+  it('recognises the start-up failure', () => {
+    expect(categoriseText('The dependencies of some of the beans in the application context form a cycle:').id).toBe('circular-references');
   });
 });

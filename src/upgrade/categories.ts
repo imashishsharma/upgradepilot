@@ -288,6 +288,15 @@ const RULES: Rule[] = [
     guidance: 'Flyway 10+ ships each database in its own module. Add org.flywaydb:flyway-database-<db>.',
   },
   {
+    id: 'circular-references',
+    title: 'Beans depend on each other in a cycle, which Spring Boot 2.6+ refuses by default',
+    disposition: 'mechanical',
+    match: has(/The dependencies of some of the beans in the application context form a cycle|Relying upon circular references is discouraged/),
+    guidance:
+      'spring.main.allow-circular-references: true keeps the behaviour from before Boot 2.6 exactly. Breaking the ' +
+      'cycle (constructor injection, @Lazy, or a smaller bean) is the better fix, and a code change for a reviewer.',
+  },
+  {
     id: 'profile-specific-config',
     title: 'A profile-specific config file sets profile keys Spring Boot 2.4+ refuses there',
     disposition: 'mechanical',
