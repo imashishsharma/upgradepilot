@@ -8,7 +8,8 @@ import { startsUp } from '../src/upgrade/start-check.js';
 
 const dir = mkdtempSync(join(tmpdir(), 'upgradepilot-start-'));
 
-describe('start check', () => {
+// The commands below are POSIX shell; the feature runs whatever shell the platform has.
+describe.skipIf(process.platform === 'win32')('start check', () => {
   it('passes when the URL answers while the application runs, and stops it', async () => {
     let calls = 0;
     const result = await startsUp({ command: 'sleep 30', url: 'http://localhost:1/health', timeoutMs: 20000 }, dir, process.env, join(dir, 'a.log'), async () => (++calls >= 2 ? 200 : null));

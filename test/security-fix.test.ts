@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -47,7 +47,7 @@ beforeEach(() => {
   gitIn(repo, ['commit', '-q', '-m', 'initial']);
   const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-secfix-cwd-'));
   runInit({ repo, cwd });
-  db = openDatabase(join(cwd, '.upgradepilot', `${repo.split('/').pop()}.db`), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', `${basename(repo)}.db`), { mustExist: true });
   runId = createRun(db, repo).id;
   const finding = db.prepare(`INSERT INTO finding (run_id, rule, title, detail, severity) VALUES (?, ?, ?, ?, ?)`);
   finding.run(runId, 'vulnerable-dependency', 'org.yaml:snakeyaml 1.25: CVE-2022-1471', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 1.25\nfixVersion: 1.33\nadvisory: GHSA-mjmj high https://osv.dev/vulnerability/GHSA-mjmj s', 'high');

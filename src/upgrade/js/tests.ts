@@ -9,7 +9,7 @@
  */
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, relative, sep } from 'node:path';
 
 import type { TestResult } from '../test-reports.js';
 import type { JsProject } from './project.js';
@@ -94,7 +94,9 @@ export function readTestResults(kind: TestRunnerKind, out: string, projectDir: s
   } catch {
     return results;
   }
-  const report = relative(projectDir, out);
+  // Test identity is compared across runs and machines: always forward slashes.
+  const posix = (path: string) => path.split(sep).join('/');
+  const report = posix(relative(projectDir, out));
   if (kind === 'karma') {
     for (const spec of parsed as { id: string; outcome: TestResult['outcome']; message: string | null }[]) {
       results.set(spec.id, { id: spec.id, outcome: spec.outcome, message: spec.message, report });
@@ -104,7 +106,7 @@ export function readTestResults(kind: TestRunnerKind, out: string, projectDir: s
   // Jest's --json and Vitest's json reporter share this shape.
   const files = (parsed as { testResults?: { name: string; assertionResults?: { fullName: string; status: string; failureMessages?: string[] }[] }[] }).testResults ?? [];
   for (const file of files) {
-    const path = relative(projectDir, file.name);
+    const path = posix(relative(projectDir, file.name));
     for (const assertion of file.assertionResults ?? []) {
       const id = `${path} › ${assertion.fullName}`;
       const outcome = assertion.status === 'passed' ? 'passed' : assertion.status === 'failed' ? 'failed' : 'skipped';

@@ -97,12 +97,12 @@ const fakeRunner: Runner = async (command, label, env) => {
   const [program, ...args] = command;
   let log = '';
   let exitCode = 0;
-  if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only') && (env['PATH'] ?? '').startsWith('/node16/')) {
+  if (/[\\/]ng$/.test(program!) && args[0] === 'update' && !args.includes('--migrate-only') && (env['PATH'] ?? '').startsWith('/node16/')) {
     // A transitive dependency's engines range refuses this Node; ng update has already edited package.json.
     writeFileSync(join(repo, 'package.json'), readFileSync(join(repo, 'package.json'), 'utf8').replace('~16.2.0', '~17.3.0'));
     log = 'error @vendor/sdk@1.0.0: The engine "node" is incompatible with this module. Expected version ">=18.0.0". Got "16.20.2"\n✖ Packages installation failed, see above.';
     exitCode = 1;
-  } else if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only')) {
+  } else if (/[\\/]ng$/.test(program!) && args[0] === 'update' && !args.includes('--migrate-only')) {
     let text = readFileSync(join(repo, 'package.json'), 'utf8');
     text = setDependencyVersion(text, '@angular/core', '17.3.0')!;
     text = setDependencyVersion(text, '@angular/cli', '17.3.0')!;
@@ -113,7 +113,7 @@ const fakeRunner: Runner = async (command, label, env) => {
     log = 'UPDATE package.json\n';
   } else if (program === 'yarn') {
     install(repo);
-  } else if (program!.endsWith('/ng') && args[0] === 'build') {
+  } else if (/[\\/]ng$/.test(program!) && args[0] === 'build') {
     const errors: string[] = [];
     if (existsSync(join(repo, 'node_modules/ngx-widget')) && installed(repo, 'ngx-widget') === '2.0.0') {
       errors.push("Error: node_modules/ngx-widget/index.d.ts:1:1 - error TS2307: Cannot find module '@angular/core/src/r3'.");
@@ -121,7 +121,7 @@ const fakeRunner: Runner = async (command, label, env) => {
     if (readFileSync(join(repo, 'src/app.ts'), 'utf8').includes('BROKEN')) errors.push("Error: src/app.ts:1:20 - error TS2304: Cannot find name 'BROKEN'.");
     log = errors.join('\n');
     exitCode = errors.length > 0 ? 1 : 0;
-  } else if (program!.endsWith('/jest')) {
+  } else if (/[\\/]jest$/.test(program!)) {
     const out = args.find((arg) => arg.startsWith('--outputFile='))!.slice('--outputFile='.length);
     const skipped = readFileSync(join(repo, 'src/app.spec.ts'), 'utf8').includes('xit(');
     writeFileSync(out, JSON.stringify({ testResults: [{ name: join(repo, 'src/app.spec.ts'), assertionResults: [{ fullName: 'works', status: skipped ? 'pending' : 'passed' }] }] }));

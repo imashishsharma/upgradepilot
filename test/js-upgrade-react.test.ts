@@ -82,7 +82,7 @@ describe('React upgrade', () => {
       let exitCode = 0;
       if (program === 'yarn' && args[0] === 'install') install(repo);
       if (program === 'yarn' && args[1] === 'build') exitCode = readFileSync(join(repo, 'src/index.js'), 'utf8').includes('ReactDOM.render') && readFileSync(join(repo, 'node_modules/react/package.json'), 'utf8').includes('18.') ? 1 : 0;
-      if (program!.endsWith('/react-scripts') && args[0] === 'test') {
+      if (/[\\/]react-scripts$/.test(program!) && args[0] === 'test') {
         const out = args.find((arg) => arg.startsWith('--outputFile='))!.slice('--outputFile='.length);
         writeFileSync(out, JSON.stringify({ testResults: [{ name: join(repo, 'src/App.test.js'), assertionResults: [{ fullName: 'renders', status: 'passed' }] }] }));
       }

@@ -1,6 +1,6 @@
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -25,7 +25,7 @@ beforeEach(() => {
   );
   const cwd = mkdtempSync(join(tmpdir(), 'upgradepilot-overview-cwd-'));
   runInit({ repo, cwd });
-  db = openDatabase(join(cwd, '.upgradepilot', `${repo.split('/').pop()}.db`), { mustExist: true });
+  db = openDatabase(join(cwd, '.upgradepilot', `${basename(repo)}.db`), { mustExist: true });
   runId = createRun(db, repo).id;
 });
 
