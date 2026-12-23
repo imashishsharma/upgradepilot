@@ -29,7 +29,7 @@ beforeEach(() => {
  * coupling only pairs files that survived into it, which is ADR-0011's
  * "present at HEAD and in scope" already applied.
  */
-function commit(files: string[], options: { author?: string; merge?: boolean } = {}): void {
+function commit(files: string[], options: { author?: string; merge?: boolean; lines?: number } = {}): void {
   sha += 1;
   const commitId = Number(
     db
@@ -49,8 +49,8 @@ function commit(files: string[], options: { author?: string; merge?: boolean } =
   for (const path of files) {
     db.prepare(
       `INSERT INTO commit_file (run_id, commit_id, path, canonical_path, insertions, deletions)
-       VALUES (?, ?, ?, ?, 1, 0)`,
-    ).run(runId, commitId, path, path);
+       VALUES (?, ?, ?, ?, ?, 0)`,
+    ).run(runId, commitId, path, path, options.lines ?? 10);
     db.prepare(
       `INSERT OR IGNORE INTO file_metric (run_id, path, commits, churn, authors)
        VALUES (?, ?, 0, 0, 0)`,
@@ -386,6 +386,16 @@ describe('static edges', () => {
     ]);
 
     expect(computeTemporalCoupling(db, runId, DEFAULTS).pairs[0]?.staticEdges).toBe(1);
+  });
+
+  it('takes no co-change from a sweep: one tiny edit across many files', () => {
+    const files = Array.from({ length: 12 }, (_, i) => `db/changelog/entity_${i}.xml`);
+    // Seven find-and-replace commits across every changelog, a line each.
+    for (let i = 0; i < 7; i += 1) commit(files, { lines: 2 });
+    // ...and one real change to two of them.
+    commit([files[0]!, files[1]!]);
+    background();
+    expect(computeTemporalCoupling(db, runId, DEFAULTS).pairs).toEqual([]);
   });
 
   it('leaves a pair with no dependency at zero — the pairs M2 exists to find', () => {

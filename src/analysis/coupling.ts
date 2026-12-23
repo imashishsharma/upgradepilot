@@ -75,6 +75,16 @@ export interface CouplingStats {
  */
 export const MAX_PAIRS = 5_000_000;
 
+/**
+ * A sweep: one mechanical edit applied across many files (a schema location,
+ * a licence header, an import reorder) — at least `minFiles` files, none
+ * changed by more than `maxLines` lines. Its files change together because
+ * someone ran a find-and-replace, not because they depend on each other, and
+ * a handful of sweeps make every pair they touch look perfectly coupled.
+ * Sweeps take no part in co-change; churn still counts them.
+ */
+export const SWEEP = { minFiles: 10, maxLines: 4 } as const;
+
 export class CouplingError extends Error {
   constructor(message: string) {
     super(message);
@@ -96,6 +106,11 @@ const COMMIT_FILES = /* sql */ `
     JOIN git_commit c ON c.id = cf.commit_id
     JOIN file_metric m ON m.run_id = cf.run_id AND m.path = cf.canonical_path
    WHERE cf.run_id = @runId AND c.is_merge = 0
+     AND cf.commit_id NOT IN (
+       SELECT commit_id FROM commit_file
+        WHERE run_id = @runId
+        GROUP BY commit_id
+       HAVING COUNT(*) >= @sweepMinFiles AND MAX(insertions + deletions) <= @sweepMaxLines)
    ORDER BY cf.commit_id
 `;
 
@@ -113,7 +128,10 @@ export function computeTemporalCoupling(
   options: CouplingOptions,
 ): { stats: CouplingStats; pairs: CoupledPair[] } {
   const commits = groupByCommit(
-    db.prepare(COMMIT_FILES).all({ runId }) as Array<{ commitId: number; path: string }>,
+    db.prepare(COMMIT_FILES).all({ runId, sweepMinFiles: SWEEP.minFiles, sweepMaxLines: SWEEP.maxLines }) as Array<{
+      commitId: number;
+      path: string;
+    }>,
   );
 
   const stats: CouplingStats = {
