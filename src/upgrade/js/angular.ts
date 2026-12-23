@@ -10,7 +10,8 @@
 import semver from 'semver';
 
 import { installedVersion, JsUpgradeError, type JsProject } from './project.js';
-import { moveFor, newestFor, scopeSiblings, type PeerRule } from './peers.js';
+import { admitsAfter, moveFor, newestFor, scopeSiblings, type PeerRule } from './peers.js';
+import { ANGULAR_REPLACEMENTS } from './replacements.js';
 import { admits, latestInMajor, releases, type Packument, type Registry, type Release } from './registry.js';
 
 /** Packages `ng update` moves with @angular/core and @angular/cli. */
@@ -47,6 +48,15 @@ export interface Held {
   peer: string;
 }
 
+export interface Replaced {
+  from: string;
+  fromVersion: string;
+  to: string;
+  toVersion: string;
+  /** Where the fork says it is a drop-in replacement. */
+  source: string;
+}
+
 export interface Hop {
   from: number;
   to: number;
@@ -58,6 +68,8 @@ export interface Hop {
   update: string[];
   companions: Companion[];
   held: Held[];
+  /** Held libraries with a maintained drop-in fork that supports this Angular: swapped in this hop. */
+  replacements: Replaced[];
 }
 
 /**
@@ -91,6 +103,7 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
     const update = [`@angular/core@${major}`, `@angular/cli@${major}`];
     const companions: Companion[] = [];
     const held: Held[] = [];
+    const replacements: Replaced[] = [];
 
     // Material and the CDK land on the hop's major, whether ng update moves them or they lagged.
     const materialAfter = new Map<string, string>();
@@ -133,7 +146,16 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
       const packument = await registry(name);
       if (packument === null) continue;
       const move = moveFor(packument, version, rule);
-      if (move.kind === 'held') held.push({ name, version, peer: move.peer });
+      if (move.kind === 'held') {
+        const swap = await forkFor(name, version, rule, registry);
+        if (swap !== null) {
+          replacements.push(swap);
+          versions.delete(name);
+          versions.set(swap.to, swap.toVersion);
+        } else {
+          held.push({ name, version, peer: move.peer });
+        }
+      }
       if (move.kind !== 'move') continue;
       companions.push({ name, from: version, to: move.to, alsoNeeds: move.alsoNeeds });
       versions.set(name, move.to);
@@ -151,10 +173,21 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
       update,
       companions,
       held,
+      replacements,
     });
     currentCore = landing.version;
   }
   return { facts, hops };
+}
+
+/** The lowest release of a held library's known fork that admits the hop's Angular; null when there is none. */
+async function forkFor(name: string, version: string, rule: PeerRule, registry: Registry): Promise<Replaced | null> {
+  const known = ANGULAR_REPLACEMENTS.find((entry) => entry.from === name);
+  if (known === undefined) return null;
+  const packument = await registry(known.to);
+  if (packument === null) return null;
+  const fits = releases(packument).find((release) => Object.keys(release.peerDependencies ?? {}).some((peer) => rule.tied(peer)) && admitsAfter(release, rule));
+  return fits === undefined ? null : { from: name, fromVersion: version, to: known.to, toVersion: fits.version, source: known.source };
 }
 
 /** The newest release of a library whose Angular peers all admit `core`; null when none does. */

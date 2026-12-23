@@ -30,6 +30,7 @@ import {
 } from './git.js';
 import { KNOWN_FIXES, type Classified } from './known-fixes.js';
 import { tidyEdit } from './tidy.js';
+import { failedArtifactDownloads, seedRewriteCache } from './rewrite-cache.js';
 import type { Maven, MavenResult } from './maven.js';
 import { REWRITE_SPRING_VERSION, needsUpgrade, type UpgradeTarget } from './targets.js';
 import { atParity, clearTestReports, diffTests, readTestReports, type TestDiff, type TestResult } from './test-reports.js';
@@ -448,6 +449,11 @@ async function withNetworkRetry(maven: Maven, args: string[], label: string, bef
   const first = await maven(args, label);
   if (first.exitCode === 0 || !NETWORK_FAILURE.test(first.log)) return first;
   warn(`upgrade: ${label} failed on a download (network); retrying once`);
+  // An artifact OpenRewrite itself gave up downloading: fetch it here, with no deadline.
+  for (const url of failedArtifactDownloads(first.log)) {
+    info(`upgrade: fetching ${url} for OpenRewrite (its own download timed out)`);
+    if (!(await seedRewriteCache(url))) warn(`upgrade: could not fetch ${url}`);
+  }
   beforeRetry();
   return maven(args, `${label}-retry`);
 }

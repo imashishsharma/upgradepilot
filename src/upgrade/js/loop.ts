@@ -14,6 +14,7 @@
  * (frameworks.ts); everything here is shared.
  */
 
+import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -27,7 +28,8 @@ import { ANGULAR } from './frameworks.js';
 import { parseBuildOutput, type Problem } from './build-output.js';
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
-import { installCommand, JsUpgradeError, readJsProject, setDependencyVersion, type JsProject } from './project.js';
+import { installCommand, JsUpgradeError, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
+import { rewriteSpecifiers } from './replacements.js';
 import type { Packument, Registry } from './registry.js';
 import type { CommandResult, Runner } from './run.js';
 import { readTestResults, testCommand, testRunnerOf, type TestRunnerKind } from './tests.js';
@@ -66,6 +68,8 @@ export interface FrameworkHop {
   node: { target: string; current: string | null };
   companions: Array<{ name: string; from: string; to: string; alsoNeeds: string[] }>;
   held: Array<{ name: string; version: string; peer: string }>;
+  /** Held libraries swapped for a maintained drop-in fork in this hop. */
+  replacements?: Array<{ from: string; fromVersion: string; to: string; toVersion: string; source: string }>;
 }
 
 export interface HopContext {
@@ -130,6 +134,7 @@ export interface HopReport {
   node: string | null;
   companions: FrameworkHop['companions'];
   held: FrameworkHop['held'];
+  replacements: NonNullable<FrameworkHop['replacements']>;
   steps: Step[];
   /** What still fails at the end of the hop. */
   problems: Problem[];
@@ -210,6 +215,7 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
       node: null,
       companions: hop.companions,
       held: hop.held,
+      replacements: hop.replacements ?? [],
       steps: [],
       problems: [],
       regressed: [],
@@ -322,20 +328,26 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
     }
     hopReport.steps.push({ what: update!.what, kept: true, reason: update!.reason, sha: updateSha });
 
-    // 2. Third-party libraries that support the new release.
-    if (hop.companions.length > 0) {
+    // 2. Third-party libraries that support the new release, and maintained forks for dead ones.
+    const swaps = hop.replacements ?? [];
+    if (hop.companions.length > 0 || swaps.length > 0) {
       const path = join(dir, 'package.json');
       let text = readFileSync(path, 'utf8');
       for (const companion of hop.companions) text = setDependencyVersion(text, companion.name, companion.to) ?? text;
+      for (const swap of swaps) text = replaceDependency(text, swap.from, swap.to, swap.toVersion) ?? text;
       writeFileSync(path, text);
+      for (const swap of swaps) rewriteProject(dir, swap.from, swap.to);
       const installed = await install(env, `companions-${hop.to}`);
       await framework.afterCompanions?.(hop, ctx);
-      const sha = commitChanges(
-        repoPath,
-        `upgrade: libraries that support ${title} ${hop.to} (${hop.companions.map((c) => `${c.name} ${c.to}`).join(', ')})`,
-        preexisting,
-      );
-      hopReport.steps.push({ what: `move ${hop.companions.length} librar${hop.companions.length === 1 ? 'y' : 'ies'} to releases that support ${title} ${hop.to}`, kept: sha !== null, reason: installed.ok ? 'their peer ranges admit the new release' : 'installed with warnings', sha });
+      const moved = [...hop.companions.map((c) => `${c.name} ${c.to}`), ...swaps.map((s) => `${s.from} → ${s.to} ${s.toVersion}`)];
+      const sha = commitChanges(repoPath, `upgrade: libraries that support ${title} ${hop.to} (${moved.join(', ')})`, preexisting);
+      const count = hop.companions.length + swaps.length;
+      hopReport.steps.push({
+        what: `move ${count} librar${count === 1 ? 'y' : 'ies'} to releases that support ${title} ${hop.to}${swaps.length > 0 ? `, ${swaps.length} replaced by a maintained fork` : ''}`,
+        kept: sha !== null,
+        reason: installed.ok ? 'their peer ranges admit the new release' : 'installed with warnings',
+        sha,
+      });
     }
 
     // 3. Build, test, and fix until green or out of moves.
@@ -491,6 +503,22 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
   }
 }
 
+/** Point every source, style and workspace file at a library's replacement. */
+function rewriteProject(dir: string, from: string, to: string): void {
+  let files: string[] = [];
+  try {
+    files = execFileSync('git', ['ls-files'], { cwd: dir, encoding: 'utf8' }).split('\n');
+  } catch {
+    return;
+  }
+  for (const file of files.filter((f) => /\.(ts|tsx|js|jsx|mjs|html|scss|sass|css|less)$/.test(f) || /(^|\/)(angular|project)\.json$/.test(f))) {
+    if (file.startsWith('node_modules/')) continue;
+    const path = join(dir, file);
+    const next = rewriteSpecifiers(readFileSync(path, 'utf8'), from, to);
+    if (next !== null) writeFileSync(path, next);
+  }
+}
+
 /** null when `next` is better than `previous`: green where it was not, or strictly fewer errors. */
 export function judge(previous: State, next: State): string | null {
   if (next.built) return null;
@@ -543,6 +571,11 @@ export function renderJsReport(report: JsUpgradeReport): string {
     if (hop.companions.length > 0) {
       lines.push(`Libraries moved, each to the lowest release whose peer ranges admit this ${report.title} (npm registry):`, '');
       for (const companion of hop.companions) lines.push(`- ${companion.name} ${companion.from} → ${companion.to}${companion.alsoNeeds.length > 0 ? ` (it also asks for ${companion.alsoNeeds.join(', ')})` : ''}`);
+      lines.push('');
+    }
+    if (hop.replacements.length > 0) {
+      lines.push('Replaced: no release of these supports this version; a maintained fork with the same API does:', '');
+      for (const swap of hop.replacements) lines.push(`- ${swap.from} ${swap.fromVersion} → ${swap.to} ${swap.toVersion} (${swap.source})`);
       lines.push('');
     }
     if (hop.held.length > 0) {

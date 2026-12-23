@@ -104,3 +104,20 @@ export function setDependencyVersion(text: string, name: string, version: string
   );
   return changed ? next : null;
 }
+
+/**
+ * Replace one dependency with another in package.json text — a library for
+ * its maintained fork — in the same section and position, with a `^` range.
+ * Null when `from` is not declared there.
+ */
+export function replaceDependency(text: string, from: string, to: string, version: string): string | null {
+  const escaped = from.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  let changed = false;
+  const next = text.replace(/"(dependencies|devDependencies)"\s*:\s*\{[^}]*\}/g, (section) =>
+    section.replace(new RegExp(`"${escaped}"(\\s*:\\s*)"[^"]*"`), (_m, colon: string) => {
+      changed = true;
+      return `"${to}"${colon}"^${version}"`;
+    }),
+  );
+  return changed ? next : null;
+}

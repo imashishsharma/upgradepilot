@@ -274,6 +274,7 @@ export function renderAngularPlan(planned: NonNullable<Awaited<ReturnType<typeof
     for (const companion of hop.companions) {
       lines.push(`  move   ${companion.name} ${companion.from} → ${companion.to}${companion.alsoNeeds.length ? ` (also asks for ${companion.alsoNeeds.join(', ')})` : ''}`);
     }
+    for (const swap of hop.replacements) lines.push(`  swap   ${swap.from} ${swap.fromVersion} → ${swap.to} ${swap.toVersion} (maintained fork, same API)`);
     for (const held of hop.held) lines.push(`  held   ${held.name} ${held.version}: no release supports Angular ${hop.to}${held.peer ? ` (newest asks for ${held.peer})` : ''}`);
     lines.push('');
   }

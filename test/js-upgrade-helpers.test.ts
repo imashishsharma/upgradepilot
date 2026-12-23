@@ -99,3 +99,35 @@ describe('Angular known fixes', () => {
     expect(readFileSync(join(dir, 'src/app/note.component.html'), 'utf8')).toBe('<textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2"></textarea>\n');
   });
 });
+
+describe('replacing a library with its maintained fork', () => {
+  it('renames the dependency in package.json, keeping its section and formatting', async () => {
+    const { replaceDependency } = await import('../src/upgrade/js/project.js');
+    const text = '{\n  "dependencies": {\n    "ng-pick-datetime": "^7.0.0",\n    "rxjs": "~6.6.0"\n  }\n}\n';
+    expect(replaceDependency(text, 'ng-pick-datetime', '@danielmoncada/angular-datetime-picker', '16.0.1')).toBe(
+      '{\n  "dependencies": {\n    "@danielmoncada/angular-datetime-picker": "^16.0.1",\n    "rxjs": "~6.6.0"\n  }\n}\n',
+    );
+    expect(replaceDependency(text, 'left-pad', 'x', '1.0.0')).toBeNull();
+  });
+
+  it('rewrites module specifiers and style paths, and nothing that merely contains the name', async () => {
+    const { rewriteSpecifiers } = await import('../src/upgrade/js/replacements.js');
+    const source = [
+      "import { OwlDateTimeModule } from 'ng-pick-datetime';",
+      "import { OwlMomentDateTimeModule } from \"ng-pick-datetime/date-time/adapter/moment-adapter\";",
+      "@import '~ng-pick-datetime/assets/style/picker.min.css';",
+      '"node_modules/ng-pick-datetime/assets/style/picker.min.css",',
+      "const label = 'my-ng-pick-datetime-wrapper';",
+    ].join('\n');
+    expect(rewriteSpecifiers(source, 'ng-pick-datetime', '@danielmoncada/angular-datetime-picker')).toBe(
+      [
+        "import { OwlDateTimeModule } from '@danielmoncada/angular-datetime-picker';",
+        "import { OwlMomentDateTimeModule } from \"@danielmoncada/angular-datetime-picker/date-time/adapter/moment-adapter\";",
+        "@import '~@danielmoncada/angular-datetime-picker/assets/style/picker.min.css';",
+        '"node_modules/@danielmoncada/angular-datetime-picker/assets/style/picker.min.css",',
+        "const label = 'my-ng-pick-datetime-wrapper';",
+      ].join('\n'),
+    );
+    expect(rewriteSpecifiers('nothing here', 'ng-pick-datetime', 'x')).toBeNull();
+  });
+});
