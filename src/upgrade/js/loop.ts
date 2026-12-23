@@ -227,6 +227,8 @@ export async function runAngularUpgrade(options: JsUpgradeOptions): Promise<JsUp
       if (learned.length === 0) break;
       nodeNeeds.push(...learned);
       resetTo(repoPath, beforeUpdate, preexisting);
+      // A failed install can leave node_modules half-replaced: put back what the lockfile says.
+      await install(envFor(pickNode(hop) ?? node!), `restore-${hop.to}`);
       log(`upgrade: a dependency needs Node ${learned.join(' and ')}; trying again on another Node`);
     }
     if (node === null) {
@@ -241,6 +243,7 @@ export async function runAngularUpgrade(options: JsUpgradeOptions): Promise<JsUp
     log(`upgrade: Angular ${hop.from} → ${hop.to} (${hop.core}) on Node ${node.version}`);
     if (update!.exitCode !== 0) {
       resetTo(repoPath, beforeUpdate, preexisting);
+      await install(env, `restore-${hop.to}`);
       hopReport.status = 'stuck';
       hopReport.steps.push({ what: `ng update ${hop.update.join(' ')}`, kept: false, reason: `ng update failed: ${lastError(update!.log)}`, sha: null });
       hopReport.problems = parseBuildOutput(update!.log);
