@@ -42,3 +42,43 @@ export async function seedRewriteCache(url: string, fetcher: Fetcher = fetch as 
     return false;
   }
 }
+
+/**
+ * The Gradle wrapper's own cache: ~/.gradle/wrapper/dists/<name>/<hash>/<name>.zip,
+ * where <hash> is the MD5 of the distribution URL in base 36 (Gradle's
+ * PathAssembler). A zip found there is unpacked instead of downloaded. The
+ * wrapper gives up after its networkTimeout (10 s by default) and tries only
+ * the first address a host resolves to; fetched here, the retry needs neither.
+ */
+export function gradleWrapperZipPath(url: string, gradleUserHome: string = join(homedir(), '.gradle')): string {
+  const file = url.split('/').pop()!;
+  const name = file.replace(/\.zip$/, '');
+  const hash = BigInt(`0x${createHash('md5').update(url).digest('hex')}`).toString(36);
+  return join(gradleUserHome, 'wrapper', 'dists', name, hash, file);
+}
+
+/** Distributions the wrapper failed to download, from its "Downloading from <url> failed" line. */
+export function failedWrapperDownloads(log: string): string[] {
+  return [...new Set([...log.matchAll(/Downloading from (https?:\/\/\S+?\.zip) failed/g)].map((match) => match[1]!))];
+}
+
+/** Put a wrapper distribution where the wrapper looks; true when it is there afterwards. */
+export async function seedGradleWrapper(url: string, fetcher: Fetcher = fetch as unknown as Fetcher, gradleUserHome?: string): Promise<boolean> {
+  const target = gradleWrapperZipPath(url, gradleUserHome);
+  if (existsSync(target)) return true;
+  mkdirSync(dirname(target), { recursive: true });
+  // A failed attempt leaves its lock and partial file; the wrapper would wait on them.
+  rmSync(`${target}.part`, { force: true });
+  rmSync(`${target}.lck`, { force: true });
+  const partial = `${target}.upgradepilot`;
+  try {
+    const response = await fetcher(url);
+    if (!response.ok || response.body === null) return false;
+    await pipeline(Readable.fromWeb(response.body as Parameters<typeof Readable.fromWeb>[0]), createWriteStream(partial));
+    renameSync(partial, target);
+    return true;
+  } catch {
+    rmSync(partial, { force: true });
+    return false;
+  }
+}

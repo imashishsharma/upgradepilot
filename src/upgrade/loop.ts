@@ -30,7 +30,7 @@ import {
 } from './git.js';
 import { KNOWN_FIXES, type Classified } from './known-fixes.js';
 import { tidyEdit } from './tidy.js';
-import { failedArtifactDownloads, seedRewriteCache } from './rewrite-cache.js';
+import { failedArtifactDownloads, failedWrapperDownloads, seedGradleWrapper, seedRewriteCache } from './rewrite-cache.js';
 import type { Maven, MavenResult } from './maven.js';
 import { REWRITE_SPRING_VERSION, needsUpgrade, type UpgradeTarget } from './targets.js';
 import { atParity, clearTestReports, diffTests, readTestReports, type TestDiff, type TestResult } from './test-reports.js';
@@ -453,6 +453,11 @@ async function withNetworkRetry(maven: Maven, args: string[], label: string, bef
   for (const url of failedArtifactDownloads(first.log)) {
     info(`upgrade: fetching ${url} for OpenRewrite (its own download timed out)`);
     if (!(await seedRewriteCache(url))) warn(`upgrade: could not fetch ${url}`);
+  }
+  // And a Gradle distribution the wrapper gave up on.
+  for (const url of failedWrapperDownloads(first.log)) {
+    info(`upgrade: fetching ${url} for the Gradle wrapper (its own download timed out)`);
+    if (!(await seedGradleWrapper(url))) warn(`upgrade: could not fetch ${url}`);
   }
   beforeRetry();
   return maven(args, `${label}-retry`);

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { failedArtifactDownloads, rewriteCachePath, seedRewriteCache } from '../src/upgrade/rewrite-cache.js';
+import { failedArtifactDownloads, failedWrapperDownloads, gradleWrapperZipPath, rewriteCachePath, seedRewriteCache } from '../src/upgrade/rewrite-cache.js';
 
 describe("OpenRewrite's artifact cache", () => {
   it('names an artifact by the SHA-256 of its URL, as OpenRewrite does', () => {
@@ -23,5 +23,17 @@ describe("OpenRewrite's artifact cache", () => {
     expect(ok).toBe(true);
     expect(readFileSync(rewriteCachePath(url, home), 'utf8')).toBe('zip-bytes');
     expect(await seedRewriteCache('https://example.invalid/missing.zip', async () => ({ ok: false, body: null }), home)).toBe(false);
+  });
+});
+
+describe("the Gradle wrapper's distribution cache", () => {
+  it('finds the folder the wrapper itself uses (base-36 MD5 of the URL), and the URL it failed on', () => {
+    // The folder Gradle 8 created for this URL on a real machine.
+    expect(gradleWrapperZipPath('https://downloads.gradle.org/distributions/gradle-8.14.9-all.zip', '/g')).toBe(
+      join('/g', 'wrapper', 'dists', 'gradle-8.14.9-all', '69d4n1b8wsi8nci92059qq6ny', 'gradle-8.14.9-all.zip'),
+    );
+    expect(
+      failedWrapperDownloads('java.io.IOException: Downloading from https://downloads.gradle.org/distributions/gradle-8.14.9-all.zip failed: timeout (10000ms)'),
+    ).toEqual(['https://downloads.gradle.org/distributions/gradle-8.14.9-all.zip']);
   });
 });
