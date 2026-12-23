@@ -57,6 +57,8 @@ export interface Decision {
   title: string;
   why: string;
   steps: string;
+  /** Decisions about one library line (`group@5.2`) are shown as one. */
+  group?: string;
 }
 
 export interface FixReport {
@@ -157,7 +159,12 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
           const name = behind(fix)!;
           report.rejected.push({
             fix,
-            reason: versions === null ? 'the resolved version could not be checked' : `the build still resolves ${name} ${versions.get(name) ?? '(absent)'}: something overrides the pin`,
+            reason:
+              versions === null
+                ? 'the resolved version could not be checked'
+                : versions.has(name)
+                  ? `the build still resolves ${name} ${versions.get(name)}: something overrides the pin`
+                  : `${name} is not on the resolved classpath after the build, so the pin could not be confirmed`,
           });
         }
         resetTo(repoPath, lastGood, preexisting);
@@ -279,24 +286,31 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
         : bumpMaven(read('pom.xml') ?? '', group, artifact, version, to) !== null);
     // A direct dependency whose version a BOM manages is pinned like a transitive one; the
     // resolved classpath shows whether the pin won.
-    const key = `${group}@${version}`;
+    const key = `${group}@${line(version)}`;
     families.set(key, [...(families.get(key) ?? []), { dep, coordinates, group, artifact, version, to, editable }]);
   }
 
   for (const [key, vulnerable] of families) {
-    const { group, version } = vulnerable[0]!;
+    const { group } = vulnerable[0]!;
     const to = vulnerable.map((candidate) => candidate.to).sort(compareVersions).at(-1)!;
     // Every artifact of the family on the classpath moves, vulnerable or not.
-    const members = new Map(vulnerable.map((candidate) => [candidate.artifact, candidate]));
+    const members = new Map<string, Candidate | null>(vulnerable.map((candidate) => [candidate.artifact, candidate]));
+    const from = new Map(vulnerable.map((candidate) => [candidate.artifact, candidate.version]));
     for (const [name, at] of resolved ?? []) {
       const [memberGroup, memberArtifact] = name.split(':') as [string, string];
-      if (memberGroup === group && at === version && !members.has(memberArtifact)) members.set(memberArtifact, null as unknown as Candidate);
+      if (memberGroup !== group || line(at) !== line(vulnerable[0]!.version) || members.has(memberArtifact)) continue;
+      if (compareVersions(at, to) >= 0) continue; // already there
+      members.set(memberArtifact, null);
+      from.set(memberArtifact, at);
     }
+    const baselineVersions = [...new Set(from.values())].sort(compareVersions);
+    const version = baselineVersions.join('/');
     const artifacts = [...members.keys()].sort();
     const advisories = [...new Set(vulnerable.flatMap((candidate) => candidate.dep.advisories.map((a) => a.id)))];
-    const minorMoves = version.split('.').slice(0, 2).join('.') !== to.split('.').slice(0, 2).join('.');
+    const minorMoves = line(vulnerable[0]!.version) !== line(to);
     if (MINOR_IS_UPGRADE.has(group) && minorMoves) {
       decisions.push({
+        group: key,
         title: `${group} ${version} → ${to} (${artifacts.length} module(s)): ${advisories.slice(0, 3).join(', ')}${advisories.length > 3 ? ` and ${advisories.length - 3} more` : ''}`,
         why: `${vulnerable.length} module(s) of ${group} ${version} have known vulnerabilities; the fix is in ${to}, a new minor line.`,
         steps:
@@ -319,8 +333,9 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
       apply: (root) => {
         let changed = false;
         for (const artifact of artifacts) {
-          if (members.get(artifact)?.editable) {
-            changed = bumpDirect(root, tool!, group, artifact, version, to) || changed;
+          const member = members.get(artifact);
+          if (member?.editable) {
+            changed = bumpDirect(root, tool!, group, artifact, member.version, to) || changed;
             continue;
           }
           const file = tool!.kind === 'gradle' ? tool!.facts.buildFile : 'pom.xml';
@@ -336,7 +351,10 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
 
   for (const dep of rest) {
     const to = dep.fixVersion;
+    const [coordinates = '', version = ''] = dep.title.replace(/ \(development only\)/, '').split(/:\s/)[0]!.split(' ');
+    const group = coordinates.includes(':') ? `${coordinates.split(':')[0]}@${line(version)}` : `${coordinates}@${version.split('.')[0]}`;
     decisions.push({
+      group,
       title: dep.title,
       why: dep.why,
       steps:
@@ -375,6 +393,11 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
   return { fixes, decisions };
 }
 
+/** `5.2.7.RELEASE` → `5.2`: a library's release line. */
+function line(version: string): string {
+  return version.split('.').slice(0, 2).join('.');
+}
+
 function edit(root: string, file: string, transform: (text: string) => string | null): boolean {
   try {
     const text = readFileSync(join(root, file), 'utf8');
@@ -385,6 +408,29 @@ function edit(root: string, file: string, transform: (text: string) => string | 
   } catch {
     return false;
   }
+}
+
+/**
+ * One entry per library line: twenty Spring modules with the same answer are
+ * one decision, not twenty. The individual findings stay listed under it.
+ */
+export function groupDecisions(decisions: Decision[]): Decision[] {
+  const byGroup = new Map<string, Decision[]>();
+  for (const decision of decisions) {
+    const key = decision.group ?? `title:${decision.title}`;
+    byGroup.set(key, [...(byGroup.get(key) ?? []), decision]);
+  }
+  return [...byGroup.entries()].map(([key, members]) => {
+    if (members.length === 1) return members[0]!;
+    const label = key.replace(/@/, ' ');
+    const steps = [...new Set(members.map((member) => member.steps))];
+    return {
+      group: key,
+      title: `${label}: ${members.length} findings`,
+      why: members.map((member) => `- ${member.title}`).join('\n'),
+      steps: steps.length === 1 ? steps[0]! : steps.map((step) => `\n- ${step}`).join(''),
+    };
+  });
 }
 
 function render(report: FixReport): string {
@@ -406,7 +452,7 @@ function render(report: FixReport): string {
     '',
     'These change behaviour, deployment or who can access what, so nothing was changed. Each has the steps.',
     '',
-    ...report.decisions.flatMap((decision) => [`### ${decision.title}`, '', decision.why, '', `**Steps:** ${decision.steps}`, '']),
+    ...groupDecisions(report.decisions).flatMap((decision) => [`### ${decision.title}`, '', decision.why, '', `**Steps:** ${decision.steps}`, '']),
     '---',
     '',
     'Generated by `stratigraph security --fix`. Secret values are never written here.',

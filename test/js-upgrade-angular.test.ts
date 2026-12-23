@@ -1,0 +1,212 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import type { Fixer } from '../src/upgrade/fixer.js';
+import { planAngular } from '../src/upgrade/js/angular.js';
+import { JS_REPORT_MD, runAngularUpgrade } from '../src/upgrade/js/loop.js';
+import { readJsProject, setDependencyVersion } from '../src/upgrade/js/project.js';
+import type { Packument, Registry } from '../src/upgrade/js/registry.js';
+import type { Runner } from '../src/upgrade/js/run.js';
+
+function gitIn(repo: string, args: string[]): string {
+  return execFileSync('git', ['-c', 'user.name=T', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...args], { cwd: repo, encoding: 'utf8' });
+}
+
+function write(root: string, path: string, text: string): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text);
+}
+
+const packument = (name: string, versions: Record<string, { peer?: Record<string, string>; node?: string; deprecated?: string }>): Packument => ({
+  name,
+  versions: Object.fromEntries(
+    Object.entries(versions).map(([version, meta]) => [
+      version,
+      { version, ...(meta.peer ? { peerDependencies: meta.peer } : {}), ...(meta.node ? { engines: { node: meta.node } } : {}), ...(meta.deprecated ? { deprecated: meta.deprecated } : {}) },
+    ]),
+  ),
+});
+
+const REGISTRY: Record<string, Packument> = {
+  '@angular/core': packument('@angular/core', {
+    '16.2.0': { node: '^16.14.0 || >=18.10.0', peer: { rxjs: '^6.5.3 || ^7.4.0' } },
+    '17.0.0-rc.1': { node: '>=18.13.0' },
+    '17.3.0': { node: '^18.13.0 || >=20.9.0', peer: { rxjs: '^6.5.3 || ^7.4.0' } },
+  }),
+  // 2.0.0 is the lowest that admits 17, but breaks inside itself; 2.1.0 does not.
+  'ngx-widget': packument('ngx-widget', {
+    '1.0.0': { peer: { '@angular/core': '^16.0.0' } },
+    '2.0.0': { peer: { '@angular/core': '^17.0.0' } },
+    '2.1.0': { peer: { '@angular/core': '^17.0.0' } },
+  }),
+  'ngx-dead': packument('ngx-dead', { '1.0.0': { peer: { '@angular/core': '^16.0.0' } } }),
+  lodash: packument('lodash', { '4.17.21': {} }),
+};
+const registry: Registry = async (name) => REGISTRY[name] ?? null;
+
+let repo: string;
+
+beforeEach(() => {
+  process.env['GIT_AUTHOR_NAME'] = 'T';
+  process.env['GIT_AUTHOR_EMAIL'] = 't@example.invalid';
+  process.env['GIT_COMMITTER_NAME'] = 'T';
+  process.env['GIT_COMMITTER_EMAIL'] = 't@example.invalid';
+  repo = mkdtempSync(join(tmpdir(), 'stratigraph-ng-'));
+  gitIn(repo, ['init', '-q', '-b', 'main']);
+  write(
+    repo,
+    'package.json',
+    JSON.stringify(
+      {
+        name: 'app',
+        dependencies: { '@angular/core': '~16.2.0', 'ngx-widget': '^1.0.0', 'ngx-dead': '1.0.0', lodash: '^4.17.21' },
+        devDependencies: { '@angular/cli': '~16.2.0', jest: '^29.0.0' },
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+  write(repo, 'src/app.ts', 'export const app = 1;\n');
+  write(repo, 'src/app.spec.ts', "it('works', () => {});\n");
+  write(repo, '.gitignore', 'node_modules/\n');
+  write(repo, 'yarn.lock', '# yarn lockfile v1\n');
+  gitIn(repo, ['add', '-A']);
+  gitIn(repo, ['commit', '-q', '-m', 'initial']);
+  install(repo);
+});
+
+/** What `yarn install` would do here: node_modules follows package.json. */
+function install(root: string): void {
+  const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
+  for (const [name, range] of Object.entries({ ...manifest['dependencies'], ...manifest['devDependencies'] })) {
+    write(root, `node_modules/${name}/package.json`, JSON.stringify({ name, version: range.replace(/^[~^]/, '') }));
+  }
+}
+
+const installed = (root: string, name: string) => (JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version;
+
+/** ng update, install, ng build and jest, as far as this project needs them. */
+const fakeRunner: Runner = async (command, label) => {
+  const [program, ...args] = command;
+  let log = '';
+  let exitCode = 0;
+  if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only')) {
+    let text = readFileSync(join(repo, 'package.json'), 'utf8');
+    text = setDependencyVersion(text, '@angular/core', '17.3.0')!;
+    text = setDependencyVersion(text, '@angular/cli', '17.3.0')!;
+    writeFileSync(join(repo, 'package.json'), text);
+    install(repo);
+    // A migration that leaves the source not compiling, as some do.
+    writeFileSync(join(repo, 'src/app.ts'), 'export const app = BROKEN;\n');
+    log = 'UPDATE package.json\n';
+  } else if (program === 'yarn') {
+    install(repo);
+  } else if (program!.endsWith('/ng') && args[0] === 'build') {
+    const errors: string[] = [];
+    if (existsSync(join(repo, 'node_modules/ngx-widget')) && installed(repo, 'ngx-widget') === '2.0.0') {
+      errors.push("Error: node_modules/ngx-widget/index.d.ts:1:1 - error TS2307: Cannot find module '@angular/core/src/r3'.");
+    }
+    if (readFileSync(join(repo, 'src/app.ts'), 'utf8').includes('BROKEN')) errors.push("Error: src/app.ts:1:20 - error TS2304: Cannot find name 'BROKEN'.");
+    log = errors.join('\n');
+    exitCode = errors.length > 0 ? 1 : 0;
+  } else if (program!.endsWith('/jest')) {
+    const out = args.find((arg) => arg.startsWith('--outputFile='))!.slice('--outputFile='.length);
+    const skipped = readFileSync(join(repo, 'src/app.spec.ts'), 'utf8').includes('xit(');
+    writeFileSync(out, JSON.stringify({ testResults: [{ name: join(repo, 'src/app.spec.ts'), assertionResults: [{ fullName: 'works', status: skipped ? 'pending' : 'passed' }] }] }));
+  }
+  return { exitCode, timedOut: false, logPath: join(repo, `${label}.log`), log, seconds: 0 };
+};
+
+const runtimes = [{ version: '18.20.0', bin: '/nonexistent/bin' }];
+
+describe('Angular upgrade plan', () => {
+  it('moves each library to the lowest release that admits the new Angular, and holds one that has none', async () => {
+    const planned = (await planAngular(readJsProject(repo)!, 17, registry))!;
+    expect(planned.facts).toEqual({ core: '16.2.0', major: 16 });
+    expect(planned.hops).toHaveLength(1);
+    const [hop] = planned.hops;
+    expect(hop!.core).toBe('17.3.0');
+    expect(hop!.update).toEqual(['@angular/core@17', '@angular/cli@17']);
+    expect(hop!.node).toEqual({ target: '^18.13.0 || >=20.9.0', current: '^16.14.0 || >=18.10.0' });
+    expect(hop!.companions).toEqual([{ name: 'ngx-widget', from: '1.0.0', to: '2.0.0', alsoNeeds: [] }]);
+    expect(hop!.held).toEqual([{ name: 'ngx-dead', version: '1.0.0', peer: '^16.0.0' }]);
+  });
+});
+
+describe('Angular upgrade run', () => {
+  it('runs ng update, moves libraries, fixes a library and the source, and keeps the tests green', async () => {
+    const fixer: Fixer = {
+      name: 'fake',
+      attempt: async (request) => {
+        expect(request.prompt).toContain("src/app.ts:1: TS2304 Cannot find name 'BROKEN'.");
+        writeFileSync(join(repo, 'src/app.ts'), 'export const app = 1;\n');
+        return { summary: 'Restored the constant the migration broke.', costUsd: 0.1, error: null };
+      },
+    };
+    const report = await runAngularUpgrade({
+      repoPath: repo,
+      dir: repo,
+      targetMajor: 17,
+      registry,
+      runtimes,
+      runner: () => fakeRunner,
+      fixer,
+      maxBuilds: 10,
+      maxMinutes: 10,
+      attempts: 2,
+      buildArgs: [],
+    });
+
+    expect(report.status).toBe('upgraded');
+    expect(report.baseline).toEqual({ built: true, tests: 1, passed: 1 });
+    const [hop] = report.hops;
+    expect(hop!.status).toBe('green');
+    expect(hop!.node).toBe('18.20.0');
+    expect(hop!.steps.map((step) => [step.what, step.kept])).toEqual([
+      ['ng update @angular/core@17 @angular/cli@17', true],
+      ['move 1 library to releases that support Angular 17', true],
+      ['move ngx-widget 2.0.0 → 2.1.0 (the build fails inside it)', true],
+      ['AI fix for 1 build error(s) after Angular 17', true],
+    ]);
+    expect(installed(repo, 'ngx-widget')).toBe('2.1.0');
+    expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/upgrade-angular-17');
+    const md = readFileSync(join(repo, JS_REPORT_MD), 'utf8');
+    expect(md).toContain('## Angular 16 → 17 (17.3.0): done');
+    expect(md).toContain('ngx-dead 1.0.0 (its newest release asks for ^16.0.0)');
+    expect(md).toContain("*the model's own account (inference):* Restored the constant the migration broke.");
+    expect(report.costUsd).toBeCloseTo(0.1);
+  });
+
+  it('rejects an AI change that skips a test, and stops with what is left', async () => {
+    const fixer: Fixer = {
+      name: 'fake',
+      attempt: async () => {
+        writeFileSync(join(repo, 'src/app.ts'), 'export const app = 1;\n');
+        writeFileSync(join(repo, 'src/app.spec.ts'), "xit('works', () => {});\n");
+        return { summary: 'Fixed it.', costUsd: null, error: null };
+      },
+    };
+    const report = await runAngularUpgrade({
+      repoPath: repo,
+      dir: repo,
+      targetMajor: 17,
+      registry,
+      runtimes,
+      runner: () => fakeRunner,
+      fixer,
+      maxBuilds: 10,
+      maxMinutes: 10,
+      attempts: 1,
+      buildArgs: [],
+    });
+    expect(report.status).toBe('stuck');
+    const [hop] = report.hops;
+    expect(hop!.steps.at(-1)).toMatchObject({ kept: false, reason: 'breaks a rule: src/app.spec.ts skips or focuses a test (xit)' });
+    expect(hop!.problems.map((problem) => problem.message)).toEqual(["Cannot find name 'BROKEN'."]);
+    expect(readFileSync(join(repo, 'src/app.spec.ts'), 'utf8')).toBe("it('works', () => {});\n");
+  });
+});

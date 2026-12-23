@@ -14,7 +14,7 @@ import { runSecurity } from './commands/security.js';
 import { ExtractError, runExtract } from './commands/extract.js';
 import { runFetchExtractor } from './commands/fetch-extractor.js';
 import { HistoryError, runHistory } from './commands/history.js';
-import { runUpgradePlan, runUpgradeRun, UpgradeError } from './commands/upgrade.js';
+import { parseJsTarget, runAngularPlan, runAngularRun, runUpgradePlan, runUpgradeRun, UpgradeError } from './commands/upgrade.js';
 import { runIngest } from './commands/ingest.js';
 import { runInit } from './commands/init.js';
 import { McpError, runMcp } from './commands/mcp.js';
@@ -364,13 +364,20 @@ export function buildProgram(): Command {
 
   const upgrade = program
     .command('upgrade')
-    .description('upgrade Spring Boot: OpenRewrite, known fixes, an opt-in AI loop, and a report of what needs you');
+    .description('upgrade Spring Boot or Angular: the framework\'s own tooling, known fixes, an opt-in AI loop, and a report of what needs you');
 
   upgrade
     .command('plan [repo]')
-    .description('read the project and say what an upgrade will meet; no build, no network')
-    .option('--to <version>', 'target Spring Boot line: 3.5 or 4.0', '3.5')
-    .action((repo: string | undefined, options: { to: string }) => {
+    .description('read the project and say what an upgrade will meet; no build (Angular reads the npm registry)')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0) or angular@<major>', '3.5')
+    .option('--dir <path>', 'Angular: the folder holding package.json (default: found)')
+    .action(async (repo: string | undefined, options: { to: string; dir?: string }) => {
+      const js = parseJsTarget(options.to);
+      if (js !== null) {
+        const planned = await runAngularPlan(repo ?? overrides(program).repo, js, options.dir);
+        if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan-angular/1', ...planned });
+        return;
+      }
       const plan = runUpgradePlan({ repo: repo ?? overrides(program).repo, to: options.to });
       if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan/1', ...plan, installed: undefined });
     });
@@ -378,7 +385,8 @@ export function buildProgram(): Command {
   upgrade
     .command('run [repo]')
     .description('upgrade on a new branch; keeps only changes that leave fewer failures and no newly red test')
-    .option('--to <version>', 'target Spring Boot line: 3.5 or 4.0', '3.5')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0) or angular@<major>', '3.5')
+    .option('--dir <path>', 'Angular: the folder holding package.json (default: found)')
     .option('--ai <fixer>', 'let an AI attempt what known fixes cannot: claude-code (sends source to the model)')
     .option('--ai-budget <usd>', 'spending cap per AI attempt, in US dollars (default 5)')
     .option('--ai-model <model>', 'model for the AI fixer')
@@ -414,8 +422,30 @@ export function buildProgram(): Command {
           buildTimeout?: string;
           rewriteSpring?: string;
           rewritePlugin?: string;
+          dir?: string;
         },
       ) => {
+        const js = parseJsTarget(options.to);
+        if (js !== null) {
+          const report = await runAngularRun({
+            repo: repo ?? overrides(program).repo,
+            dir: options.dir,
+            target: js,
+            ai: options.ai,
+            aiBudgetUsd: options.aiBudget === undefined ? undefined : Number(options.aiBudget),
+            aiModel: options.aiModel,
+            aiUseApiKey: options.aiUseApiKey,
+            maxBuilds: parsePositiveInt('--max-builds', options.maxBuilds),
+            maxMinutes: parsePositiveInt('--max-minutes', options.maxMinutes),
+            attempts: parsePositiveInt('--attempts', options.attempts),
+            buildArgs: options.buildArgs,
+            branch: options.branch,
+            buildTimeoutMinutes: parsePositiveInt('--build-timeout', options.buildTimeout),
+          });
+          if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-angular/1', ...report });
+          if (report.status !== 'upgraded') throw new GateError(`upgrade ${report.status}: see upgrade-report.md on ${report.branch}`);
+          return;
+        }
         const report = await runUpgradeRun({
           repo: repo ?? overrides(program).repo,
           to: options.to,

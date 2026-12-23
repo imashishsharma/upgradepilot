@@ -10,7 +10,7 @@ import { openDatabase, type Db } from '../src/db/database.js';
 import { createRun } from '../src/db/run.js';
 import { setQuiet } from '../src/log.js';
 import type { SecurityView, VulnerableDependencyView } from '../src/analysis/security-view.js';
-import { FIX_REPORT, plan, runSecurityFix } from '../src/security/fix.js';
+import { FIX_REPORT, groupDecisions, plan, runSecurityFix } from '../src/security/fix.js';
 import { detectBuildTool } from '../src/upgrade/build-tool.js';
 import type { Maven } from '../src/upgrade/maven.js';
 
@@ -138,12 +138,51 @@ describe('security --fix plan: release families', () => {
     ]);
     const { fixes } = plan(repo, view, detectBuildTool(repo), resolved);
     expect(fixes.map((fix) => [fix.id, fix.expect])).toEqual([
-      ['family:io.netty@4.1.74.Final', { names: ['io.netty:netty-buffer', 'io.netty:netty-codec', 'io.netty:netty-handler'], atLeast: '4.1.137.Final' }],
+      ['family:io.netty@4.1', { names: ['io.netty:netty-buffer', 'io.netty:netty-codec', 'io.netty:netty-handler'], atLeast: '4.1.137.Final' }],
     ]);
     expect(fixes[0]!.apply(repo)).toBe(true);
     const script = readFileSync(join(repo, 'build.gradle'), 'utf8');
     for (const artifact of ['netty-buffer', 'netty-codec', 'netty-handler']) expect(script).toContain(`io.netty:${artifact}:4.1.137.Final`);
     expect(script).not.toContain('netty-tcnative');
+  });
+
+  it('takes a release line as the family, so modules already at mixed patch versions end aligned', () => {
+    const view: SecurityView = {
+      ran: true,
+      issues: [],
+      dependencies: [dep('org.springframework:spring-core 5.2.7.RELEASE: CVE-6', false, '5.2.22.RELEASE', 'GHSA-f')],
+    };
+    const resolved = new Map([
+      ['org.springframework:spring-core', '5.2.7.RELEASE'],
+      ['org.springframework:spring-web', '5.2.4.RELEASE'],
+      ['org.springframework:spring-jcl', '5.2.22.RELEASE'],
+    ]);
+    const { fixes } = plan(repo, view, detectBuildTool(repo), resolved);
+    expect(fixes.map((fix) => [fix.id, fix.description, fix.expect?.names])).toEqual([
+      [
+        'family:org.springframework@5.2',
+        'move org.springframework (2 modules: spring-core, spring-web) 5.2.4.RELEASE/5.2.7.RELEASE → 5.2.22.RELEASE (GHSA-f)',
+        ['org.springframework:spring-core', 'org.springframework:spring-web'],
+      ],
+    ]);
+  });
+
+  it('shows the decisions about one library line as one', () => {
+    expect(
+      groupDecisions([
+        { group: 'org.springframework.boot@2.2', title: 'org.springframework.boot:spring-boot 2.2.5.RELEASE: CVE-1', why: 'w', steps: 'Upgrade Boot.' },
+        { group: 'org.springframework.boot@2.2', title: 'org.springframework.boot:spring-boot-autoconfigure 2.2.5.RELEASE: CVE-2', why: 'w', steps: 'Upgrade Boot.' },
+        { title: 'A private key is committed (key.pem)', why: 'w', steps: 'Rotate it.' },
+      ]),
+    ).toEqual([
+      {
+        group: 'org.springframework.boot@2.2',
+        title: 'org.springframework.boot 2.2: 2 findings',
+        why: '- org.springframework.boot:spring-boot 2.2.5.RELEASE: CVE-1\n- org.springframework.boot:spring-boot-autoconfigure 2.2.5.RELEASE: CVE-2',
+        steps: 'Upgrade Boot.',
+      },
+      { title: 'A private key is committed (key.pem)', why: 'w', steps: 'Rotate it.' },
+    ]);
   });
 
   it('hands a new Spring Security or Spring Boot line back as a decision', () => {

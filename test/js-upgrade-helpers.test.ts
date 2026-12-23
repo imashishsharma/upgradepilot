@@ -1,0 +1,80 @@
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import { chooseNode } from '../src/upgrade/js/node.js';
+import { packageManagerOf, setDependencyVersion } from '../src/upgrade/js/project.js';
+import { projectRegistry } from '../src/upgrade/js/registry.js';
+import { readTestResults } from '../src/upgrade/js/tests.js';
+import { guardrailViolations } from '../src/upgrade/fixer.js';
+
+describe('JS upgrade helpers', () => {
+  it('sets a dependency range in place, keeping its prefix and the file around it', () => {
+    const text = '{\n  "name": "x",\n  "dependencies": {\n    "primeng": "~13.4.1",\n    "rxjs": "6.6.0"\n  },\n  "devDependencies": {\n    "@angular/cli": "^13.2.5"\n  }\n}\n';
+    expect(setDependencyVersion(text, 'primeng', '14.0.0')).toBe(text.replace('~13.4.1', '~14.0.0'));
+    expect(setDependencyVersion(text, '@angular/cli', '14.2.0')).toBe(text.replace('^13.2.5', '^14.2.0'));
+    expect(setDependencyVersion(text, 'rxjs', '7.8.1')).toBe(text.replace('"6.6.0"', '"7.8.1"'));
+    expect(setDependencyVersion(text, 'lodash', '4.0.0')).toBeNull();
+  });
+
+  it('knows the package manager from the lockfile, and the registry from the project config', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-js-'));
+    expect(packageManagerOf(dir)).toBe('npm');
+    writeFileSync(join(dir, 'yarn.lock'), '# yarn lockfile v1\n');
+    expect(packageManagerOf(dir)).toBe('yarn');
+    writeFileSync(join(dir, 'yarn.lock'), '__metadata:\n  version: 6\n');
+    expect(packageManagerOf(dir)).toBe('yarn-berry');
+    expect(projectRegistry(dir, {})).toBe('https://registry.npmjs.org');
+    writeFileSync(join(dir, '.npmrc'), 'registry=https://npm.example.invalid/\n');
+    expect(projectRegistry(dir, {})).toBe('https://npm.example.invalid');
+    expect(projectRegistry(dir, { npm_config_registry: 'https://env.example.invalid' })).toBe('https://env.example.invalid');
+  });
+
+  it('runs a hop on the oldest Node both releases accept, or else the oldest the new one does', () => {
+    const runtimes = [
+      { version: '16.20.2', bin: '/a' },
+      { version: '18.20.4', bin: '/b' },
+      { version: '24.14.0', bin: '/c' },
+    ];
+    expect(chooseNode(runtimes, ['^14.15.0 || >=16.10.0', '^12.20.0 || ^14.15.0 || >=16.10.0'])?.version).toBe('16.20.2');
+    expect(chooseNode(runtimes, ['^18.13.0 || >=20.9.0', '^16.14.0 || >=18.10.0'])?.version).toBe('18.20.4');
+    expect(chooseNode(runtimes, ['^20.19.0 || ^22.12.0 || >=24.0.0', '^18.19.1 || ^20.11.1 || >=22.0.0'])?.version).toBe('24.14.0');
+    expect(chooseNode([{ version: '16.20.2', bin: '/a' }], ['>=20.19.0'])).toBeNull();
+  });
+
+  it('reads Karma results from its JSON reporter, and Jest/Vitest results from theirs', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-js-'));
+    writeFileSync(join(dir, 'karma.json'), JSON.stringify([{ id: 'Cart › adds', outcome: 'passed', message: null }, { id: 'Cart › totals', outcome: 'failed', message: 'Expected 2 to be 3.' }]));
+    expect([...readTestResults('karma', join(dir, 'karma.json'), dir).values()].map((t) => [t.id, t.outcome])).toEqual([
+      ['Cart › adds', 'passed'],
+      ['Cart › totals', 'failed'],
+    ]);
+    writeFileSync(
+      join(dir, 'jest.json'),
+      JSON.stringify({ testResults: [{ name: join(dir, 'src/a.test.ts'), assertionResults: [{ fullName: 'a works', status: 'passed' }, { fullName: 'a later', status: 'todo' }] }] }),
+    );
+    expect([...readTestResults('jest', join(dir, 'jest.json'), dir).values()].map((t) => [t.id, t.outcome])).toEqual([
+      ['src/a.test.ts › a works', 'passed'],
+      ['src/a.test.ts › a later', 'skipped'],
+    ]);
+    expect(readTestResults('jest', join(dir, 'missing.json'), dir).size).toBe(0);
+  });
+
+  it('rejects a JS change that skips or focuses a test, or deletes a spec', () => {
+    const diff = [
+      '--- a/src/cart.spec.ts',
+      '+++ b/src/cart.spec.ts',
+      "+  xit('totals', () => {});",
+      "+  it.only('adds', () => {});",
+      '--- a/src/old.spec.ts',
+      '+++ /dev/null',
+    ].join('\n');
+    expect(guardrailViolations(diff).map((v) => `${v.file}: ${v.reason}`)).toEqual([
+      'src/cart.spec.ts: skips or focuses a test (xit)',
+      'src/cart.spec.ts: skips or focuses a test (it.only)',
+      'src/old.spec.ts: deletes a test file',
+    ]);
+  });
+});

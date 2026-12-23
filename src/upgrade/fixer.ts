@@ -28,6 +28,12 @@ export interface FixerRequest {
   mavenArgs: string[];
   /** The command that judges the change, as a person would type it. */
   buildCommand?: string | undefined;
+  /** A prompt written by the caller (the JS upgrade), instead of the Spring Boot one. */
+  prompt?: string | undefined;
+  /** Bash commands the fixer may run, instead of Maven's and Gradle's. */
+  allowedBash?: string[] | undefined;
+  /** The environment the fixer runs in, instead of one built around javaHome. */
+  env?: NodeJS.ProcessEnv | undefined;
 }
 
 export interface FixerResult {
@@ -67,7 +73,7 @@ export function claudeCodeFixer(options: ClaudeCodeOptions): Fixer {
     name: 'claude-code',
     attempt: (request) =>
       new Promise((resolvePromise) => {
-        const prompt = fixPrompt(request);
+        const prompt = request.prompt ?? fixPrompt(request);
         writeFileSync(join(request.logDir, `ai-${request.attempt}-prompt.md`), prompt);
         const args = [
           '-p',
@@ -82,10 +88,7 @@ export function claudeCodeFixer(options: ClaudeCodeOptions): Fixer {
           'Write',
           'Glob',
           'Grep',
-          'Bash(mvn:*)',
-          'Bash(./mvnw:*)',
-          'Bash(gradle:*)',
-          'Bash(./gradlew:*)',
+          ...(request.allowedBash ?? ['mvn', './mvnw', 'gradle', './gradlew']).map((command) => `Bash(${command}:*)`),
           '--disallowedTools',
           'Bash(git:*)',
           'Bash(curl:*)',
@@ -100,7 +103,7 @@ export function claudeCodeFixer(options: ClaudeCodeOptions): Fixer {
         ];
         const child = spawn(options.command ?? 'claude', args, {
           cwd: request.repoPath,
-          env: {
+          env: request.env !== undefined ? withoutApiKey(request.env, options.useApiKey === true) : {
             ...withoutApiKey(process.env, options.useApiKey === true),
             JAVA_HOME: request.javaHome,
             PATH: `${join(request.javaHome, 'bin')}${delimiter}${process.env['PATH'] ?? ''}`,
@@ -269,10 +272,14 @@ export function guardrailViolations(diff: string): GuardrailViolation[] {
     if (/^-\s*@Test\b/.test(line)) removedTests += 1;
     if (/^\+\s*@Test\b/.test(line)) addedTests += 1;
     if (/^\+.*<skipTests>true<\/skipTests>|^\+.*maven\.test\.skip/.test(line)) violations.push({ file, reason: 'skips tests in the build' });
+    // Jasmine, Jest, Vitest: a skipped or focused test hides the others.
+    if (/^\+.*\b(xit|xdescribe|xtest|fit|fdescribe)\s*\(|^\+.*\b(it|test|describe)\.(skip|only)\s*\(/.test(line)) {
+      violations.push({ file, reason: `skips or focuses a test (${/\b(xit|xdescribe|xtest|fit|fdescribe|\w+\.(?:skip|only))/.exec(line)?.[1]})` });
+    }
   }
   flush();
   // A deleted test file shows as "+++ /dev/null".
-  for (const match of diff.matchAll(/^--- a\/(\S*src\/test\/\S+)\n\+\+\+ \/dev\/null/gm)) {
+  for (const match of diff.matchAll(/^--- a\/(\S*src\/test\/\S+|\S+\.(?:spec|test)\.[jt]sx?)\n\+\+\+ \/dev\/null/gm)) {
     violations.push({ file: match[1] as string, reason: 'deletes a test file' });
   }
   return violations;

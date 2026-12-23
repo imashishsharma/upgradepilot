@@ -1,0 +1,106 @@
+/**
+ * Facts about a JavaScript project the JS upgrade agent works on — ADR-0050:
+ * its manifest, its package manager (from the lockfile), and the version of
+ * each direct dependency actually installed, read from node_modules rather
+ * than from the range in package.json.
+ */
+
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** A JS upgrade cannot start or continue, for a reason a person can act on. */
+export class JsUpgradeError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'JsUpgradeError';
+  }
+}
+
+export type PackageManager = 'npm' | 'yarn' | 'yarn-berry' | 'pnpm';
+
+export interface Dependency {
+  name: string;
+  range: string;
+  dev: boolean;
+}
+
+export interface JsProject {
+  /** Absolute path of the directory holding package.json. */
+  dir: string;
+  manifest: Record<string, unknown>;
+  dependencies: Dependency[];
+  packageManager: PackageManager;
+  scripts: Record<string, string>;
+}
+
+export function readJsProject(dir: string): JsProject | null {
+  const path = join(dir, 'package.json');
+  if (!existsSync(path)) return null;
+  const manifest = JSON.parse(readFileSync(path, 'utf8')) as Record<string, unknown>;
+  const dependencies: Dependency[] = [];
+  for (const [section, dev] of [
+    ['dependencies', false],
+    ['devDependencies', true],
+  ] as const) {
+    const entries = manifest[section];
+    if (entries === null || typeof entries !== 'object') continue;
+    for (const [name, range] of Object.entries(entries as Record<string, unknown>)) {
+      if (typeof range === 'string') dependencies.push({ name, range, dev });
+    }
+  }
+  const scripts = (manifest['scripts'] ?? {}) as Record<string, string>;
+  return { dir, manifest, dependencies, packageManager: packageManagerOf(dir), scripts };
+}
+
+export function packageManagerOf(dir: string): PackageManager {
+  if (existsSync(join(dir, 'pnpm-lock.yaml'))) return 'pnpm';
+  if (existsSync(join(dir, 'yarn.lock'))) {
+    // Berry lockfiles open with a __metadata block; v1 with a comment header.
+    return readFileSync(join(dir, 'yarn.lock'), 'utf8').includes('__metadata:') ? 'yarn-berry' : 'yarn';
+  }
+  return 'npm';
+}
+
+/** The version installed in node_modules, or null when it is not installed there. */
+export function installedVersion(dir: string, name: string): string | null {
+  const path = join(dir, 'node_modules', name, 'package.json');
+  if (!existsSync(path)) return null;
+  try {
+    const version = (JSON.parse(readFileSync(path, 'utf8')) as { version?: unknown }).version;
+    return typeof version === 'string' ? version : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The command that installs from the manifest, for this package manager. */
+export function installCommand(manager: PackageManager, options: { legacyPeerDeps?: boolean } = {}): string[] {
+  switch (manager) {
+    case 'pnpm':
+      return ['pnpm', 'install', '--no-frozen-lockfile'];
+    case 'yarn':
+      return ['yarn', 'install', '--non-interactive', '--no-progress'];
+    case 'yarn-berry':
+      return ['yarn', 'install'];
+    case 'npm':
+      return ['npm', 'install', '--no-audit', '--no-fund', ...(options.legacyPeerDeps ? ['--legacy-peer-deps'] : [])];
+  }
+}
+
+/**
+ * Set one dependency's range in package.json text, in whichever of
+ * dependencies/devDependencies declares it, keeping the file's formatting.
+ * The range keeps the original's prefix (`^`, `~` or none). Null when the
+ * dependency is not declared there.
+ */
+export function setDependencyVersion(text: string, name: string, version: string): string | null {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+  let changed = false;
+  const next = text.replace(/"(dependencies|devDependencies)"\s*:\s*\{[^}]*\}/g, (section) =>
+    section.replace(new RegExp(`("${escaped}"\\s*:\\s*")([~^]?)[^"]*(")`), (_m, open: string, prefix: string, close: string) => {
+      changed = true;
+      return `${open}${prefix}${version}${close}`;
+    }),
+  );
+  return changed ? next : null;
+}
