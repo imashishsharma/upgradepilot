@@ -10,6 +10,7 @@
 import semver from 'semver';
 
 import { installedVersion, JsUpgradeError, type JsProject } from './project.js';
+import { moveFor, newestFor, type PeerRule } from './peers.js';
 import { admits, latestInMajor, releases, type Packument, type Registry, type Release } from './registry.js';
 
 /** Packages `ng update` moves with @angular/core and @angular/cli. */
@@ -59,23 +60,6 @@ export interface Hop {
   held: Held[];
 }
 
-function angularPeers(release: Release): Array<[string, string]> {
-  return Object.entries(release.peerDependencies ?? {}).filter(([name]) => name.startsWith('@angular/'));
-}
-
-/**
- * Every @angular/* peer of `release` admits the version that package will
- * have after the hop: core's for the framework packages, Material's own for
- * Material and the CDK. A release that names no Angular peer is not tied to
- * one; the build judges it.
- */
-function admitsAngular(release: Release, after: (peer: string) => string | null): boolean {
-  return angularPeers(release).every(([peer, range]) => {
-    const version = after(peer);
-    return version === null || admits(range, version);
-  });
-}
-
 /**
  * The hops from the installed Angular to `targetMajor`, each with its
  * companions. Libraries are read at their installed version; a companion
@@ -116,7 +100,17 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
       const release = packument === null ? null : latestInMajor(packument, major);
       if (release !== null) materialAfter.set(name, release.version);
     }
-    const after = (peer: string) => (MATERIAL.includes(peer) ? (materialAfter.get(peer) ?? versions.get(peer) ?? null) : landing.version);
+    const rule: PeerRule = {
+      tied: (peer) => peer.startsWith('@angular/'),
+      after: (peer) => (MATERIAL.includes(peer) ? (materialAfter.get(peer) ?? versions.get(peer) ?? null) : landing.version),
+      // The installed RxJS, when a release that accepts it exists.
+      prefer: (release) => rxjs === null || release.peerDependencies?.['rxjs'] === undefined || admits(release.peerDependencies['rxjs'], rxjs),
+      alsoNeeds: (release) =>
+        Object.entries(release.peerDependencies ?? {})
+          .filter(([peer, range]) => peer === 'rxjs' && rxjs !== null && !admits(range, rxjs))
+          .map(([peer, range]) => `${peer} ${range}`),
+      main: '@angular/core',
+    };
 
     for (const [name, version] of [...versions]) {
       if (name === '@angular/core' || name === '@angular/cli') continue;
@@ -138,24 +132,11 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
 
       const packument = await registry(name);
       if (packument === null) continue;
-      const now = packument.versions[version];
-      if (now === undefined || angularPeers(now).length === 0) continue; // not tied to Angular
-      if (admitsAngular(now, after)) continue;
-
-      const later = releases(packument).filter((release) => semver.gte(release.version, version) && admitsAngular(release, after));
-      const fits = (release: Release) => rxjs === null || release.peerDependencies?.['rxjs'] === undefined || admits(release.peerDependencies['rxjs'], rxjs);
-      const chosen = later.find(fits) ?? later[0];
-      if (chosen === undefined) {
-        const newest = releases(packument).at(-1);
-        const peers = newest ? angularPeers(newest) : [];
-        held.push({ name, version, peer: (peers.find(([peer]) => peer === '@angular/core') ?? peers[0])?.[1] ?? '' });
-        continue;
-      }
-      const alsoNeeds = Object.entries(chosen.peerDependencies ?? {})
-        .filter(([peer, range]) => peer === 'rxjs' && rxjs !== null && !admits(range, rxjs))
-        .map(([peer, range]) => `${peer} ${range}`);
-      companions.push({ name, from: version, to: chosen.version, alsoNeeds });
-      versions.set(name, chosen.version);
+      const move = moveFor(packument, version, rule);
+      if (move.kind === 'held') held.push({ name, version, peer: move.peer });
+      if (move.kind !== 'move') continue;
+      companions.push({ name, from: version, to: move.to, alsoNeeds: move.alsoNeeds });
+      versions.set(name, move.to);
     }
     for (const name of [...versions.keys()]) {
       if (inAngularFamily(name) && !MATERIAL.includes(name)) versions.set(name, landing.version);
@@ -177,7 +158,5 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
 
 /** The newest release of a library whose Angular peers all admit `core`; null when none does. */
 export function newestAdmitting(packument: Packument, core: string): Release | null {
-  return releases(packument)
-    .filter((release) => admitsAngular(release, () => core))
-    .at(-1) ?? null;
+  return newestFor(packument, { tied: (peer) => peer.startsWith('@angular/'), after: () => core, main: '@angular/core' });
 }
