@@ -31,6 +31,7 @@ import { toMarkdown } from '../present/markdown.js';
 import { toClassMermaid, toErMermaid, toMermaid } from '../present/mermaid.js';
 import { toStructurizr } from '../present/structurizr.js';
 import { buildOverview } from '../analysis/overview.js';
+import { readSecurityView } from '../analysis/security-view.js';
 import {
   buildDependencyMatrix,
   buildHotspotChart,
@@ -120,6 +121,7 @@ export function runReport(options: ReportOptions): ReportResult {
       ranked: rankFindings(db, runId, { top }),
       firstHour: firstHourData(db, runId, config.history.minCommits),
       overview: buildOverview(db, runId, summary.repoPath, new Date().toISOString().slice(0, 10), config.history.minCommits),
+      security: readSecurityView(db, runId),
     };
     const context: ReportContext = {
       run: summary,

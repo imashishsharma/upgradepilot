@@ -30,6 +30,8 @@ import { toClassMermaid, toErMermaid, toMermaid } from './mermaid.js';
 import { escapeAttr, escapeText, toSvg } from './svg.js';
 import type { DependencyMatrix, HotspotChart, HttpSurface } from './surface.js';
 import { OVERVIEW_STYLE, overviewSection } from './overview-html.js';
+import { SECURITY_STYLE, securitySection } from './security-html.js';
+import type { SecurityView } from '../analysis/security-view.js';
 import type { Overview } from '../analysis/overview.js';
 
 export interface ReportContext {
@@ -57,6 +59,8 @@ export interface ReportData {
   firstHour?: FirstHourData | undefined;
   /** The leaders' page: verdict, top risks, stack currency, upgrade readiness. */
   overview?: Overview | undefined;
+  /** Security findings, read back for the Security tab. */
+  security?: SecurityView | undefined;
 }
 
 /** Inputs to the five first-hour answers that no other panel already holds. */
@@ -93,6 +97,7 @@ export function toHtml(data: ReportData, context: ReportContext): string {
   const views = context.run.coverage.views;
   const panels: Panel[] = [
     ...(data.overview ? [panel('overview', 'Overview', 'Overview', overviewSection(data.overview))] : []),
+    ...(data.security ? [panel('security', 'Security', 'Security', securitySection(data.security))] : []),
     panel('summary', data.overview ? 'Technical summary' : 'Summary', data.overview ? 'Technical summary' : 'Summary', summarySection(data, context)),
     panel(
       'findings',
@@ -125,7 +130,7 @@ export function toHtml(data: ReportData, context: ReportContext): string {
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${escapeText(title)}</title>`,
-    `<style>${STYLE}\n${OVERVIEW_STYLE}\n${themeStyle()}\n${themeSwitchStyle()}\n${tabStyle(panels)}${accentStyle(context.brand)}</style>`,
+    `<style>${STYLE}\n${OVERVIEW_STYLE}\n${SECURITY_STYLE}\n${themeStyle()}\n${themeSwitchStyle()}\n${tabStyle(panels)}${accentStyle(context.brand)}</style>`,
     '</head>',
     '<body>',
     // The scheme toggle: `:root:has()` reads these from anywhere, and a

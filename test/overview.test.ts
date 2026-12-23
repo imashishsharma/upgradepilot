@@ -60,6 +60,20 @@ describe('the overview', () => {
     expect(buildOverview(db, runId, repo, '2026-12-23', 3).risks.map((risk) => risk.id)).not.toContain('key-person');
   });
 
+  it('puts committed production credentials first, with masked evidence and the rotate-first advice', () => {
+    db.prepare(
+      `INSERT INTO finding (run_id, rule, title, detail, severity) VALUES (?, 'security', ?, ?, 'high')`,
+    ).run(
+      runId,
+      'A cloud or platform credential is committed (config/application-prod.yml)',
+      'rule: secret-cloud-key\ncategory: secret\ndisposition: decision\nwhy: w\nfix: f\nat config/application-prod.yml:12: accessKey: AKIA… (20 characters)',
+    );
+    const [first] = buildOverview(db, runId, repo, '2026-12-23', 3).risks;
+    expect(first).toMatchObject({ id: 'secrets', level: 'high', see: 'security' });
+    expect(first!.evidence[0]).toBe('config/application-prod.yml:12: accessKey: AKIA… (20 characters) — a cloud or platform credential is committed');
+    expect(first!.action).toMatch(/^Rotate each credential/);
+  });
+
   it('renders as a page of plain statements, with no risk invented when there is no evidence', () => {
     writeFileSync(
       join(repo, 'pom.xml'),

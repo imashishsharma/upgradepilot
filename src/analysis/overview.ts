@@ -13,6 +13,7 @@ import type { Db } from '../db/database.js';
 import { planUpgrade } from '../upgrade/survey.js';
 import { TARGETS } from '../upgrade/targets.js';
 import { busFactorRisks, topHotspots } from './hotspots.js';
+import { readSecurityView } from './security-view.js';
 import { LIFECYCLE_CITATION, readStack, type StackItem } from './lifecycle.js';
 
 export type RiskLevel = 'high' | 'medium' | 'low';
@@ -65,6 +66,7 @@ export function buildOverview(db: Db, runId: number, repoPath: string, today: st
   const stack = safely(() => readStack(repoPath, today), []);
   const glance = readGlance(db, runId);
   const risks = [
+    ...securityRisks(db, runId),
     ...stackRisks(stack),
     ...keyPersonRisk(db, runId, minCommits, glance),
     ...cycleRisk(db, runId),
@@ -75,6 +77,58 @@ export function buildOverview(db: Db, runId: number, repoPath: string, today: st
     .slice(0, 5);
   const readiness = safely(() => upgradeReadiness(repoPath, stack), []);
   return { verdict: verdict(stack, glance, risks), stack, lifecycleCitation: LIFECYCLE_CITATION, glance, risks, readiness };
+}
+
+/** Committed credentials, known-vulnerable dependencies, and production config that opens the system. */
+function securityRisks(db: Db, runId: number): Risk[] {
+  const view = readSecurityView(db, runId);
+  const risks: Risk[] = [];
+  const secrets = view.issues.filter((issue) => issue.category === 'secret' && issue.severity === 'high');
+  if (secrets.length > 0) {
+    const lines = secrets.flatMap((issue) => issue.at.map((at) => `${at} — ${issue.title.replace(/ \(.*\)$/, '').toLowerCase()}`));
+    risks.push({
+      id: 'secrets',
+      level: 'high',
+      title: `${plural(lines.length, 'credential', 'credentials')} for production-like environments are committed to the repository`,
+      why:
+        'Anyone with access to the repository, any clone or backup of it, or its history can use them: payment, cloud, ' +
+        'messaging or database access, with the application\'s rights. Removing them from the files does not remove them ' +
+        'from history.',
+      evidence: lines.slice(0, 6),
+      action:
+        'Rotate each credential at its provider first, then load it from the environment or a secret store; ' +
+        '`stratigraph security` lists every one (values are masked).',
+      see: 'security',
+    });
+  }
+  const serious = view.dependencies.filter((dep) => dep.severity === 'high');
+  if (serious.length > 0) {
+    const fixable = serious.filter((dep) => dep.disposition === 'fixable').length;
+    risks.push({
+      id: 'vulnerable-dependencies',
+      level: 'high',
+      title: `${plural(serious.length, 'dependency has', 'dependencies have')} known high-severity vulnerabilities`,
+      why:
+        'Published vulnerabilities come with public exploit details; attackers scan for exactly these versions. ' +
+        `${fixable} of them can be fixed by a compatible (same-major) upgrade.`,
+      evidence: serious.slice(0, 5).map((dep) => dep.title),
+      action: 'Apply the compatible upgrades first; plan the rest with the framework upgrade. The Security tab lists the fixed version for each.',
+      see: 'security',
+    });
+  }
+  const config = view.issues.filter((issue) => issue.category === 'config' && issue.severity === 'high');
+  if (config.length > 0) {
+    risks.push({
+      id: 'risky-config',
+      level: 'high',
+      title: `Production configuration opens the system in ${plural(config.length, 'way', 'ways')}`,
+      why: 'These settings let other websites or the internet reach things that should be private.',
+      evidence: config.map((issue) => `${issue.title} — ${issue.at[0] ?? ''}`).slice(0, 5),
+      action: 'Each is a choice about who may access what; the Security tab gives the options for each.',
+      see: 'security',
+    });
+  }
+  return risks;
 }
 
 function rank(level: RiskLevel): number {
