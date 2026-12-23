@@ -109,3 +109,28 @@ export function parseBuildOutput(log: string): Problem[] {
   }
   return problems;
 }
+
+/**
+ * Angular 16 dropped ngcc, so a library still published as View Engine is no
+ * longer a module to the compiler: `'TranslateModule' does not appear to be an
+ * NgModule class`, reported at the app's own import. The fix is that library's
+ * Ivy release, not an edit: name the package the symbol is imported from.
+ */
+export function attributeToLibraries(problems: Problem[], read: (file: string) => string | null): Problem[] {
+  const sources = new Map<string, string | null>();
+  return problems.map((problem) => {
+    if (problem.package !== null || problem.file === null) return problem;
+    const symbol = /^'(\w+)' does not appear to be an? (?:NgModule|Angular \w+|directive|component|pipe) class/.exec(problem.message)?.[1];
+    if (symbol === undefined) return problem;
+    if (!sources.has(problem.file)) sources.set(problem.file, read(problem.file));
+    const source = sources.get(problem.file);
+    if (source == null) return problem;
+    for (const match of source.matchAll(/import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]/g)) {
+      const names = (match[1] as string).split(',').map((name) => name.trim().split(/\s+as\s+/).pop());
+      if (!names.includes(symbol)) continue;
+      const library = packageOfSpecifier(match[2] as string);
+      return library === null ? problem : { ...problem, package: library };
+    }
+    return problem;
+  });
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseBuildOutput } from '../src/upgrade/js/build-output.js';
+import { attributeToLibraries, parseBuildOutput } from '../src/upgrade/js/build-output.js';
 
 describe('JS build output', () => {
   it('reads TypeScript and Angular compiler errors from the webpack builder', () => {
@@ -59,5 +59,27 @@ describe('JS build output', () => {
     const line = "Error: src/a.ts:1:1 - error TS2304: Cannot find name 'x'.";
     expect(parseBuildOutput(`${line}\n${line}\n`)).toHaveLength(1);
     expect(parseBuildOutput('Build at: 2026-01-01 - Hash: abc - Time: 2000ms\nWarning: bundle initial exceeded maximum budget.')).toEqual([]);
+  });
+});
+
+describe('View Engine libraries under Angular 16', () => {
+  it('names the library a symbol the compiler does not take as a module is imported from', () => {
+    const source = [
+      "import { NgModule } from '@angular/core';",
+      "import { TranslateModule, TranslateLoader } from '@ngx-translate/core';",
+      "import { BsDatepickerModule as Datepicker } from 'ngx-bootstrap/datepicker';",
+      "import { LocalModule } from './local.module';",
+    ].join('\n');
+    const problem = (message: string) => ({ file: 'src/app/app.module.ts', line: 3, code: 'NG6002', message, package: null });
+    const attributed = attributeToLibraries(
+      [
+        problem("'TranslateModule' does not appear to be an NgModule class."),
+        problem("'Datepicker' does not appear to be an NgModule class."),
+        problem("'LocalModule' does not appear to be an NgModule class."),
+        problem('This import contains errors, which may affect components that depend on this NgModule.'),
+      ],
+      (file) => (file === 'src/app/app.module.ts' ? source : null),
+    );
+    expect(attributed.map((p) => p.package)).toEqual(['@ngx-translate/core', 'ngx-bootstrap', null, null]);
   });
 });

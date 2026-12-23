@@ -25,7 +25,7 @@ import { guardrailViolations } from '../fixer.js';
 import { branchExists, commitChanges, currentBranch, git, gitDir, head, isGitRepo, resetTo, trackedChanges, untracked } from '../git.js';
 import { atParity, diffTests, type TestResult } from '../test-reports.js';
 import { ANGULAR } from './frameworks.js';
-import { parseBuildOutput, type Problem } from './build-output.js';
+import { attributeToLibraries, parseBuildOutput, type Problem } from './build-output.js';
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
 import { installCommand, installedVersion, JsUpgradeError, peerRangesOn, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
@@ -248,7 +248,13 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
     n += 1;
     report.builds += 1;
     const build = await run(framework.buildCommand(current, bin, join(logDir, 'dist'), options.buildArgs), `${n}-${label}-build`, env);
-    const problems = parseBuildOutput(build.log);
+    const problems = attributeToLibraries(parseBuildOutput(build.log), (file) => {
+      try {
+        return readFileSync(join(dir, file), 'utf8');
+      } catch {
+        return null;
+      }
+    });
     if (build.exitCode !== 0 && problems.length === 0) {
       problems.push({ file: null, line: null, code: null, message: build.timedOut ? 'the build timed out' : `the build exited with status ${build.exitCode}; see ${relative(repoPath, build.logPath)}`, package: null });
     }
