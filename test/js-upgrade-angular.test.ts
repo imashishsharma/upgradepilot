@@ -90,11 +90,16 @@ function install(root: string): void {
 const installed = (root: string, name: string) => (JSON.parse(readFileSync(join(root, 'node_modules', name, 'package.json'), 'utf8')) as { version: string }).version;
 
 /** ng update, install, ng build and jest, as far as this project needs them. */
-const fakeRunner: Runner = async (command, label) => {
+const fakeRunner: Runner = async (command, label, env) => {
   const [program, ...args] = command;
   let log = '';
   let exitCode = 0;
-  if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only')) {
+  if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only') && (env['PATH'] ?? '').startsWith('/node16/')) {
+    // A transitive dependency's engines range refuses this Node; ng update has already edited package.json.
+    writeFileSync(join(repo, 'package.json'), readFileSync(join(repo, 'package.json'), 'utf8').replace('~16.2.0', '~17.3.0'));
+    log = 'error @vendor/sdk@1.0.0: The engine "node" is incompatible with this module. Expected version ">=18.0.0". Got "16.20.2"\n✖ Packages installation failed, see above.';
+    exitCode = 1;
+  } else if (program!.endsWith('/ng') && args[0] === 'update' && !args.includes('--migrate-only')) {
     let text = readFileSync(join(repo, 'package.json'), 'utf8');
     text = setDependencyVersion(text, '@angular/core', '17.3.0')!;
     text = setDependencyVersion(text, '@angular/cli', '17.3.0')!;
@@ -179,6 +184,34 @@ describe('Angular upgrade run', () => {
     expect(md).toContain('ngx-dead 1.0.0 (its newest release asks for ^16.0.0)');
     expect(md).toContain("*the model's own account (inference):* Restored the constant the migration broke.");
     expect(report.costUsd).toBeCloseTo(0.1);
+  });
+
+  it('moves the hop to a Node a dependency accepts when the install refuses the first one', async () => {
+    const fixer: Fixer = {
+      name: 'fake',
+      attempt: async () => {
+        writeFileSync(join(repo, 'src/app.ts'), 'export const app = 1;\n');
+        return { summary: 'ok', costUsd: null, error: null };
+      },
+    };
+    const report = await runAngularUpgrade({
+      repoPath: repo,
+      dir: repo,
+      targetMajor: 17,
+      registry,
+      runtimes: [
+        { version: '16.20.2', bin: '/node16/bin' },
+        { version: '18.20.0', bin: '/node18/bin' },
+      ],
+      runner: () => fakeRunner,
+      fixer,
+      maxBuilds: 10,
+      maxMinutes: 10,
+      attempts: 1,
+      buildArgs: [],
+    });
+    expect(report.status).toBe('upgraded');
+    expect(report.hops[0]!.node).toBe('18.20.0');
   });
 
   it('rejects an AI change that skips a test, and stops with what is left', async () => {

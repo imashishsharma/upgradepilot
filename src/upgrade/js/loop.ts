@@ -23,9 +23,10 @@ import { atParity, diffTests, type TestResult } from '../test-reports.js';
 import { newestAdmitting, planAngular, type Hop } from './angular.js';
 import { parseBuildOutput, type Problem } from './build-output.js';
 import { chooseNode, envFor, type NodeRuntime } from './node.js';
+import { admits } from './registry.js';
 import { installCommand, JsUpgradeError, readJsProject, setDependencyVersion, type JsProject } from './project.js';
 import type { Registry } from './registry.js';
-import type { Runner } from './run.js';
+import type { CommandResult, Runner } from './run.js';
 import { readTestResults, testCommand, testRunnerOf, type TestRunnerKind } from './tests.js';
 
 export { JsUpgradeError };
@@ -161,6 +162,8 @@ export async function runAngularUpgrade(options: JsUpgradeOptions): Promise<JsUp
   const bin = (name: string) => join(dir, 'node_modules', '.bin', name);
   const overBudget = () => report.builds >= options.maxBuilds || (now() - started) / 60000 >= options.maxMinutes;
   let n = 0;
+  /** Node ranges dependencies declared when an install refused this Node. */
+  const nodeNeeds: string[] = [];
 
   const check = async (label: string, env: NodeJS.ProcessEnv, current: JsProject): Promise<State> => {
     n += 1;
@@ -210,23 +213,43 @@ export async function runAngularUpgrade(options: JsUpgradeOptions): Promise<JsUp
       report.notes.push(`The build or time budget ran out before Angular ${hop.to}.`);
       break;
     }
-    const node = chooseNode(options.runtimes, [hop.node.target, hop.node.current ?? '*']);
+    // 1. ng update: the Angular packages and their migrations, on a Node that Angular and every
+    // dependency accept. A dependency's own engines range is learned from the install that refuses it.
+    const beforeUpdate = head(repoPath);
+    let node: NodeRuntime | null = null;
+    let update: CommandResult | null = null;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      node = pickNode(hop);
+      if (node === null) break;
+      update = await run([bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `${(n += 1)}-ng-update-${hop.to}`, envFor(node));
+      if (update.exitCode === 0) break;
+      const learned = engineRequirements(update.log).filter((range) => !admits(range, node!.version) && !nodeNeeds.includes(range));
+      if (learned.length === 0) break;
+      nodeNeeds.push(...learned);
+      resetTo(repoPath, beforeUpdate, preexisting);
+      log(`upgrade: a dependency needs Node ${learned.join(' and ')}; trying again on another Node`);
+    }
     if (node === null) {
       hopReport.status = 'stuck';
-      hopReport.notes.push(`Angular ${hop.to} needs Node ${hop.node.target}; none is installed. Install one (nvm install) and run again from this branch.`);
+      hopReport.notes.push(
+        `Angular ${hop.to} needs Node ${[hop.node.target, ...nodeNeeds].join(' and ')}; none installed satisfies that. Install one (nvm install) and run again from this branch.`,
+      );
       break;
     }
     hopReport.node = node.version;
     const env = envFor(node);
     log(`upgrade: Angular ${hop.from} → ${hop.to} (${hop.core}) on Node ${node.version}`);
-
-    // 1. ng update: the Angular packages and their migrations.
-    const update = await run([bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `${(n += 1)}-ng-update-${hop.to}`, env);
-    const updateSha = commitChanges(repoPath, `upgrade: Angular ${hop.from} → ${hop.to} (ng update ${hop.update.join(' ')}, with its migrations)`, preexisting);
-    if (update.exitCode !== 0 || updateSha === null) {
+    if (update!.exitCode !== 0) {
+      resetTo(repoPath, beforeUpdate, preexisting);
       hopReport.status = 'stuck';
-      hopReport.steps.push({ what: `ng update ${hop.update.join(' ')}`, kept: updateSha !== null, reason: update.exitCode !== 0 ? `ng update failed: ${lastError(update.log)}` : 'ng update changed nothing', sha: updateSha });
-      hopReport.problems = parseBuildOutput(update.log);
+      hopReport.steps.push({ what: `ng update ${hop.update.join(' ')}`, kept: false, reason: `ng update failed: ${lastError(update!.log)}`, sha: null });
+      hopReport.problems = parseBuildOutput(update!.log);
+      break;
+    }
+    const updateSha = commitChanges(repoPath, `upgrade: Angular ${hop.from} → ${hop.to} (ng update ${hop.update.join(' ')}, with its migrations)`, preexisting);
+    if (updateSha === null) {
+      hopReport.status = 'stuck';
+      hopReport.steps.push({ what: `ng update ${hop.update.join(' ')}`, kept: false, reason: 'ng update changed nothing', sha: null });
       break;
     }
     hopReport.steps.push({ what: `ng update ${hop.update.join(' ')}`, kept: true, reason: 'the Angular packages and their migrations', sha: updateSha });
@@ -286,6 +309,13 @@ export async function runAngularUpgrade(options: JsUpgradeOptions): Promise<JsUp
     log(`upgrade: Angular ${hop.to} builds${baseline.tests.size > 0 ? ' and every test that passed still passes' : ''}`);
   }
   return finish(report.hops.every((hop) => hop.status === 'green') ? 'upgraded' : 'stuck');
+
+  /** The oldest Node every requirement admits; failing that, one the new Angular and the dependencies admit. */
+  function pickNode(hop: Hop): NodeRuntime | null {
+    const all = [hop.node.target, ...nodeNeeds, hop.node.current ?? '*'];
+    const strict = [hop.node.target, ...nodeNeeds];
+    return options.runtimes.find((runtime) => all.every((range) => admits(range, runtime.version))) ?? options.runtimes.find((runtime) => strict.every((range) => admits(range, runtime.version))) ?? null;
+  }
 
   function green(state: State): boolean {
     return state.built && regressed(state).length === 0;
@@ -390,6 +420,14 @@ export function judge(previous: State, next: State): string | null {
   if (next.built) return null;
   if (next.problems.length < previous.problems.length) return null;
   return `the build still fails (${next.problems.length} error(s), was ${previous.problems.length})`;
+}
+
+/** Node ranges an install refused for: yarn's "Expected version", npm's EBADENGINE / notsup. */
+export function engineRequirements(log: string): string[] {
+  const found = new Set<string>();
+  for (const match of log.matchAll(/The engine "node" is incompatible with this module\. Expected version "([^"]+)"/g)) found.add(match[1]!);
+  for (const match of log.matchAll(/(?:required|Required):\s*\{\s*"?node"?\s*:\s*['"]([^'"]+)['"]/g)) found.add(match[1]!);
+  return [...found];
 }
 
 function lastError(log: string): string {
