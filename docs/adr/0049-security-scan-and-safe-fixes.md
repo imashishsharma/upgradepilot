@@ -65,11 +65,18 @@ Extraction and history mining remain fully local.
      that fixes every advisory — edited where the build declares it (literal,
      map style, a `gradle.properties` variable, a `<version>` or its
      property);
+   - a transitive dependency pinned to its fixed version (a Gradle
+     `constraints` entry, or a Maven `<dependencyManagement>` entry placed
+     before any BOM import), in the same major line;
    - stack traces off;
    - `SecureRandom` in place of `Random`.
 3. A build. A fix set is kept only if the build passes and every test that
    passed before still passes. A failing set is split in halves until the
    culprit is isolated and rejected.
+4. A pin is kept only if the re-resolved classpath shows the pinned version.
+   Spring's dependency-management plugin, for one, can override a Gradle
+   constraint without a build failing, and a pin that did nothing must not
+   be reported as a fix.
 
 Everything else becomes a decision in `SECURITY-FIXES.md`, with steps:
 secrets (rotate first), CORS, Actuator, a BOM-managed or transitive version,
@@ -92,4 +99,5 @@ a new major version.
 - Gradle's resolved classpath includes test-only jars, so a vulnerable test
   library is reported as if it shipped. To be separated when the init script
   writes the two classpaths apart.
-- Transitive and BOM-managed fixes are decisions in this version, not edits.
+- A version a BOM manages for a *direct* dependency stays a decision: the
+  fix is to move the BOM, and that is an upgrade.

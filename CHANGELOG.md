@@ -10,6 +10,55 @@ schema carries a `user_version` and is migrated forward, and every JSON
 document carries `format`, which moves only for a change a parser could trip
 over.
 
+## [Unreleased]
+
+### Added
+
+- **The Overview**, a first page for the person who decides ([ADR-0048](docs/adr/0048-the-overview-a-page-for-the-person-who-decides.md)).
+  It has a one-line verdict, then at most five risks, each with its evidence
+  and a next step. It shows where every framework stands in its vendor's
+  support lifecycle (endoflife.date, with the date the data was taken) and
+  how ready the code is for an upgrade. It is built only from facts.
+- **Security** ([ADR-0049](docs/adr/0049-security-scan-and-safe-fixes.md)).
+  - `stratigraph security` scans for committed secrets, risky production
+    configuration, SQL built by concatenation, weak crypto and Angular
+    sanitiser bypasses. Every finding cites its file and line, and a
+    secret's value is never written.
+  - Dependencies come from the resolved classpath and npm/yarn lockfiles,
+    and are looked up in OSV. Only names and versions are sent; `--offline`
+    skips the lookup.
+  - `security --fix` applies the safe fixes on a branch:
+    - same-major dependency bumps;
+    - transitive pins, kept only if the build really resolves the pinned
+      version;
+    - stack traces off;
+    - `SecureRandom`.
+
+    A fix is kept only if the build passes and every test that passed before
+    still passes. Everything else is written up with steps in
+    `SECURITY-FIXES.md`.
+  - The report has a Security tab, and `scan` runs the security step.
+- Ways to say you're interested: a design-partner form, Discussions, and a
+  closing line in the CLI.
+
+### Fixed
+
+- Report noise, found on two private applications:
+  - A sweep (one tiny edit across many files) takes no part in co-change.
+  - A wildcard import earns edges to the types the file uses.
+  - An `@ElementCollection` column lives in its `@CollectionTable`.
+  - Views are read from Liquibase and SQL, and a class mapped to a view is
+    not drift.
+  - Unmapped tables are one note.
+  - RxJS leaks are reported only for sources that emit until stopped, inside
+    a component or directive.
+  - Angular bootstrap and environment wiring is not a package cycle.
+- The upgrade agent:
+  - It takes the fixer's answer as soon as it arrives.
+  - A JUnit display name is the same test as its method.
+  - CORS credentials with a wildcard origin is a decision.
+  - Recognised failure categories are fixed before the catch-all.
+
 ## [2.2.1] — 2026-11-01
 
 Upgrade-agent fixes from running it on a large private Gradle application
