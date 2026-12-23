@@ -8,9 +8,17 @@ describe('security rules', () => {
   it('finds committed credentials and never repeats their value', () => {
     const fake = 'AKIA' + 'ABCDEFGHIJKLMNOP';
     const hits = scanText('src/main/resources/config/application-prod.yml', `aws:\n  access-key-id: ${fake}\n`);
-    expect(hits.map((hit) => hit.rule.id)).toContain('secret-cloud-key');
+    expect(hits.map((hit) => hit.rule.id)).toEqual(['secret-cloud-key']);
     for (const hit of hits) expect(hit.excerpt).not.toContain(fake);
     expect(hits[0]!.excerpt).toContain(mask(fake));
+  });
+
+  it('never lets key material into an excerpt, even on a one-line JSON service account', () => {
+    const body = 'MIIEvAIBADANBgkqhkiG9w0BAQEFAASCBKYwggSiAgEAAoIBAQC7' + 'x'.repeat(60);
+    const [hit] = scanText('src/main/resources/service-account.json', `  "private_key": "-----BEGIN PRIVATE KEY-----\\n${body}\\n-----END PRIVATE KEY-----\\n",`);
+    expect(hit!.rule.id).toBe('secret-private-key');
+    expect(hit!.excerpt).not.toContain('MIIEvAIBADANBgkqhkiG9w0');
+    expect(hit!.excerpt).toContain('-----BEGIN PRIVATE KEY-----');
   });
 
   it('reads a JWT secret in a production profile as high, in a dev profile as medium, and a placeholder as nothing', () => {

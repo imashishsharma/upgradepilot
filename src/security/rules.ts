@@ -75,7 +75,12 @@ export const RULES: SecurityRule[] = [
     category: 'secret',
     disposition: 'decision',
     files: SOURCE_OR_CONFIG,
-    match: (line) => (/-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY-----/.test(line) ? {} : null),
+    // The value is everything after the marker, so nothing of the key itself
+    // reaches the excerpt (a JSON service-account file has it on one line).
+    match: (line) => {
+      const m = /-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY-----(.*)$/.exec(line);
+      return m ? (m[1]!.trim() ? { value: m[1]! } : {}) : null;
+    },
     severity: always('high'),
     why: 'Anyone with read access to the repository, or to any copy of it, holds this key.',
     fix: 'Rotate the key, then load it from a secret store or the environment, and remove it from history.',
@@ -316,7 +321,10 @@ export function scanText(path: string, text: string): SecurityHit[] {
       if (line.length > 2000) return;
       const found = rule.match(line, context);
       if (!found) return;
-      const excerpt = (found.value ? line.replace(found.value, mask(found.value)) : line).trim().slice(0, 240);
+      const masked = found.value ? line.replace(found.value, mask(found.value)) : line;
+      // Belt and braces for every rule: no long base64 or hex run survives into
+      // an excerpt, whatever matched.
+      const excerpt = masked.replace(/[A-Za-z0-9+/=_\\-]{40,}/g, (run) => mask(run)).trim().slice(0, 240);
       hits.push({
         rule,
         path,
@@ -327,5 +335,7 @@ export function scanText(path: string, text: string): SecurityHit[] {
       });
     });
   }
-  return hits;
+  // A line a specific secret rule names is not also a generic "password in config".
+  const named = new Set(hits.filter((hit) => hit.rule.category === 'secret' && hit.rule.id !== 'secret-config-password').map((hit) => hit.line));
+  return hits.filter((hit) => hit.rule.id !== 'secret-config-password' || !named.has(hit.line));
 }
