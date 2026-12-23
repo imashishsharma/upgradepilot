@@ -26,7 +26,6 @@ const classify = (code: string) => {
 
 describe('what a subscription is made on, from syntax alone', () => {
   it('names the long-lived sources the framework defines', () => {
-    expect(classify('this.form.valueChanges.pipe(debounceTime(500)).subscribe(v => v)')).toEqual({ source: 'long-lived', via: 'this.form.valueChanges' });
     expect(classify('this.router.events.subscribe(e => e)')).toEqual({ source: 'long-lived', via: 'this.router.events' });
     expect(classify('interval(1000).subscribe(t => t)')).toMatchObject({ source: 'long-lived' });
     expect(classify('fromEvent(window, "resize").subscribe(t => t)')).toMatchObject({ source: 'long-lived' });
@@ -37,6 +36,12 @@ describe('what a subscription is made on, from syntax alone', () => {
   it('knows an HttpClient request completes and a route observable is closed by the router', () => {
     expect(classify('this.http.get("/api/orders").subscribe(o => o)')).toMatchObject({ source: 'completes' });
     expect(classify('this.activatedRoute.params.subscribe(p => p)')).toEqual({ source: 'router', via: 'this.activatedRoute.params' });
+  });
+
+  it('does not call a form the component owns long-lived, nor an event on its own element', () => {
+    expect(classify('this.form.valueChanges.pipe(debounceTime(500)).subscribe(v => v)')).toEqual({});
+    expect(classify('fromEvent(this.panel.nativeElement, "scroll").subscribe(e => e)')).toEqual({});
+    expect(classify('fromEvent(window, "resize").subscribe(e => e)')).toEqual({ source: 'long-lived', via: 'fromEvent(window, …)' });
   });
 
   it('calls everything else unknown, rather than guess', () => {

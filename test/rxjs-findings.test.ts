@@ -66,7 +66,7 @@ function component(options: {
       name: 'ngOnInit',
       parent: { kind: 'class', fqn: classFqn },
       file,
-      attrs: { rxjsSubscribes: options.sites.map((site) => ({ source: 'long-lived', via: 'this.form.valueChanges', ...site })) },
+      attrs: { rxjsSubscribes: options.sites.map((site) => ({ source: 'long-lived', via: 'this.router.events', ...site })) },
     },
   ];
   if (options.hasDestroyHook === true) {
@@ -120,7 +120,7 @@ describe('recordRxjsFindings', () => {
     expect(result).toMatchObject({ leaks: 1, sites: 1 });
 
     const [finding] = findings();
-    expect(finding?.title).toBe('OrderList.ngOnInit subscribes to this.form.valueChanges without a way to unsubscribe (line 21)');
+    expect(finding?.title).toBe('OrderList.ngOnInit subscribes to this.router.events without a way to unsubscribe (line 21)');
     // Algorithm-authored, so `authored_by` alone says no model was involved.
     expect(finding?.authored_by).toBe('algorithm');
     expect(finding?.severity).toBe('medium');

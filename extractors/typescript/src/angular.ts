@@ -78,8 +78,11 @@ export interface Subscribe {
   via?: string;
 }
 
-const LONG_LIVED_MEMBERS = new Set(['valueChanges', 'statusChanges', 'asObservable']);
-const LONG_LIVED_CALLS = new Set(['interval', 'fromEvent', 'select', 'observe']);
+// What outlives a component: a service's Subject, the router, a store, a
+// timer, the window. A form's valueChanges does not — the form belongs to the
+// component and is collected with it — so it is not listed.
+const LONG_LIVED_MEMBERS = new Set(['asObservable']);
+const LONG_LIVED_CALLS = new Set(['interval', 'select', 'observe']);
 const ROUTE_MEMBERS = new Set(['params', 'queryParams', 'paramMap', 'queryParamMap', 'data', 'fragment', 'url']);
 
 /**
@@ -105,6 +108,8 @@ export function subscribeSource(receiver: ts.Node, source: ts.SourceFile): Pick<
       const name = ts.isIdentifier(callee) ? callee.text : ts.isPropertyAccessExpression(callee) ? callee.name.text : '';
       if (LONG_LIVED_CALLS.has(name) && (name !== 'select' || /store/i.test(callee.getText(source)))) {
         found = { source: 'long-lived', via: `${callee.getText(source)}(…)` };
+      } else if (name === 'fromEvent' && /^(?:window|document)\b/.test(node.arguments[0]?.getText(source) ?? '')) {
+        found = { source: 'long-lived', via: `fromEvent(${node.arguments[0]!.getText(source)}, …)` };
       } else if (name === 'timer' && node.arguments.length >= 2) {
         found = { source: 'long-lived', via: 'timer(…, period)' };
       } else if (ts.isPropertyAccessExpression(callee) && HTTP_METHODS.has(name) && looksLikeHttpClient(callee) && found.source === undefined) {
