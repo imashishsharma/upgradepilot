@@ -19,7 +19,8 @@ export type TestRunnerKind = 'karma' | 'jest' | 'vitest';
 export function testRunnerOf(project: JsProject): TestRunnerKind | null {
   const has = (name: string) => project.dependencies.some((dep) => dep.name === name);
   if (has('vitest')) return 'vitest';
-  if (has('jest') || has('@angular-builders/jest')) return 'jest';
+  // Create React App runs Jest inside react-scripts.
+  if (has('jest') || has('@angular-builders/jest') || has('react-scripts')) return 'jest';
   if (has('karma') && ['karma.conf.js', 'karma.conf.cjs', 'src/karma.conf.js'].some((file) => existsSync(join(project.dir, file)))) return 'karma';
   return null;
 }
@@ -75,7 +76,9 @@ export function testCommand(project: JsProject, kind: TestRunnerKind, out: strin
       return [bin('ng'), 'test', '--watch=false', `--karma-config=${wrapper}`];
     }
     case 'jest':
-      return [bin('jest'), '--ci', '--json', `--outputFile=${out}`];
+      return project.dependencies.some((dep) => dep.name === 'jest') || !project.dependencies.some((dep) => dep.name === 'react-scripts')
+        ? [bin('jest'), '--ci', '--json', `--outputFile=${out}`]
+        : [bin('react-scripts'), 'test', '--watchAll=false', '--ci', '--json', `--outputFile=${out}`];
     case 'vitest':
       return [bin('vitest'), 'run', '--reporter=json', `--outputFile=${out}`];
   }

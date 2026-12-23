@@ -19,8 +19,10 @@ import { REPORT_MD, type UpgradeReport } from '../upgrade/report.js';
 import { planUpgrade, renderPlan, type Plan } from '../upgrade/survey.js';
 import { TARGETS, type UpgradeTarget } from '../upgrade/targets.js';
 import { chooseJdks } from '../upgrade/maven.js';
-import { planAngular } from '../upgrade/js/angular.js';
-import { JS_REPORT_MD, JsUpgradeError, runAngularUpgrade, type JsUpgradeReport } from '../upgrade/js/loop.js';
+import { planAngular, type Hop as AngularHop } from '../upgrade/js/angular.js';
+import { ANGULAR, REACT } from '../upgrade/js/frameworks.js';
+import { planReact, type ReactHop } from '../upgrade/js/react.js';
+import { JS_REPORT_MD, JsUpgradeError, runJsUpgrade, type Framework, type JsUpgradeReport } from '../upgrade/js/loop.js';
 import { chooseNode, discoverNodeRuntimes, type NodeRuntime } from '../upgrade/js/node.js';
 import { readJsProject, type JsProject } from '../upgrade/js/project.js';
 import { npmRegistry, projectRegistry } from '../upgrade/js/registry.js';
@@ -172,22 +174,27 @@ export async function runUpgradeRun(options: UpgradeRunOptions): Promise<Upgrade
 // ---- Angular (ADR-0050) ---------------------------------------------------
 
 export interface JsTarget {
-  framework: 'angular';
+  framework: 'angular' | 'react';
   major: number;
 }
 
-/** `angular@19`, `angular-19`, `angular19`; null for a Spring Boot target. */
+/** `angular@19`, `react-19`, `react19`; null for a Spring Boot target. */
 export function parseJsTarget(to: string): JsTarget | null {
-  const match = /^angular[@-]?(\d{1,3})$/i.exec(to.trim());
-  return match ? { framework: 'angular', major: Number(match[1]) } : null;
+  const match = /^(angular|react)[@-]?(\d{1,3})$/i.exec(to.trim());
+  return match ? { framework: match[1]!.toLowerCase() as JsTarget['framework'], major: Number(match[2]) } : null;
 }
 
-/** The folder holding the Angular app's package.json: the repository, or one at most two levels down. */
-export function angularDir(repoPath: string, dir?: string): string {
+function frameworkOf(target: JsTarget): Framework<ReactHop> | Framework<AngularHop> {
+  return target.framework === 'react' ? REACT : ANGULAR;
+}
+
+/** The folder holding the app's package.json: the repository, or one at most two levels down. */
+export function angularDir(repoPath: string, dir?: string, core = '@angular/core'): string {
   if (dir !== undefined) return resolve(repoPath, dir);
+  const pattern = new RegExp(`"${core.replace(/[/@]/g, '\\$&')}"\\s*:`);
   const hasAngular = (path: string) => {
     try {
-      return /"@angular\/core"\s*:/.test(readFileSync(join(path, 'package.json'), 'utf8'));
+      return pattern.test(readFileSync(join(path, 'package.json'), 'utf8'));
     } catch {
       return false;
     }
@@ -202,21 +209,51 @@ export function angularDir(repoPath: string, dir?: string): string {
     if (hasAngular(child)) return child;
     for (const grandchild of children(child)) if (hasAngular(grandchild)) return grandchild;
   }
-  throw new UpgradeError(`no package.json with @angular/core in ${repoPath} or two levels below it; pass --dir.`);
+  throw new UpgradeError(`no package.json with ${core} in ${repoPath} or two levels below it; pass --dir.`);
 }
 
-export async function runAngularPlan(repo: string | undefined, target: JsTarget, dir?: string): Promise<Awaited<ReturnType<typeof planAngular>>> {
+export async function runAngularPlan(repo: string | undefined, target: JsTarget, dir?: string): Promise<unknown> {
   const repoPath = resolve(repo ?? '.');
-  const projectDir = angularDir(repoPath, dir);
+  const framework = frameworkOf(target);
+  const projectDir = angularDir(repoPath, dir, framework.core);
   const project = readJsProject(projectDir)!;
   const registry = projectRegistry(projectDir);
   info(`upgrade: reading ${registry} for the releases of ${project.dependencies.length} dependencies (package names only)`);
-  const planned = await planAngular(project, target.major, npmRegistry(registry)).catch((error: unknown) => {
+  const where = relative(repoPath, projectDir) || '.';
+  const fail = (error: unknown) => {
     throw error instanceof JsUpgradeError ? new UpgradeError(error.message) : error;
-  });
+  };
+  if (target.framework === 'react') {
+    const planned = await planReact(project, target.major, npmRegistry(registry)).catch(fail);
+    if (planned === null) throw new UpgradeError(`react is not installed in ${projectDir}/node_modules; install the project's dependencies first.`);
+    print(renderReactPlan(planned, project, where));
+    return planned;
+  }
+  const planned = await planAngular(project, target.major, npmRegistry(registry)).catch(fail);
   if (planned === null) throw new UpgradeError(`@angular/core is not installed in ${projectDir}/node_modules; install the project's dependencies first.`);
-  print(renderAngularPlan(planned, discoverNodeRuntimes(), project, relative(repoPath, projectDir) || '.'));
+  print(renderAngularPlan(planned, discoverNodeRuntimes(), project, where));
   return planned;
+}
+
+export function renderReactPlan(planned: NonNullable<Awaited<ReturnType<typeof planReact>>>, project: JsProject, where: string): string {
+  const { facts, hops } = planned;
+  const lines = [`React ${facts.react} → ${hops.at(-1)?.to ?? facts.major} (${where}, ${project.packageManager}), one major at a time:`, ''];
+  if (hops.length === 0) lines.push('  already there; nothing to do.');
+  for (const hop of hops) {
+    lines.push(`${hop.from} → ${hop.to} (${hop.landing})`);
+    for (const entry of hop.set) lines.push(`  set    ${entry.name} ${entry.from} → ${entry.to}`);
+    for (const codemod of hop.codemods) lines.push(`  run    ${codemod.what}`);
+    if (hop.rootApi) lines.push('  edit   ReactDOM.render / hydrate → createRoot / hydrateRoot in the entry files');
+    for (const companion of hop.companions) lines.push(`  move   ${companion.name} ${companion.from} → ${companion.to}`);
+    for (const held of hop.held) lines.push(`  held   ${held.name} ${held.version}: no release supports React ${hop.to}${held.peer ? ` (newest asks for ${held.peer})` : ''}`);
+    lines.push('');
+  }
+  if (facts.reactScripts !== null) lines.push(`Create React App (react-scripts ${facts.reactScripts}) is no longer maintained; moving it to Vite is a separate step.`);
+  if (facts.next !== null) lines.push(`Next.js ${facts.next}: its own majors move React too; upgrade Next.js rather than React directly.`);
+  const runner = testRunnerOf(project);
+  lines.push(runner === null ? 'No test runner found: only the build will vouch for each hop.' : `Tests: ${runner}. A hop is kept only if every test that passed before still passes.`);
+  lines.push(`Run it: stratigraph upgrade run --to react@${hops.at(-1)?.to ?? facts.major}${where === '.' ? '' : ` --dir ${where}`}`);
+  return lines.join('\n');
 }
 
 export function renderAngularPlan(planned: NonNullable<Awaited<ReturnType<typeof planAngular>>>, runtimes: NodeRuntime[], project: JsProject, where: string): string {
@@ -225,7 +262,7 @@ export function renderAngularPlan(planned: NonNullable<Awaited<ReturnType<typeof
   const runner = testRunnerOf(project);
   for (const hop of planned.hops) {
     const node = chooseNode(runtimes, [hop.node.target, hop.node.current ?? '*']);
-    lines.push(`${hop.from} → ${hop.to} (${hop.core}) — Node ${node ? node.version : `${hop.node.target}: NOT INSTALLED`}`);
+    lines.push(`${hop.from} → ${hop.to} (${hop.landing}) — Node ${node ? node.version : `${hop.node.target}: NOT INSTALLED`}`);
     lines.push(`  ng update ${hop.update.join(' ')}`);
     for (const companion of hop.companions) {
       lines.push(`  move   ${companion.name} ${companion.from} → ${companion.to}${companion.alsoNeeds.length ? ` (also asks for ${companion.alsoNeeds.join(', ')})` : ''}`);
@@ -262,15 +299,16 @@ export interface AngularRunOptions {
 
 export async function runAngularRun(options: AngularRunOptions): Promise<JsUpgradeReport> {
   const repoPath = resolve(options.repo ?? '.');
-  const dir = angularDir(repoPath, options.dir);
+  const framework = frameworkOf(options.target);
+  const dir = angularDir(repoPath, options.dir, framework.core);
   if (options.ai !== undefined && options.ai !== 'claude-code') throw new UpgradeError(`unknown --ai "${options.ai}"; supported: claude-code`);
-  warn('upgrade: this installs packages and builds the project, one Angular major at a time. Work happens on a new branch; nothing is pushed.');
+  warn(`upgrade: this installs packages and builds the project, one ${framework.title} major at a time. Work happens on a new branch; nothing is pushed.`);
   if (options.ai === 'claude-code') {
     warn("upgrade: --ai claude-code: the Claude Code CLI will read and edit this repository's source under your Claude account. Source code leaves this machine for the model. Every change it makes is rebuilt and kept only if the build improves.");
   }
   const timeoutMs = (options.buildTimeoutMinutes ?? 30) * 60000;
   try {
-    const report = await runAngularUpgrade({
+    const report = await runJsUpgrade(framework as Framework, {
       repoPath,
       dir,
       targetMajor: options.target.major,
@@ -285,13 +323,14 @@ export async function runAngularRun(options: AngularRunOptions): Promise<JsUpgra
       maxMinutes: options.maxMinutes ?? 240,
       attempts: options.attempts ?? 2,
       buildArgs: (options.buildArgs ?? '').split(/\s+/).filter(Boolean),
+      preferNode: process.versions.node,
       branch: options.branch,
       log: info,
     });
     print('');
     print(`upgrade: ${report.status} — see ${JS_REPORT_MD} on branch ${report.branch}`);
     for (const hop of report.hops.filter((h) => h.status !== 'not-started')) {
-      print(`  Angular ${hop.to}: ${hop.status}${hop.problems.length > 0 ? `, ${hop.problems.length} error(s) left` : ''}${hop.regressed.length > 0 ? `, ${hop.regressed.length} test(s) now fail` : ''}`);
+      print(`  ${report.title} ${hop.to}: ${hop.status}${hop.problems.length > 0 ? `, ${hop.problems.length} error(s) left` : ''}${hop.regressed.length > 0 ? `, ${hop.regressed.length} test(s) now fail` : ''}`);
     }
     printFeedback('upgrade');
     return report;

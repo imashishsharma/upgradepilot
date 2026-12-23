@@ -364,18 +364,18 @@ export function buildProgram(): Command {
 
   const upgrade = program
     .command('upgrade')
-    .description('upgrade Spring Boot or Angular: the framework\'s own tooling, known fixes, an opt-in AI loop, and a report of what needs you');
+    .description('upgrade Spring Boot, Angular or React: the framework\'s own tooling, known fixes, an opt-in AI loop, and a report of what needs you');
 
   upgrade
     .command('plan [repo]')
     .description('read the project and say what an upgrade will meet; no build (Angular reads the npm registry)')
-    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0) or angular@<major>', '3.5')
-    .option('--dir <path>', 'Angular: the folder holding package.json (default: found)')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0), angular@<major> or react@<major>', '3.5')
+    .option('--dir <path>', 'Angular or React: the folder holding package.json (default: found)')
     .action(async (repo: string | undefined, options: { to: string; dir?: string }) => {
       const js = parseJsTarget(options.to);
       if (js !== null) {
         const planned = await runAngularPlan(repo ?? overrides(program).repo, js, options.dir);
-        if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan-angular/1', ...planned });
+        if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-plan-js/1', ...(planned as object) });
         return;
       }
       const plan = runUpgradePlan({ repo: repo ?? overrides(program).repo, to: options.to });
@@ -385,8 +385,8 @@ export function buildProgram(): Command {
   upgrade
     .command('run [repo]')
     .description('upgrade on a new branch; keeps only changes that leave fewer failures and no newly red test')
-    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0) or angular@<major>', '3.5')
-    .option('--dir <path>', 'Angular: the folder holding package.json (default: found)')
+    .option('--to <version>', 'target: a Spring Boot line (3.5, 4.0), angular@<major> or react@<major>', '3.5')
+    .option('--dir <path>', 'Angular or React: the folder holding package.json (default: found)')
     .option('--ai <fixer>', 'let an AI attempt what known fixes cannot: claude-code (sends source to the model)')
     .option('--ai-budget <usd>', 'spending cap per AI attempt, in US dollars (default 5)')
     .option('--ai-model <model>', 'model for the AI fixer')
@@ -442,7 +442,7 @@ export function buildProgram(): Command {
             branch: options.branch,
             buildTimeoutMinutes: parsePositiveInt('--build-timeout', options.buildTimeout),
           });
-          if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-angular/1', ...report });
+          if (outputFormat() === 'json') printJson({ format: 'stratigraph-upgrade-js/1', ...report });
           if (report.status !== 'upgraded') throw new GateError(`upgrade ${report.status}: see upgrade-report.md on ${report.branch}`);
           return;
         }

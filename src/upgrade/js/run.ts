@@ -29,7 +29,7 @@ export function createRunner(options: { dir: string; logDir: string; timeoutMs: 
       const child = spawn(program, args, {
         cwd: options.dir,
         // No prompts, no analytics, no colour codes in the log.
-        env: { ...env, CI: 'true', NG_CLI_ANALYTICS: 'false', FORCE_COLOR: '0', NO_COLOR: '1', npm_config_yes: 'true' },
+        env: { CI: 'true', ...env, NG_CLI_ANALYTICS: 'false', FORCE_COLOR: '0', NO_COLOR: '1', npm_config_yes: 'true' },
         stdio: ['ignore', 'pipe', 'pipe'],
         shell: process.platform === 'win32',
         detached: process.platform !== 'win32',

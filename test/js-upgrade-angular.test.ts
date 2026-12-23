@@ -134,7 +134,7 @@ describe('Angular upgrade plan', () => {
     expect(planned.facts).toEqual({ core: '16.2.0', major: 16 });
     expect(planned.hops).toHaveLength(1);
     const [hop] = planned.hops;
-    expect(hop!.core).toBe('17.3.0');
+    expect(hop!.landing).toBe('17.3.0');
     expect(hop!.update).toEqual(['@angular/core@17', '@angular/cli@17']);
     expect(hop!.node).toEqual({ target: '^18.13.0 || >=20.9.0', current: '^16.14.0 || >=18.10.0' });
     expect(hop!.companions).toEqual([{ name: 'ngx-widget', from: '1.0.0', to: '2.0.0', alsoNeeds: [] }]);

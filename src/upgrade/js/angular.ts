@@ -51,7 +51,7 @@ export interface Hop {
   from: number;
   to: number;
   /** The @angular/core release the hop lands on. */
-  core: string;
+  landing: string;
   /** engines.node of that release, and of the one moved from. */
   node: { target: string; current: string | null };
   /** Arguments for `ng update`. */
@@ -145,7 +145,7 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
     hops.push({
       from: semver.major(currentCore),
       to: major,
-      core: landing.version,
+      landing: landing.version,
       node: { target: landing.engines?.['node'] ?? '*', current: corePackument.versions[currentCore]?.engines?.['node'] ?? null },
       update,
       companions,
