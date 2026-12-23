@@ -66,6 +66,55 @@ export interface Subscribe {
   guarded: boolean;
   /** The returned `Subscription` is kept: assigned, pushed, or `.add`ed. */
   retained: boolean;
+  /**
+   * What the chain subscribes to, when the syntax says (absent: unknown).
+   * `long-lived` emits until stopped (form value changes, router events,
+   * timers, DOM events, a store, a Subject); `completes` ends by itself (an
+   * HttpClient request); `router` is an ActivatedRoute observable, which the
+   * router completes when the routed component is destroyed.
+   */
+  source?: 'long-lived' | 'completes' | 'router';
+  /** The syntax that decided `source`, for the finding's detail. */
+  via?: string;
+}
+
+const LONG_LIVED_MEMBERS = new Set(['valueChanges', 'statusChanges', 'asObservable']);
+const LONG_LIVED_CALLS = new Set(['interval', 'fromEvent', 'select', 'observe']);
+const ROUTE_MEMBERS = new Set(['params', 'queryParams', 'paramMap', 'queryParamMap', 'data', 'fragment', 'url']);
+
+/**
+ * Classify the observable a `subscribe` call is made on, from its syntax.
+ * Only names whose behaviour is fixed by the framework count; anything else is
+ * unknown, and an unknown source is never reported as a leak.
+ */
+export function subscribeSource(receiver: ts.Node, source: ts.SourceFile): Pick<Subscribe, 'source' | 'via'> {
+  let found: Pick<Subscribe, 'source' | 'via'> = {};
+  const visit = (node: ts.Node): void => {
+    if (found.source === 'long-lived') return;
+    if (ts.isPropertyAccessExpression(node)) {
+      const name = node.name.text;
+      const owner = node.expression.getText(source);
+      if (LONG_LIVED_MEMBERS.has(name)) found = { source: 'long-lived', via: `${owner}.${name}` };
+      else if (name === 'events' && /router/i.test(owner)) found = { source: 'long-lived', via: `${owner}.events` };
+      else if (ROUTE_MEMBERS.has(name) && /route/i.test(owner) && found.source === undefined) {
+        found = { source: 'router', via: `${owner}.${name}` };
+      }
+    }
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+      const name = ts.isIdentifier(callee) ? callee.text : ts.isPropertyAccessExpression(callee) ? callee.name.text : '';
+      if (LONG_LIVED_CALLS.has(name) && (name !== 'select' || /store/i.test(callee.getText(source)))) {
+        found = { source: 'long-lived', via: `${callee.getText(source)}(…)` };
+      } else if (name === 'timer' && node.arguments.length >= 2) {
+        found = { source: 'long-lived', via: 'timer(…, period)' };
+      } else if (ts.isPropertyAccessExpression(callee) && HTTP_METHODS.has(name) && looksLikeHttpClient(callee) && found.source === undefined) {
+        found = { source: 'completes', via: `${callee.expression.getText(source)}.${name}(…)` };
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(receiver);
+  return found;
 }
 
 /**
@@ -411,6 +460,7 @@ export class AngularFacts {
             line: lineOf(source, node.expression.name),
             guarded: isGuarded(node.expression.expression),
             retained: isRetained(node),
+            ...subscribeSource(node.expression.expression, source),
           });
         }
         const verb = HTTP_METHODS.get(name);

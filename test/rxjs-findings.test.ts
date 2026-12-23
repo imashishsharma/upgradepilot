@@ -29,9 +29,14 @@ interface Site {
   line: number;
   guarded: boolean;
   retained: boolean;
+  source?: string | undefined;
+  via?: string | undefined;
 }
 
-/** A component class with one member that subscribes. */
+/**
+ * A component class with one member that subscribes. Sites subscribe to a
+ * long-lived source (a form's valueChanges) unless they say otherwise.
+ */
 function component(options: {
   name: string;
   sites: Site[];
@@ -51,7 +56,7 @@ function component(options: {
       name: options.name,
       parent: { kind: 'package', fqn: 'src/app' },
       file,
-      ...(options.attrs ? { attrs: options.attrs } : {}),
+      attrs: { angular: 'Component', ...options.attrs },
     },
     {
       v: 1,
@@ -61,7 +66,7 @@ function component(options: {
       name: 'ngOnInit',
       parent: { kind: 'class', fqn: classFqn },
       file,
-      attrs: { rxjsSubscribes: options.sites },
+      attrs: { rxjsSubscribes: options.sites.map((site) => ({ source: 'long-lived', via: 'this.form.valueChanges', ...site })) },
     },
   ];
   if (options.hasDestroyHook === true) {
@@ -91,6 +96,18 @@ function findings(): Array<{ title: string; severity: string; authored_by: strin
 }
 
 describe('recordRxjsFindings', () => {
+  it('says nothing when the source completes, is closed by the router, or is unknown', () => {
+    write(component({ name: 'Http', sites: [{ line: 5, guarded: false, retained: false, source: 'completes', via: 'this.http.get(…)' }] }));
+    write(component({ name: 'Routed', sites: [{ line: 6, guarded: false, retained: false, source: 'router', via: 'this.route.params' }] }));
+    write(component({ name: 'Unknown', sites: [{ line: 7, guarded: false, retained: false, source: undefined, via: undefined }] }));
+    expect(recordRxjsFindings(db, RUN)).toMatchObject({ leaks: 0, sites: 3 });
+  });
+
+  it('says nothing for a service: provided in root, it is never destroyed', () => {
+    write(component({ name: 'AuthService', attrs: { angular: 'Injectable' }, sites: [{ line: 9, guarded: false, retained: false }] }));
+    expect(recordRxjsFindings(db, RUN)).toMatchObject({ leaks: 0, sites: 1 });
+  });
+
   it('reports a subscription with no operator, no handle and no hook', () => {
     write(
       component({
@@ -103,7 +120,7 @@ describe('recordRxjsFindings', () => {
     expect(result).toMatchObject({ leaks: 1, sites: 1 });
 
     const [finding] = findings();
-    expect(finding?.title).toContain('subscribes without a way to unsubscribe');
+    expect(finding?.title).toBe('OrderList.ngOnInit subscribes to this.form.valueChanges without a way to unsubscribe (line 21)');
     // Algorithm-authored, so `authored_by` alone says no model was involved.
     expect(finding?.authored_by).toBe('algorithm');
     expect(finding?.severity).toBe('medium');

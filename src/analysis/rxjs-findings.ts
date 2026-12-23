@@ -24,7 +24,13 @@ interface SubscribeSite {
   line: number;
   guarded: boolean;
   retained: boolean;
+  /** What is subscribed to, when the extractor could tell from the syntax. */
+  source: string | null;
+  via: string | null;
 }
+
+/** Classes with a lifecycle a subscription can outlive. A root service lives as long as the app. */
+const DESTROYABLE = new Set(['Component', 'Directive']);
 
 /** One reported leak, carried on the result so the report needs no second query. */
 export interface RxjsLeak {
@@ -97,26 +103,35 @@ export function recordRxjsFindings(db: Db, runId: number): RxjsFindings {
         member.parent_id === null
           ? undefined
           : (db
-              .prepare(`SELECT id, fqn, name, kind FROM node WHERE id = ?`)
+              .prepare(`SELECT id, fqn, name, kind, attrs FROM node WHERE id = ?`)
               .get(member.parent_id) as
-              | { id: number; fqn: string; name: string; kind: string }
+              | { id: number; fqn: string; name: string; kind: string; attrs: string | null }
               | undefined);
       if (owner === undefined || owner.kind !== 'class') continue;
+      // A component or directive is destroyed and can be retained by what it
+      // subscribed to; a service provided in root is never destroyed, so the
+      // same subscription costs nothing.
+      const role = owner.attrs ? (JSON.parse(owner.attrs) as Record<string, unknown>)['angular'] : undefined;
+      if (typeof role !== 'string' || !DESTROYABLE.has(role)) continue;
 
       const destroyable = hasDestroyHook.get(runId, owner.id) !== undefined;
       if (destroyable) continue;
 
       for (const site of sites) {
         if (site.guarded || site.retained) continue;
+        // Only a source known to emit until stopped is a leak. An HttpClient
+        // request completes; an ActivatedRoute observable is completed by the
+        // router; an unknown source may well complete. Reporting those was
+        // most of what this rule said, and almost none of it was true.
+        if (site.source !== 'long-lived') continue;
 
         const leak: RxjsLeak = {
-          title: `${owner.name}.${member.name} subscribes without a way to unsubscribe`,
+          title: `${owner.name}.${member.name} subscribes to ${site.via ?? 'a long-lived source'} without a way to unsubscribe (line ${site.line})`,
           detail:
-            `${member.fqn} calls subscribe at ${member.path ?? 'an unknown file'}:${site.line}. ` +
-            `The chain applies no lifetime operator (takeUntil, takeUntilDestroyed, take, ` +
-            `first), the returned Subscription is not kept, and ${owner.fqn} declares no ` +
-            `ngOnDestroy — so nothing in this class can end the subscription. If the source ` +
-            `outlives the component, the component is retained with it.`,
+            `${member.fqn} subscribes to ${site.via ?? 'a long-lived source'} at ${member.path ?? 'an unknown file'}:${site.line}. ` +
+            `That source emits until it is stopped. The chain applies no lifetime operator (takeUntil, ` +
+            `takeUntilDestroyed, take, first), the returned Subscription is not kept, and ${owner.fqn} declares no ` +
+            `ngOnDestroy — so the ${role.toLowerCase()} is kept alive by the subscription after Angular destroys it.`,
           file: member.path,
           line: site.line,
         };
@@ -149,7 +164,7 @@ function parseSites(attrs: string): SubscribeSite[] {
 
   return sites.flatMap((entry) => {
     if (typeof entry !== 'object' || entry === null) return [];
-    const { line, guarded, retained } = entry as Record<string, unknown>;
+    const { line, guarded, retained, source, via } = entry as Record<string, unknown>;
     if (typeof line !== 'number') return [];
     return [
       {
@@ -158,6 +173,8 @@ function parseSites(attrs: string): SubscribeSite[] {
         // and unknown must not become an accusation — so it reads as guarded.
         guarded: guarded !== false,
         retained: retained !== false,
+        source: typeof source === 'string' ? source : null,
+        via: typeof via === 'string' ? via : null,
       },
     ];
   });
