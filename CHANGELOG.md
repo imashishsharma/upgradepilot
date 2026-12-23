@@ -97,6 +97,24 @@ formats are `upgradepilot-*`. That is why this is a major version.
   - A JUnit display name is the same test as its method.
   - CORS credentials with a wildcard origin is a decision.
   - Recognised failure categories are fixed before the catch-all.
+  - Gradle 8 build-script removals are a known fix: a report's `enabled`
+    becomes `required`, TestReport's `destinationDir`/`reportOn` become
+    `destinationDirectory`/`testResults`, and a configuration used as a
+    dependency becomes `files(...)`.
+  - Each build-script problem gets its own AI attempts. Gradle stops at the
+    first problem, so the next one in the same file is a new problem.
+  - An AI commit with no recognised category is named after the failure.
+  - A Gradle distribution or an OpenRewrite artifact that failed to download
+    is fetched into its cache before the retry.
+- The Angular upgrade:
+  - Framework packages that `ng update` moved past `@angular/core` are put
+    back on core's release.
+  - TypeScript, zone.js and rxjs are moved into the peer ranges of the new
+    compiler.
+  - A library is moved only to releases the other installed packages' peer
+    ranges allow.
+  - A run refuses to start from `node_modules` that do not match
+    `package.json`.
 
 ## [2.2.1] — 2026-11-01
 
