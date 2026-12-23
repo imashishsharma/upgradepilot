@@ -10,6 +10,24 @@ schema carries a `user_version` and is migrated forward, and every JSON
 document carries `format`, which moves only for a change a parser could trip
 over.
 
+## [Unreleased]
+
+### Added
+
+- `upgrade run --start <command> --start-url <url>`: a Spring Boot run is
+  green only if the application starts. A start that fails is a failure the
+  loop works on ([ADR-0052](docs/adr/0052-an-upgrade-is-green-only-if-the-application-starts.md)).
+  Without `--start`, the report says start-up was not checked.
+- Known fix: `spring.profiles.include` in a profile-specific file, which
+  Spring Boot 2.4+ refuses at start-up, moves to a profile group on
+  `application.yml`.
+
+### Fixed
+
+- The Angular upgrade names the library behind "does not appear to be an
+  NgModule class" (a View Engine library Angular 16 no longer compiles), so
+  its Ivy release is tried.
+
 ## [3.0.0] — 2026-12-24
 
 A new name, UpgradePilot, for what the tool now does: upgrade, secure and

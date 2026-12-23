@@ -6,7 +6,7 @@
  */
 
 import { mkdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { delimiter, join } from 'node:path';
 
 import { info, warn } from '../log.js';
 import type { BuildLog } from './build-log.js';
@@ -29,6 +29,7 @@ import {
   untracked,
 } from './git.js';
 import { KNOWN_FIXES, type Classified } from './known-fixes.js';
+import { startsUp, type StartCheck, type StartResult } from './start-check.js';
 import { tidyEdit } from './tidy.js';
 import { failedArtifactDownloads, failedWrapperDownloads, seedGradleWrapper, seedRewriteCache } from './rewrite-cache.js';
 import type { Maven, MavenResult } from './maven.js';
@@ -62,6 +63,9 @@ export interface RunOptions {
   rewriteSpring?: string | undefined;
   /** Maven or Gradle; detected from the repository when omitted. */
   tool?: BuildTool | undefined;
+  /** How the application starts, checked once it builds with nothing left but decisions. */
+  start?: StartCheck | undefined;
+  startsUp?: typeof startsUp;
   now?: () => number;
 }
 
@@ -72,6 +76,8 @@ export interface BuildState {
   tests: Map<string, TestResult>;
   diff: TestDiff;
   failures: Classified[];
+  /** Whether the application started, when that was checked. */
+  start?: StartResult | undefined;
 }
 
 export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
@@ -236,7 +242,18 @@ export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
     const log = readRun(tool, result, repoPath);
     const tests = readTestReports(repoPath);
     const diff = diffTests(baselineTests, tests);
-    return { label, result, log, tests, diff, failures: classify(log, diff, repoPath) };
+    const failures = classify(log, diff, repoPath);
+    // Built, and nothing left but decisions: does it start? Tests rarely load
+    // the profiles a real start does (Boot 2.4's profile-specific keys).
+    if (options.start === undefined || !log.success || failures.some((failure) => failure.category.disposition !== 'decision')) {
+      return { label, result, log, tests, diff, failures };
+    }
+    const javaEnv = { ...process.env, JAVA_HOME: options.targetJavaHome, PATH: `${join(options.targetJavaHome, 'bin')}${delimiter}${process.env['PATH'] ?? ''}` };
+    const startLog = join(logDir, `${label}-start.log`);
+    const start = await (options.startsUp ?? startsUp)(options.start, repoPath, javaEnv, startLog);
+    info(`upgrade: ${label}: ${start.ok ? 'the application starts' : `the application does not start (${start.reason})`}`);
+    if (!start.ok) failures.push(startFailure(start, startLog));
+    return { label, result, log, tests, diff, failures, start };
   };
 
   let state = await evaluate('build-1');
@@ -386,6 +403,13 @@ export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
   if (outOfBudget() && !isParity(state)) {
     report.notes.push(`Stopped at the budget (${report.builds} builds, ${Math.round((now() - started) / 60000)} min).`);
   }
+  if (options.start === undefined) {
+    report.notes.push('Start-up was not checked: a green build and green tests do not prove the application starts. Pass --start and --start-url to check it.');
+  } else if (state.start?.ok) {
+    report.notes.push(`The application starts: \`${options.start.command}\` answered at ${options.start.url} (${state.start.seconds} s).`);
+  } else if (state.start !== undefined) {
+    report.notes.push(`The application does not start: ${state.start.reason}.`);
+  }
   // What decides the status is what causes the failures, not their consequences.
   const deciding = state.failures.filter((failure) => !failure.category.consequence);
   const status = isParity(state)
@@ -464,7 +488,23 @@ async function withNetworkRetry(maven: Maven, args: string[], label: string, bef
 }
 
 function isParity(state: BuildState): boolean {
-  return state.log.success && atParity(state.diff);
+  return state.log.success && atParity(state.diff) && state.start?.ok !== false;
+}
+
+/** A start that failed, as a failure the loop can categorise and work on. */
+export function startFailure(start: StartResult, logPath: string): Classified {
+  let causes: string[] = [];
+  try {
+    causes = readFileSync(logPath, 'utf8')
+      .split('\n')
+      .filter((line) => /Caused by|APPLICATION FAILED|Application run failed|Exception:|Description:|Reason:/.test(line))
+      .map((line) => line.trim().slice(0, 400))
+      .slice(0, 12);
+  } catch {
+    // no log
+  }
+  const text = [`the application does not start: ${start.reason}`, ...causes].join('\n');
+  return { category: categoriseText(text), text };
 }
 
 /** The failures to work on: build errors, then baseline-green tests that are red now. */
@@ -569,7 +609,7 @@ function importErrors(state: BuildState): number {
     : 0;
 }
 
-function score(state: BuildState): [number, number, number, number, number, number, number, number] {
+function score(state: BuildState): [number, number, number, number, number, number, number, number, number] {
   // Among failing builds, the one that got further through the lifecycle is better.
   const further = state.log.success ? 0 : -state.log.goals;
   // ...and, stopped while evaluating the build script, further down it.
@@ -584,6 +624,7 @@ function score(state: BuildState): [number, number, number, number, number, numb
     // javac's own total when it stopped listing at 100.
     Math.max(state.log.failures.length, state.log.compileErrorTotal ?? 0),
     state.diff.regressed.length + state.diff.missing.length,
+    state.start?.ok === false ? 1 : 0,
   ];
 }
 

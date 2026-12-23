@@ -25,6 +25,7 @@ import {
   renameArtifact,
   setProperty,
 } from './pom.js';
+import { profileGroups } from './spring-config.js';
 import type { TestResult } from './test-reports.js';
 
 export interface Classified {
@@ -551,7 +552,42 @@ const gradleJavaLevel: KnownFix = {
   },
 };
 
+/** spring.profiles.include in a profile-specific file → a profile group on the main file (spring-config.ts). */
+const profileSpecificConfig: KnownFix = {
+  id: 'profile-specific-config',
+  categories: ['profile-specific-config'],
+  tools: ['maven', 'gradle'],
+  attempt: async (context) => {
+    if (failuresOf(context, 'profile-specific-config').length === 0) return null;
+    const configs = git(context.repoPath, ['ls-files', '-z', '*application.yml', '*application.yaml', '*application-*.yml', '*application-*.yaml'])
+      .split('\0')
+      .filter((path) => path !== '' && !/(^|\/)src\/test\//.test(path));
+    const byDir = new Map<string, string[]>();
+    for (const path of configs) {
+      const dir = path.slice(0, path.lastIndexOf('/') + 1);
+      byDir.set(dir, [...(byDir.get(dir) ?? []), path]);
+    }
+    const changed: string[] = [];
+    const notes: string[] = [];
+    for (const paths of byDir.values()) {
+      const files = Object.fromEntries(paths.flatMap((path) => {
+        const text = readText(context.repoPath, path);
+        return text === null ? [] : [[path, text]];
+      }));
+      const result = profileGroups(files);
+      if (result === null) continue;
+      for (const [path, text] of Object.entries(result.files)) writeFileSync(join(context.repoPath, path), text);
+      changed.push(...result.changed);
+      notes.push(...result.notes);
+    }
+    if (changed.length === 0) return null;
+    const extra = notes.length > 0 ? `; spring.profiles.active removed from ${notes.length} file(s) where Spring Boot ignored it` : '';
+    return { description: `move spring.profiles.include from profile-specific files to profile groups in application.yml${extra}`, changed };
+  },
+};
+
 export const KNOWN_FIXES: KnownFix[] = [
+  profileSpecificConfig,
   gradleWrapper,
   gradleRemovedDsl,
   gradleJavaLevel,

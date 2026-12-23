@@ -59,6 +59,7 @@ the code when it is incidental. Either way, before the commit.
 | [0049](0049-security-scan-and-safe-fixes.md) | Security: scan code, config and dependencies; fix only what cannot change behaviour | accepted |
 | [0050](0050-angular-upgrade-one-major-at-a-time.md) | Angular upgrades, one major at a time, with the registry as the source of truth | accepted |
 | [0051](0051-react-upgrades-and-the-shared-js-loop.md) | React upgrades, and one loop for every JS framework | accepted |
+| [0052](0052-an-upgrade-is-green-only-if-the-application-starts.md) | An upgrade is green only if the application starts (opt-in `--start`) | accepted |
 
 Format: context, decision, alternatives considered (with why each was rejected),
 consequences — including the costs, not only the benefits.

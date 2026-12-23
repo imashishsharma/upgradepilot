@@ -53,6 +53,10 @@ export interface UpgradeRunOptions extends UpgradeCommandOptions {
   buildTimeoutMinutes?: number | undefined;
   rewriteSpring?: string | undefined;
   rewritePlugin?: string | undefined;
+  /** How the application starts locally, and a URL that answers once it has. */
+  start?: string | undefined;
+  startUrl?: string | undefined;
+  startTimeoutMinutes?: number | undefined;
 }
 
 /** A fixed recipe line needs no network; 4.1, 4.2 and `latest` read Boot's releases from Maven Central. */
@@ -159,6 +163,10 @@ export async function runUpgradeRun(options: UpgradeRunOptions): Promise<Upgrade
     branch: options.branch,
     rewriteSpring: options.rewriteSpring,
     rewritePlugin: options.rewritePlugin,
+    start:
+      options.start !== undefined && options.startUrl !== undefined
+        ? { command: options.start, url: options.startUrl, timeoutMs: (options.startTimeoutMinutes ?? 5) * 60000 }
+        : undefined,
   });
 
   print('');

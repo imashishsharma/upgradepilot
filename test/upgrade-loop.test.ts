@@ -149,6 +149,44 @@ describe('upgrade run', () => {
     expect(md).toContain('Failed before and still fail');
   });
 
+  it('is green only when the application starts: a profile key Boot 2.4 refuses is moved, then it starts', async () => {
+    const config = 'src/main/resources/config/';
+    const repo = repoWith({
+      'pom.xml': POM('2.7.1'),
+      [`${config}application.yml`]: 'spring:\n  profiles:\n    active: dev\n',
+      [`${config}application-dev.yml`]: 'spring:\n  profiles:\n    include:\n      - swagger\nserver:\n  port: 8080\n',
+    });
+    const maven = fakeMaven(repo, () => ({ build: 'ok', tests: { boots: 'passed' } }), () => writeFileSync(join(repo, 'pom.xml'), POM('3.5.6')), []);
+    const starts: string[] = [];
+    const startsUp = async (_check: unknown, cwd: string, env: NodeJS.ProcessEnv, logPath: string) => {
+      starts.push(env['JAVA_HOME']!);
+      const refused = readFileSync(join(cwd, config, 'application-dev.yml'), 'utf8').includes('include');
+      writeFileSync(
+        logPath,
+        refused
+          ? "ERROR org.springframework.boot.SpringApplication -- Application run failed\norg.springframework.boot.context.config.InvalidConfigDataPropertyException: Property 'spring.profiles.include[0]' imported from location 'class path resource [config/application-dev.yml]' is invalid in a profile specific resource\n"
+          : 'Started App in 4.2 seconds\n',
+      );
+      return refused ? { ok: false, reason: 'the start command exited (status 1)', seconds: 3 } : { ok: true, reason: 'answered 200', seconds: 5 };
+    };
+
+    const report = await runUpgrade({ ...options(repo, maven), start: { command: './mvnw spring-boot:run', url: 'http://localhost:8080/', timeoutMs: 1000 }, startsUp });
+
+    expect(report.status).toBe('parity');
+    expect(starts).toEqual(['/jdk', '/jdk']);
+    expect(report.commits.map((commit) => commit.subject)).toContain('move spring.profiles.include from profile-specific files to profile groups in application.yml');
+    expect(readFileSync(join(repo, config, 'application.yml'), 'utf8')).toBe('spring:\n  profiles:\n    active: dev\n    group:\n      dev:\n        - swagger\n');
+    expect(report.notes.some((note) => note.startsWith('The application starts: `./mvnw spring-boot:run`'))).toBe(true);
+  });
+
+  it('says start-up was not checked when no start command was given', async () => {
+    const repo = repoWith({ 'pom.xml': POM('2.7.1') });
+    const maven = fakeMaven(repo, () => ({ build: 'ok', tests: { boots: 'passed' } }), () => writeFileSync(join(repo, 'pom.xml'), POM('3.5.6')), []);
+    const report = await runUpgrade(options(repo, maven));
+    expect(report.status).toBe('parity');
+    expect(report.notes.some((note) => note.startsWith('Start-up was not checked'))).toBe(true);
+  });
+
   it('stops on a decision, with evidence and options, and attempts nothing', async () => {
     const repo = repoWith({ 'pom.xml': POM('3.2.1') });
     const fixerCalls: string[] = [];

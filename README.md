@@ -875,7 +875,14 @@ choice ([ADR-0047](docs/adr/0047-the-upgrade-agent.md)).
 upgradepilot upgrade plan --to 3.5          # read-only: versions, JDKs, and where trouble is expected, cited
 upgradepilot upgrade run --to 3.5           # recipe + known fixes + verification, on a new branch
 upgradepilot upgrade run --to 3.5 --ai claude-code   # ...and let Claude Code attempt the rest
+upgradepilot upgrade run --to latest --start "./mvnw spring-boot:run" --start-url http://localhost:8080/actuator/health
+                                            # ...green only if the application also starts
 ```
+
+Green builds and green tests do not prove that the application starts. Tests
+rarely load the profiles a real start does. With `--start`, the run is green
+only once the application answers at `--start-url`. A start that fails is
+worked on like a build error ([ADR-0052](docs/adr/0052-an-upgrade-is-green-only-if-the-application-starts.md)).
 
 What `run` does:
 

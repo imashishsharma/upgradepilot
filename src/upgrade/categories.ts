@@ -288,6 +288,15 @@ const RULES: Rule[] = [
     guidance: 'Flyway 10+ ships each database in its own module. Add org.flywaydb:flyway-database-<db>.',
   },
   {
+    id: 'profile-specific-config',
+    title: 'A profile-specific config file sets profile keys Spring Boot 2.4+ refuses there',
+    disposition: 'mechanical',
+    match: has(/is invalid in a profile specific resource/),
+    guidance:
+      'Move spring.profiles.include from application-<profile>.yml to spring.profiles.group.<profile> in ' +
+      'application.yml, and remove spring.profiles.active from the profile-specific file (it was already ignored there).',
+  },
+  {
     id: 'removed-boot-api',
     title: 'A Spring Boot class moved or was removed',
     disposition: 'mechanical',

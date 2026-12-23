@@ -413,11 +413,17 @@ export function buildProgram(): Command {
     .option('--build-timeout <minutes>', 'per build (default 30)')
     .option('--rewrite-spring <version>', 'rewrite-spring recipe version')
     .option('--rewrite-plugin <version>', 'rewrite-maven-plugin version')
+    .option('--start <command>', 'Spring Boot: how the application starts locally; the run is green only if it starts')
+    .option('--start-url <url>', 'with --start: a URL that answers once the application is up, e.g. http://localhost:8080/management/health')
+    .option('--start-timeout <minutes>', 'with --start: how long to wait for the URL (default 5)')
     .action(
       async (
         repo: string | undefined,
         options: {
           to: string;
+          start?: string;
+          startUrl?: string;
+          startTimeout?: string;
           ai?: string;
           aiBudget?: string;
           aiModel?: string;
@@ -457,9 +463,13 @@ export function buildProgram(): Command {
           if (report.status !== 'upgraded') throw new GateError(`upgrade ${report.status}: see upgrade-report.md on ${report.branch}`);
           return;
         }
+        if ((options.start === undefined) !== (options.startUrl === undefined)) throw new ConfigError('--start and --start-url go together.');
         const report = await runUpgradeRun({
           repo: repo ?? overrides(program).repo,
           to: options.to,
+          start: options.start,
+          startUrl: options.startUrl,
+          startTimeoutMinutes: parsePositiveInt('--start-timeout', options.startTimeout),
           ai: options.ai,
           aiBudgetUsd: options.aiBudget === undefined ? undefined : Number(options.aiBudget),
           aiModel: options.aiModel,
