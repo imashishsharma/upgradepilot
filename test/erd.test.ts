@@ -766,7 +766,7 @@ describe('schema drift (ADR-0037)', () => {
       db.prepare(`SELECT title FROM finding WHERE run_id = ? AND rule = 'schema-drift' ORDER BY title`).all(runId) as Array<{ title: string }>
     ).map((row) => row.title);
     expect(titles).toContain('Owner.city maps to column owner.city, which no migration creates');
-    expect(titles).toContain('Table audit_log is created by a migration and mapped by no class');
+    expect(titles).toContain('Table audit_log is created by a migration and mapped by no class in this codebase');
     const uncited = db
       .prepare(
         `SELECT COUNT(*) AS n FROM finding f WHERE f.run_id = ? AND f.rule = 'schema-drift'

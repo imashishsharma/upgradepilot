@@ -56,6 +56,7 @@ export function detectSchemaDrift(db: Db, runId: number): SchemaDrift {
       }
     };
 
+    const unmapped: typeof model.entities = [];
     for (const entity of model.entities) {
       const cls = entity.className ?? '';
       const short = cls.split('.').pop() ?? cls;
@@ -84,14 +85,25 @@ export function detectSchemaDrift(db: Db, runId: number): SchemaDrift {
         );
       } else if (!entity.elementCollection && !isJoinTable(entity.table, model.relationships, entity.columns.length)) {
         result.unmappedTables += 1;
-        record(
-          `Table ${entity.table} is created by a migration and mapped by no class`,
-          `The migrations create ${entity.table} (${site(entity)}), and no @Entity in this run ` +
-            'maps to it. It may be used through SQL, by another application, or not at all.',
-          'low',
-          [{ path: entity.path, line: entity.line }],
-        );
+        unmapped.push(entity);
       }
+    }
+
+    // One note, not one finding per table: each alone says little, and a run
+    // of them (a dependency's own entities, a schema shared with another
+    // service) buries the findings that matter.
+    if (unmapped.length > 0) {
+      const names = unmapped.map((entity) => entity.table);
+      record(
+        unmapped.length === 1
+          ? `Table ${names[0]} is created by a migration and mapped by no class in this codebase`
+          : `${unmapped.length} tables are created by migrations and mapped by no class in this codebase`,
+        `The migrations create ${names.join(', ')}, and no @Entity in this codebase's source maps to ` +
+          `${unmapped.length === 1 ? 'it' : 'them'}. A dependency's own entities, plain SQL, or another ` +
+          'application may use them; or nothing does.',
+        'low',
+        unmapped.map((entity) => ({ path: entity.path, line: entity.line })),
+      );
     }
   })();
   return result;
