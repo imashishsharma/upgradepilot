@@ -49,6 +49,24 @@ describe('resolveClasspath (ADR-0039)', () => {
     expect(result.statement).toMatch(/^typed: 1 dependency jar/);
   });
 
+  it('reads compile scope for the extractor, and everything that is loaded for security', () => {
+    const dir = repo({ 'pom.xml': '<project/>' });
+    const scopes: string[] = [];
+    for (const scope of [undefined, 'runtime'] as const) {
+      resolveClasspath({
+        repoPath: dir,
+        javaHome: null,
+        env: { HOME: join(dir, 'no-home') },
+        ...(scope ? { scope } : {}),
+        run: (_command, args) => {
+          scopes.push(args.find((arg) => arg.startsWith('-Dmdep.includeScope='))!);
+          return 1;
+        },
+      });
+    }
+    expect(scopes).toEqual(['-Dmdep.includeScope=compile', '-Dmdep.includeScope=test']);
+  });
+
   it('falls back to source-only when offline resolution fails', () => {
     const result = resolveClasspath({
       repoPath: repo({ 'pom.xml': '<project/>' }),
@@ -127,6 +145,24 @@ describe('resolveClasspath for Gradle (ADR-0039, amended)', () => {
     const { dir, home } = gradleRepo('6.0.1', true);
     const result = resolveClasspath({ repoPath: dir, javaHome: '/jdk17', env: { GRADLE_USER_HOME: home }, runtimes: [jdk(17), jdk(21)], run: () => 0 });
     expect(result.statement).toBe('source-only: Gradle 6.0.1 needs a JDK from 8 to 13, and none is installed');
+  });
+
+  it('reads compile scope for the extractor, and everything that is loaded for security', () => {
+    const dir = repo({ 'pom.xml': '<project/>' });
+    const scopes: string[] = [];
+    for (const scope of [undefined, 'runtime'] as const) {
+      resolveClasspath({
+        repoPath: dir,
+        javaHome: null,
+        env: { HOME: join(dir, 'no-home') },
+        ...(scope ? { scope } : {}),
+        run: (_command, args) => {
+          scopes.push(args.find((arg) => arg.startsWith('-Dmdep.includeScope='))!);
+          return 1;
+        },
+      });
+    }
+    expect(scopes).toEqual(['-Dmdep.includeScope=compile', '-Dmdep.includeScope=test']);
   });
 
   it('falls back to source-only when offline resolution fails', () => {

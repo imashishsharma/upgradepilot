@@ -101,7 +101,7 @@ function inventory(repoPath: string, classpathFile: string | null | undefined, l
   if (buildFiles.some((file) => file !== 'gradle.properties')) {
     let file = classpathFile ?? null;
     if (file === undefined || file === null) {
-      const resolved = resolveClasspath({ repoPath, javaHome: null, env: process.env });
+      const resolved = resolveClasspath({ repoPath, javaHome: null, env: process.env, scope: 'runtime' });
       file = resolved.file;
       if (file === null) log(`security: Java dependencies not read (${resolved.statement})`);
     }

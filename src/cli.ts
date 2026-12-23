@@ -180,7 +180,15 @@ export function buildProgram(): Command {
     .option('--fix', 'apply the fixes that cannot change behaviour, on a new branch, keeping each only if build and tests still pass')
     .option('--build-args <args>', 'extra Maven or Gradle arguments for the fix builds')
     .option('--build-timeout <minutes>', 'stop a fix build after this long (default 30)', (v) => Number(v))
-    .action(async (repo: string | undefined, options: { offline?: boolean; fix?: boolean; buildArgs?: string; buildTimeout?: number }) => {
+    .option('--start <command>', 'with --fix: how the application starts locally; each fix is kept only if it still starts')
+    .option('--start-url <url>', 'with --start: a URL that answers once the application is up, e.g. http://localhost:8080/actuator/health')
+    .option('--start-timeout <minutes>', 'with --start: how long to wait for the URL (default 5)', (v) => Number(v))
+    .action(
+      async (
+        repo: string | undefined,
+        options: { offline?: boolean; fix?: boolean; buildArgs?: string; buildTimeout?: number; start?: string; startUrl?: string; startTimeout?: number },
+      ) => {
+      if ((options.start === undefined) !== (options.startUrl === undefined)) throw new ConfigError('--start and --start-url go together.');
       const global = overrides(program);
       await runSecurity({
         ...global,
@@ -189,6 +197,9 @@ export function buildProgram(): Command {
         fix: options.fix,
         buildArgs: options.buildArgs,
         buildTimeoutMinutes: options.buildTimeout,
+        start: options.start,
+        startUrl: options.startUrl,
+        startTimeoutMinutes: options.startTimeout,
       });
     });
 

@@ -29,6 +29,12 @@ export interface ClasspathOptions {
   javaHome: string | null;
   env: NodeJS.ProcessEnv;
   timeoutMs?: number;
+  /**
+   * `compile` (default): what the extractor needs to resolve types.
+   * `runtime`: everything the application and its tests load — what ships,
+   * which is what security and dependency families must see.
+   */
+  scope?: 'compile' | 'runtime';
   /** Installed JDKs, for choosing one the project's Gradle can run on. Injectable for tests. */
   runtimes?: JavaRuntime[];
   /** Injectable for tests. */
@@ -62,7 +68,8 @@ export function resolveClasspath(options: ClasspathOptions): ClasspathResult {
       'dependency:build-classpath',
       `-Dmdep.outputFile=${output}`,
       '-Dmdep.appendOutput=true',
-      '-Dmdep.includeScope=compile',
+      // Maven's test scope includes compile, runtime and test.
+      `-Dmdep.includeScope=${options.scope === 'runtime' ? 'test' : 'compile'}`,
     ],
     repoPath,
     env,
@@ -154,7 +161,17 @@ function resolveGradleClasspath(options: ClasspathOptions): ClasspathResult {
     // --no-daemon: nothing is left running, and no daemon from an earlier
     // build answers with that build's environment (the output path was once
     // read from an env var a reused daemon still held). -D reaches the build.
-    ['--offline', '--no-daemon', '-q', '--console=plain', '-I', init, `-Dstratigraph.classpathOut=${output}`, 'stratigraphClasspath'],
+    [
+      '--offline',
+      '--no-daemon',
+      '-q',
+      '--console=plain',
+      '-I',
+      init,
+      `-Dstratigraph.classpathOut=${output}`,
+      `-Dstratigraph.configurations=${options.scope === 'runtime' ? 'runtimeClasspath,testRuntimeClasspath' : 'compileClasspath,testCompileClasspath'}`,
+      'stratigraphClasspath',
+    ],
     repoPath,
     { ...env, ...(javaHome ? { JAVA_HOME: javaHome } : {}) },
     options.timeoutMs ?? 300_000,
@@ -190,7 +207,8 @@ function resolveGradleClasspath(options: ClasspathOptions): ClasspathResult {
 }
 
 /**
- * Prints every project's resolvable compile classpath to the file named by
+ * Prints every project's resolvable classpaths (those named by
+ * stratigraph.configurations; compile by default) to the file named by
  * the stratigraph.classpathOut system property. Lenient: an artifact missing from the offline
  * cache is skipped rather than failing the whole resolution. Written for
  * Gradle 5 through 9 (tasks.register, artifactView).
@@ -199,7 +217,7 @@ const GRADLE_INIT_SCRIPT = `allprojects {
     tasks.register('stratigraphClasspath') {
         doLast {
             def out = new File(System.getProperty('stratigraph.classpathOut'))
-            ['compileClasspath', 'testCompileClasspath'].each { name ->
+            System.getProperty('stratigraph.configurations', 'compileClasspath,testCompileClasspath').split(',').each { name ->
                 def configuration = project.configurations.findByName(name)
                 if (configuration != null && configuration.canBeResolved) {
                     configuration.incoming.artifactView { lenient(true) }.files.each { file ->

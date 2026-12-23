@@ -34,6 +34,7 @@ import type { Maven } from '../upgrade/maven.js';
 import { clearTestReports, diffTests, readTestReports, type TestResult } from '../upgrade/test-reports.js';
 import { addGradleConstraint, addMavenManaged, bumpGradle, bumpMaven, hideStackTraces, secureRandom } from './edits.js';
 import { compareVersions } from './osv.js';
+import { startsUp, type StartCheck } from '../upgrade/start-check.js';
 
 export const FIX_REPORT = 'SECURITY-FIXES.md';
 
@@ -64,6 +65,8 @@ export interface Decision {
 export interface FixReport {
   branch: string;
   baselineTests: number;
+  /** Whether every kept set was also started (`--start`); why not, when it was not. */
+  startup: { checked: boolean; note: string };
   applied: Array<{ fix: Fix; sha: string | null }>;
   rejected: Array<{ fix: Fix; reason: string }>;
   decisions: Decision[];
@@ -81,6 +84,10 @@ export interface FixOptions {
   resolved?: ((repoPath: string) => Map<string, string> | null) | undefined;
   branch?: string | undefined;
   log?: (message: string) => void;
+  /** Start the application after each green set, and keep the set only if it still answers. */
+  start?: StartCheck | undefined;
+  /** Injectable for tests. */
+  startsUp?: typeof startsUp;
 }
 
 export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
@@ -92,19 +99,34 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
 
   const view = readSecurityView(options.db, options.runId);
   const tool = detectBuildTool(repoPath);
-  const { fixes, decisions } = plan(repoPath, view, tool, options.resolved?.(repoPath) ?? null);
+  // The classpath before any fix: it defines release families, and it is what side effects are measured against.
+  const before = options.resolved?.(repoPath) ?? null;
+  const { fixes, decisions } = plan(repoPath, view, tool, before);
 
   const branch = options.branch ?? 'stratigraph/security-fixes';
-  const report: FixReport = { branch, baselineTests: 0, applied: [], rejected: [], decisions, builds: 0, status: 'nothing-to-fix' };
+  const report: FixReport = {
+    branch,
+    baselineTests: 0,
+    startup: { checked: false, note: 'Start-up was not checked: pass --start and --start-url so each fix is also kept only if the application still starts.' },
+    applied: [],
+    rejected: [],
+    decisions,
+    builds: 0,
+    status: 'nothing-to-fix',
+  };
+  const start = options.start;
+  const startCheck = options.startsUp ?? startsUp;
+  let starts = 0;
+  const boots = async (label: string) => startCheck(start!, repoPath, process.env, join(logDir, `start-${label}-${(starts += 1)}.log`));
   if (tool === null) {
     report.status = 'no-build';
     return report;
   }
   if (branchExists(repoPath, branch)) throw new SecurityFixError(`branch ${branch} already exists; delete it or pass --branch.`);
   const preexisting = untracked(repoPath);
-  const start = `${currentBranch(repoPath)} ${head(repoPath).slice(0, 10)}`;
+  const from = `${currentBranch(repoPath)} ${head(repoPath).slice(0, 10)}`;
   git(repoPath, ['switch', '-q', '-c', branch]);
-  log(`security: fixing on branch ${branch} (from ${start}); ${fixes.length} fix(es) to try, ${decisions.length} decision(s) for you`);
+  log(`security: fixing on branch ${branch} (from ${from}); ${fixes.length} fix(es) to try, ${decisions.length} decision(s) for you`);
 
   const logDir = join(gitDir(repoPath), 'stratigraph-security', new Date().toISOString().replace(/[:.]/g, '-'));
   mkdirSync(logDir, { recursive: true });
@@ -137,6 +159,13 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
     }
     report.baselineTests = [...baseline.tests.values()].filter((test) => test.outcome === 'passed').length;
     log(`security: baseline ${report.baselineTests} passing test(s)`);
+    if (start !== undefined) {
+      const baselineStart = await boots('baseline');
+      report.startup = baselineStart.ok
+        ? { checked: true, note: `Every kept fix was also started with \`${start.command}\`, and ${start.url} answered.` }
+        : { checked: false, note: `Start-up could not be checked: the application does not start before any fix either (${baselineStart.reason}).` };
+      log(`security: baseline start-up ${baselineStart.ok ? 'answers' : `fails (${baselineStart.reason}); not checked for fixes`}`);
+    }
 
     // All at once, then halves of whatever breaks: n fixes cost about log n builds when most are fine.
     let lastGood = head(repoPath);
@@ -146,9 +175,40 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
       if (appliedHere.length === 0) return;
       const after = await build('fix');
       const verdict = judge(baseline.tests, after.log.success, after.tests);
+      // Green is not enough: a fix that drags another library across a major (slf4j-api 1.7 → 2.0
+      // under Logback 1.2) breaks the application at start, where tests rarely look.
+      const versions = verdict === null && options.resolved ? options.resolved(repoPath) : null;
+      const dragged = verdict === null && before !== null && versions !== null ? sideEffects(before, versions, appliedHere) : [];
+      // And the application must still start, when the project said how.
+      const startFailure = verdict === null && dragged.length === 0 && report.startup.checked ? await boots('fix') : null;
+      if (startFailure !== null && !startFailure.ok) {
+        resetTo(repoPath, lastGood, preexisting);
+        if (appliedHere.length === 1) {
+          const reason = `the application no longer starts (${startFailure.reason})`;
+          report.rejected.push({ fix: appliedHere[0]!, reason });
+          log(`security: rejected ${appliedHere[0]!.description} (${reason})`);
+          return;
+        }
+        const half = Math.ceil(appliedHere.length / 2);
+        await trySet(appliedHere.slice(0, half));
+        await trySet(appliedHere.slice(half));
+        return;
+      }
+      if (verdict === null && dragged.length > 0) {
+        resetTo(repoPath, lastGood, preexisting);
+        if (appliedHere.length === 1) {
+          const reason = `it also moves ${dragged.slice(0, 3).join(', ')}${dragged.length > 3 ? ` and ${dragged.length - 3} more` : ''}, which can break the application at start`;
+          report.rejected.push({ fix: appliedHere[0]!, reason });
+          log(`security: rejected ${appliedHere[0]!.description} (${reason})`);
+          return;
+        }
+        const half = Math.ceil(appliedHere.length / 2);
+        await trySet(appliedHere.slice(0, half));
+        await trySet(appliedHere.slice(half));
+        return;
+      }
       if (verdict === null) {
         // A pin something overrode builds green and fixes nothing: drop it, and say so.
-        const versions = appliedHere.some((fix) => fix.expect) ? (options.resolved?.(repoPath) ?? null) : null;
         const behind = (fix: Fix) =>
           fix.expect?.names.find((name) => {
             const now = versions?.get(name);
@@ -197,6 +257,22 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
     commitChanges(repoPath, `security: report (${report.status})`, preexisting);
     return report;
   }
+}
+
+/**
+ * Artifacts the fixes did not name whose major version changed: what a pin or
+ * bump dragged along through dependency resolution.
+ */
+export function sideEffects(before: Map<string, string>, after: Map<string, string>, fixes: Fix[]): string[] {
+  const named = new Set(fixes.flatMap((fix) => [...(fix.expect?.names ?? []), ...(fix.id.startsWith('dep:') ? [fix.id.slice(4)] : [])]));
+  const major = (version: string) => version.split(/[.-]/)[0];
+  const moved: string[] = [];
+  for (const [name, was] of before) {
+    const now = after.get(name);
+    if (now === undefined || named.has(name) || major(now) === major(was)) continue;
+    moved.push(`${name} ${was} → ${now}`);
+  }
+  return moved.sort();
 }
 
 /** null when `after` keeps every baseline-passing test passing and the build green. */
@@ -439,6 +515,8 @@ function render(report: FixReport): string {
     '',
     `Branch \`${report.branch}\`. ${report.builds} build(s). Every fix below was kept only because the project still built and ` +
       `all ${report.baselineTests} test(s) that passed before still passed.`,
+    '',
+    report.startup.note,
     '',
     '## Applied',
     '',

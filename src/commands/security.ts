@@ -25,7 +25,7 @@ import { dirname } from 'node:path';
 
 /** What the build resolves now, from its classpath (offline: the build just downloaded it). */
 function resolvedVersions(repoPath: string): Map<string, string> | null {
-  const result = resolveClasspath({ repoPath, javaHome: null, env: process.env });
+  const result = resolveClasspath({ repoPath, javaHome: null, env: process.env, scope: 'runtime' });
   if (result.file === null) return null;
   const versions = new Map<string, string>();
   for (const dep of mavenDependencies(repoPath, result.file, [])) {
@@ -60,6 +60,10 @@ export interface SecurityOptions extends ConfigOverrides {
   fix?: boolean | undefined;
   buildArgs?: string | undefined;
   buildTimeoutMinutes?: number | undefined;
+  /** How the application starts locally, and a URL that answers once it has. */
+  start?: string | undefined;
+  startUrl?: string | undefined;
+  startTimeoutMinutes?: number | undefined;
   /** Injectable for tests: the OSV client's fetch. */
   fetcher?: Fetch | undefined;
   quietSummary?: boolean | undefined;
@@ -91,6 +95,10 @@ export async function runSecurity(options: SecurityOptions): Promise<SecuritySca
         maven: fixRunner(config.repoPath, options),
         resolved: resolvedVersions,
         log: info,
+        start:
+          options.start !== undefined && options.startUrl !== undefined
+            ? { command: options.start, url: options.startUrl, timeoutMs: (options.startTimeoutMinutes ?? 5) * 60000 }
+            : undefined,
       });
       print(
         `security: ${report.status} — ${report.applied.length} fix(es) applied, ${report.rejected.length} rejected, ` +

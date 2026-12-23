@@ -108,6 +108,55 @@ describe('security --fix', () => {
   });
 });
 
+describe('security --fix: what a green build does not show', () => {
+  it('rejects a fix that drags another library across a major, and keeps the rest', async () => {
+    const script = () => readFileSync(join(repo, 'build.gradle'), 'utf8');
+    const resolved = () =>
+      new Map([
+        // snakeyaml 1.33 here pulls slf4j-api 2.0 through resolution: Logback 1.2 would no longer bind.
+        ['org.slf4j:slf4j-api', script().includes('org.yaml:snakeyaml:1.33') ? '2.0.17' : '1.7.30'],
+        ['org.yaml:snakeyaml-engine', script().includes('snakeyaml-engine:2.3') ? '2.3' : '2.1'],
+        ['com.acme:managed', '1.4'],
+      ]);
+    const report = await runSecurityFix({ db, runId, repoPath: repo, maven: () => build, resolved });
+    expect(report.rejected.map((entry) => [entry.fix.id, entry.reason])).toContainEqual([
+      'dep:org.yaml:snakeyaml',
+      'it also moves org.slf4j:slf4j-api 1.7.30 → 2.0.17, which can break the application at start',
+    ]);
+    expect(report.applied.map((entry) => entry.fix.id)).toContain('pin:org.yaml:snakeyaml-engine');
+    expect(script()).not.toContain('org.yaml:snakeyaml:1.33');
+  });
+});
+
+describe('security --fix: start-up', () => {
+  it('keeps a fix only if the application still starts, and says start-up was checked', async () => {
+    const script = () => readFileSync(join(repo, 'build.gradle'), 'utf8');
+    const resolved = () =>
+      new Map([
+        ['org.yaml:snakeyaml-engine', script().includes('snakeyaml-engine:2.3') ? '2.3' : '2.1'],
+        ['com.acme:managed', '1.4'],
+      ]);
+    const report = await runSecurityFix({
+      db,
+      runId,
+      repoPath: repo,
+      maven: () => build,
+      resolved,
+      start: { command: './run', url: 'http://localhost:8080/health', timeoutMs: 1000 },
+      // The pinned engine stops the application at start; nothing else does.
+      startsUp: async () =>
+        script().includes('snakeyaml-engine:2.3') ? { ok: false, reason: 'the start command exited (status 1)', seconds: 1 } : { ok: true, reason: 'answered 200', seconds: 1 },
+    });
+    expect(report.startup.checked).toBe(true);
+    expect(report.rejected.map((entry) => [entry.fix.id, entry.reason])).toContainEqual([
+      'pin:org.yaml:snakeyaml-engine',
+      'the application no longer starts (the start command exited (status 1))',
+    ]);
+    expect(report.applied.map((entry) => entry.fix.id)).toContain('dep:org.yaml:snakeyaml');
+    expect(readFileSync(join(repo, FIX_REPORT), 'utf8')).toContain('Every kept fix was also started with `./run`');
+  });
+});
+
 describe('security --fix plan: release families', () => {
   const dep = (title: string, direct: boolean, fixVersion: string, id: string): VulnerableDependencyView => ({
     title,
