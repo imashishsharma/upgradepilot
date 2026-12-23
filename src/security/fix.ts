@@ -3,10 +3,11 @@
  * behaviour, on a branch of their own, and keep each only if the project
  * still builds and every test that passed before still passes (ADR-0049).
  *
- * Fixable: a vulnerable dependency declared directly in the build file with a
- * fix in the same major line; stack traces off in production configs;
- * java.util.Random replaced by SecureRandom where it makes security values.
- * Everything else — a committed secret, CORS, a version a BOM manages, a new
+ * Fixable: a vulnerable dependency with a fix in the same major line (bumped
+ * where the build declares it, otherwise pinned, its whole release family
+ * with it); stack traces off in production configs; java.util.Random
+ * replaced by SecureRandom where it makes security values. Everything else —
+ * a committed secret, CORS, a Spring Boot or Spring Security line, a new
  * major version — is a decision, written to SECURITY-FIXES.md with the steps.
  */
 
@@ -48,8 +49,8 @@ export interface Fix {
   description: string;
   /** Applies the change to the working tree as it is now; false when it no longer applies. */
   apply: (repoPath: string) => boolean;
-  /** A pin that must show in the resolved classpath to count (something may override it). */
-  expect?: { name: string; atLeast: string };
+  /** Pins that must show in the resolved classpath to count (something may override them). */
+  expect?: { names: string[]; atLeast: string };
 }
 
 export interface Decision {
@@ -89,7 +90,7 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
 
   const view = readSecurityView(options.db, options.runId);
   const tool = detectBuildTool(repoPath);
-  const { fixes, decisions } = plan(repoPath, view, tool);
+  const { fixes, decisions } = plan(repoPath, view, tool, options.resolved?.(repoPath) ?? null);
 
   const branch = options.branch ?? 'stratigraph/security-fixes';
   const report: FixReport = { branch, baselineTests: 0, applied: [], rejected: [], decisions, builds: 0, status: 'nothing-to-fix' };
@@ -146,15 +147,17 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
       if (verdict === null) {
         // A pin something overrode builds green and fixes nothing: drop it, and say so.
         const versions = appliedHere.some((fix) => fix.expect) ? (options.resolved?.(repoPath) ?? null) : null;
-        const ineffective = appliedHere.filter((fix) => {
-          if (!fix.expect) return false;
-          const now = versions?.get(fix.expect.name);
-          return now === undefined || compareVersions(now, fix.expect.atLeast) < 0;
-        });
+        const behind = (fix: Fix) =>
+          fix.expect?.names.find((name) => {
+            const now = versions?.get(name);
+            return now === undefined || compareVersions(now, fix.expect!.atLeast) < 0;
+          });
+        const ineffective = appliedHere.filter((fix) => behind(fix) !== undefined);
         for (const fix of ineffective) {
+          const name = behind(fix)!;
           report.rejected.push({
             fix,
-            reason: versions === null ? 'the resolved version could not be checked' : `the build still resolves ${fix.expect!.name} ${versions.get(fix.expect!.name) ?? '(absent)'}: something overrides the pin`,
+            reason: versions === null ? 'the resolved version could not be checked' : `the build still resolves ${name} ${versions.get(name) ?? '(absent)'}: something overrides the pin`,
           });
         }
         resetTo(repoPath, lastGood, preexisting);
@@ -203,7 +206,43 @@ interface Planned {
   decisions: Decision[];
 }
 
-export function plan(repoPath: string, view: SecurityView, tool: BuildTool | null): Planned {
+/**
+ * Libraries whose minor releases change behaviour a test suite rarely
+ * covers (security rules, auto-configuration): moving their line is an
+ * upgrade, not a pin.
+ */
+const MINOR_IS_UPGRADE = new Set(['org.springframework.boot', 'org.springframework.security']);
+
+/** Bump a direct dependency where the build file declares it; false when it is not declared there. */
+function bumpDirect(root: string, tool: BuildTool, group: string, artifact: string, from: string, to: string): boolean {
+  const at = (file: string) => {
+    try {
+      return readFileSync(join(root, file), 'utf8');
+    } catch {
+      return null;
+    }
+  };
+  if (tool.kind === 'gradle') {
+    const edited = bumpGradle(at(tool.facts.buildFile) ?? '', at('gradle.properties'), group, artifact, from, to);
+    if (edited === null) return false;
+    writeFileSync(join(root, tool.facts.buildFile), edited.script);
+    if (edited.properties !== null) writeFileSync(join(root, 'gradle.properties'), edited.properties);
+    return true;
+  }
+  const edited = bumpMaven(at('pom.xml') ?? '', group, artifact, from, to);
+  if (edited === null) return false;
+  writeFileSync(join(root, 'pom.xml'), edited);
+  return true;
+}
+
+/**
+ * `resolved` is the build's resolved classpath before any fix (name →
+ * version), or null when it could not be read. It defines a release family:
+ * the artifacts of one group at one version (Netty's modules, Jackson's,
+ * Spring's). A family moves together or not at all, because modules of one
+ * library at different versions break at run time, which tests rarely catch.
+ */
+export function plan(repoPath: string, view: SecurityView, tool: BuildTool | null, resolved: Map<string, string> | null = null): Planned {
   const fixes: Fix[] = [];
   const decisions: Decision[] = [];
   const read = (file: string) => {
@@ -214,62 +253,89 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
     }
   };
 
+  interface Candidate {
+    dep: SecurityView['dependencies'][number];
+    coordinates: string;
+    group: string;
+    artifact: string;
+    version: string;
+    to: string;
+    editable: boolean;
+  }
+  const families = new Map<string, Candidate[]>();
+  const rest: SecurityView['dependencies'] = [];
   for (const dep of view.dependencies) {
     const [coordinates = '', version = ''] = dep.title.replace(/ \(development only\)/, '').split(/:\s/)[0]!.split(' ');
-    const isMaven = coordinates.includes(':');
     const [group, artifact] = coordinates.split(':') as [string, string];
     const to = dep.fixVersion;
+    if (!coordinates.includes(':') || tool === null || dep.disposition !== 'fixable' || to === null) {
+      rest.push(dep);
+      continue;
+    }
     const editable =
-      isMaven && tool !== null && dep.disposition === 'fixable' && dep.direct && to !== null
-        ? tool.kind === 'gradle'
-          ? bumpGradle(read(tool.facts.buildFile) ?? '', read('gradle.properties'), group, artifact, version, to) !== null
-          : bumpMaven(read('pom.xml') ?? '', group, artifact, version, to) !== null
-        : false;
-    // A transitive dependency with a same-major fix: pin it, and confirm the pin took effect.
-    if (!editable && isMaven && tool !== null && dep.disposition === 'fixable' && !dep.direct && to !== null) {
-      const because = dep.advisories.map((a) => a.id).slice(0, 2).join(', ');
-      fixes.push({
-        id: `pin:${coordinates}`,
-        description: `pin transitive ${coordinates} ${version} → ${to} (${because})`,
-        expect: { name: coordinates, atLeast: to },
-        apply: (root) => {
-          const file = tool.kind === 'gradle' ? tool.facts.buildFile : 'pom.xml';
-          return edit(root, file, (text) =>
-            tool.kind === 'gradle'
-              ? addGradleConstraint(text, group, artifact, to, because, tool.facts.kotlinDsl)
-              : addMavenManaged(text, group, artifact, to),
-          );
-        },
+      dep.direct &&
+      (tool.kind === 'gradle'
+        ? bumpGradle(read(tool.facts.buildFile) ?? '', read('gradle.properties'), group, artifact, version, to) !== null
+        : bumpMaven(read('pom.xml') ?? '', group, artifact, version, to) !== null);
+    // A direct dependency whose version a BOM manages is pinned like a transitive one; the
+    // resolved classpath shows whether the pin won.
+    const key = `${group}@${version}`;
+    families.set(key, [...(families.get(key) ?? []), { dep, coordinates, group, artifact, version, to, editable }]);
+  }
+
+  for (const [key, vulnerable] of families) {
+    const { group, version } = vulnerable[0]!;
+    const to = vulnerable.map((candidate) => candidate.to).sort(compareVersions).at(-1)!;
+    // Every artifact of the family on the classpath moves, vulnerable or not.
+    const members = new Map(vulnerable.map((candidate) => [candidate.artifact, candidate]));
+    for (const [name, at] of resolved ?? []) {
+      const [memberGroup, memberArtifact] = name.split(':') as [string, string];
+      if (memberGroup === group && at === version && !members.has(memberArtifact)) members.set(memberArtifact, null as unknown as Candidate);
+    }
+    const artifacts = [...members.keys()].sort();
+    const advisories = [...new Set(vulnerable.flatMap((candidate) => candidate.dep.advisories.map((a) => a.id)))];
+    const minorMoves = version.split('.').slice(0, 2).join('.') !== to.split('.').slice(0, 2).join('.');
+    if (MINOR_IS_UPGRADE.has(group) && minorMoves) {
+      decisions.push({
+        title: `${group} ${version} → ${to} (${artifacts.length} module(s)): ${advisories.slice(0, 3).join(', ')}${advisories.length > 3 ? ` and ${advisories.length - 3} more` : ''}`,
+        why: `${vulnerable.length} module(s) of ${group} ${version} have known vulnerabilities; the fix is in ${to}, a new minor line.`,
+        steps:
+          group === 'org.springframework.boot'
+            ? `Moving Spring Boot's own modules is a Spring Boot upgrade. Upgrade Boot (\`stratigraph upgrade plan\` shows what it takes) rather than pinning its modules.`
+            : `A new minor line of ${group} can change defaults that decide who can access what, and tests rarely cover that. Upgrade all of ${artifacts.join(', ')} together to ${to}, read the release notes for changed defaults, and test sign-in and access rules by hand.`,
       });
       continue;
     }
-    if (editable && tool !== null && to !== null) {
-      fixes.push({
-        id: `dep:${coordinates}`,
-        description: `upgrade ${coordinates} ${version} → ${to} (${dep.advisories.map((a) => a.id).slice(0, 3).join(', ')})`,
-        apply: (root) => {
-          const at = (file: string) => {
-            try {
-              return readFileSync(join(root, file), 'utf8');
-            } catch {
-              return null;
-            }
-          };
-          if (tool.kind === 'gradle') {
-            const edited = bumpGradle(at(tool.facts.buildFile) ?? '', at('gradle.properties'), group, artifact, version, to);
-            if (edited === null) return false;
-            writeFileSync(join(root, tool.facts.buildFile), edited.script);
-            if (edited.properties !== null) writeFileSync(join(root, 'gradle.properties'), edited.properties);
-            return true;
+    const label = artifacts.length === 1 ? `${group}:${artifacts[0]}` : `${group} (${artifacts.length} modules: ${artifacts.slice(0, 4).join(', ')}${artifacts.length > 4 ? ', …' : ''})`;
+    const because = advisories.slice(0, 2).join(', ');
+    const pinned = artifacts.filter((artifact) => !members.get(artifact)?.editable);
+    fixes.push({
+      id: artifacts.length === 1 && members.get(artifacts[0]!)?.editable ? `dep:${group}:${artifacts[0]}` : artifacts.length === 1 ? `pin:${group}:${artifacts[0]}` : `family:${key}`,
+      description:
+        pinned.length === 0
+          ? `upgrade ${label} ${version} → ${to} (${advisories.slice(0, 3).join(', ')})`
+          : `${artifacts.length === 1 ? 'pin transitive' : 'move'} ${label} ${version} → ${to} (${advisories.slice(0, 3).join(', ')})`,
+      ...(pinned.length > 0 ? { expect: { names: pinned.map((artifact) => `${group}:${artifact}`), atLeast: to } } : {}),
+      apply: (root) => {
+        let changed = false;
+        for (const artifact of artifacts) {
+          if (members.get(artifact)?.editable) {
+            changed = bumpDirect(root, tool!, group, artifact, version, to) || changed;
+            continue;
           }
-          const edited = bumpMaven(at('pom.xml') ?? '', group, artifact, version, to);
-          if (edited === null) return false;
-          writeFileSync(join(root, 'pom.xml'), edited);
-          return true;
-        },
-      });
-      continue;
-    }
+          const file = tool!.kind === 'gradle' ? tool!.facts.buildFile : 'pom.xml';
+          changed =
+            edit(root, file, (text) =>
+              tool!.kind === 'gradle' ? addGradleConstraint(text, group, artifact, to, because, tool!.facts.kotlinDsl) : addMavenManaged(text, group, artifact, to),
+            ) || changed;
+        }
+        return changed;
+      },
+    });
+  }
+
+  for (const dep of rest) {
+    const to = dep.fixVersion;
     decisions.push({
       title: dep.title,
       why: dep.why,

@@ -65,9 +65,9 @@ Extraction and history mining remain fully local.
      that fixes every advisory — edited where the build declares it (literal,
      map style, a `gradle.properties` variable, a `<version>` or its
      property);
-   - a transitive dependency pinned to its fixed version (a Gradle
-     `constraints` entry, or a Maven `<dependencyManagement>` entry placed
-     before any BOM import), in the same major line;
+   - a transitive or BOM-managed dependency pinned to its fixed version (a
+     Gradle `constraints` entry, or a Maven `<dependencyManagement>` entry
+     placed before any BOM import), in the same major line;
    - stack traces off;
    - `SecureRandom` in place of `Random`.
 3. A build. A fix set is kept only if the build passes and every test that
@@ -99,5 +99,12 @@ a new major version.
 - Gradle's resolved classpath includes test-only jars, so a vulnerable test
   library is reported as if it shipped. To be separated when the init script
   writes the two classpaths apart.
-- A version a BOM manages for a *direct* dependency stays a decision: the
-  fix is to move the BOM, and that is an upgrade.
+- **A release family moves together.** Modules of one library at one
+  version (one group, one version on the resolved classpath: Netty's,
+  Jackson's, Spring's) all move to the highest fix any of them needs, or
+  none do. Mixed module versions break at run time, and a test suite rarely
+  notices. Found on a real run: per-artifact pins left one library's modules
+  at four versions.
+- A new minor line of Spring Boot or Spring Security is a decision even when
+  it is in the same major: Boot's modules move with Boot, and Security's
+  defaults decide who can access what.

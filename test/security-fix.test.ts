@@ -9,7 +9,9 @@ import { runInit } from '../src/commands/init.js';
 import { openDatabase, type Db } from '../src/db/database.js';
 import { createRun } from '../src/db/run.js';
 import { setQuiet } from '../src/log.js';
-import { FIX_REPORT, runSecurityFix } from '../src/security/fix.js';
+import type { SecurityView, VulnerableDependencyView } from '../src/analysis/security-view.js';
+import { FIX_REPORT, plan, runSecurityFix } from '../src/security/fix.js';
+import { detectBuildTool } from '../src/upgrade/build-tool.js';
 import type { Maven } from '../src/upgrade/maven.js';
 
 setQuiet(true);
@@ -103,5 +105,62 @@ describe('security --fix', () => {
     expect(gitIn(repo, ['rev-parse', '--abbrev-ref', 'HEAD']).trim()).toBe('stratigraph/security-fixes');
     expect(readFileSync(join(repo, FIX_REPORT), 'utf8')).toContain('## Needs your decision');
     expect(gitIn(repo, ['log', '--format=%s', 'main..HEAD'])).toContain('security: upgrade org.yaml:snakeyaml 1.25 → 1.33');
+  });
+});
+
+describe('security --fix plan: release families', () => {
+  const dep = (title: string, direct: boolean, fixVersion: string, id: string): VulnerableDependencyView => ({
+    title,
+    severity: 'high',
+    disposition: 'fixable',
+    why: 'w',
+    fix: 'f',
+    direct,
+    fixVersion,
+    advisories: [{ id, severity: 'high', url: `https://osv.dev/vulnerability/${id}`, summary: 's' }],
+  });
+
+  it('moves every module of a library together, to the highest fix any of them needs', () => {
+    const view: SecurityView = {
+      ran: true,
+      issues: [],
+      dependencies: [
+        dep('io.netty:netty-codec 4.1.74.Final: CVE-1', false, '4.1.118.Final', 'GHSA-a'),
+        dep('io.netty:netty-handler 4.1.74.Final: CVE-2', false, '4.1.137.Final', 'GHSA-b'),
+      ],
+    };
+    const resolved = new Map([
+      ['io.netty:netty-codec', '4.1.74.Final'],
+      ['io.netty:netty-handler', '4.1.74.Final'],
+      ['io.netty:netty-buffer', '4.1.74.Final'],
+      // Another version of the group is another family.
+      ['io.netty:netty-tcnative', '2.0.48.Final'],
+    ]);
+    const { fixes } = plan(repo, view, detectBuildTool(repo), resolved);
+    expect(fixes.map((fix) => [fix.id, fix.expect])).toEqual([
+      ['family:io.netty@4.1.74.Final', { names: ['io.netty:netty-buffer', 'io.netty:netty-codec', 'io.netty:netty-handler'], atLeast: '4.1.137.Final' }],
+    ]);
+    expect(fixes[0]!.apply(repo)).toBe(true);
+    const script = readFileSync(join(repo, 'build.gradle'), 'utf8');
+    for (const artifact of ['netty-buffer', 'netty-codec', 'netty-handler']) expect(script).toContain(`io.netty:${artifact}:4.1.137.Final`);
+    expect(script).not.toContain('netty-tcnative');
+  });
+
+  it('hands a new Spring Security or Spring Boot line back as a decision', () => {
+    const view: SecurityView = {
+      ran: true,
+      issues: [],
+      dependencies: [
+        dep('org.springframework.security:spring-security-core 5.2.2.RELEASE: CVE-3', false, '5.7.14', 'GHSA-c'),
+        dep('org.springframework.boot:spring-boot-actuator 2.2.5.RELEASE: CVE-4', false, '2.7.18', 'GHSA-d'),
+        dep('org.springframework.security:spring-security-web 5.7.1: CVE-5', false, '5.7.14', 'GHSA-e'),
+      ],
+    };
+    const { fixes, decisions } = plan(repo, view, detectBuildTool(repo), new Map());
+    expect(fixes.map((fix) => fix.id)).toEqual(['pin:org.springframework.security:spring-security-web']);
+    expect(decisions.map((decision) => decision.title)).toEqual([
+      'org.springframework.security 5.2.2.RELEASE → 5.7.14 (1 module(s)): GHSA-c',
+      'org.springframework.boot 2.2.5.RELEASE → 2.7.18 (1 module(s)): GHSA-d',
+    ]);
   });
 });
