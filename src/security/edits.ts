@@ -71,3 +71,43 @@ export function secureRandom(source: string): string | null {
   }
   return next;
 }
+
+/**
+ * Gradle: pin a transitive dependency with a constraint in the top-level
+ * dependencies block. A constraint only raises a version, never lowers one.
+ * Whether it took effect is checked afterwards against the resolved
+ * classpath: Spring's dependency-management plugin can override it.
+ */
+export function addGradleConstraint(script: string, group: string, artifact: string, version: string, because: string, kotlinDsl: boolean): string | null {
+  if (script.includes(`${group}:${artifact}:${version}`)) return null;
+  const opens = [...script.matchAll(/^dependencies\s*\{/gm)];
+  const open = opens.at(-1);
+  if (open === undefined) return null;
+  const entry = kotlinDsl
+    ? `        implementation("${group}:${artifact}:${version}") { because("${because}") }`
+    : `        implementation('${group}:${artifact}:${version}') { because '${because}' }`;
+  const existing = /^(\s*)constraints\s*\{\s*$/m.exec(script.slice(open.index));
+  if (existing) {
+    const at = open.index! + existing.index + existing[0].length;
+    return `${script.slice(0, at)}\n${entry}${script.slice(at)}`;
+  }
+  const at = open.index! + open[0].length;
+  return `${script.slice(0, at)}\n    constraints {\n${entry}\n    }${script.slice(at)}`;
+}
+
+/** Maven: manage a transitive dependency's version; an explicit managed entry wins over an imported BOM's. */
+export function addMavenManaged(pom: string, group: string, artifact: string, version: string): string | null {
+  const entry = `            <dependency>\n                <groupId>${group}</groupId>\n                <artifactId>${artifact}</artifactId>\n                <version>${version}</version>\n            </dependency>`;
+  const managed = /<dependencyManagement>\s*<dependencies>/.exec(pom);
+  if (managed) {
+    const block = pom.slice(managed.index, pom.indexOf('</dependencyManagement>', managed.index));
+    if (block.includes(`<artifactId>${artifact}</artifactId>`) && block.includes(`<groupId>${group}</groupId>`)) return null;
+    const at = managed.index + managed[0].length;
+    // First, so it is not shadowed by a BOM import listed after it.
+    return `${pom.slice(0, at)}\n${entry}${pom.slice(at)}`;
+  }
+  const deps = /\n(\s*)<dependencies>/.exec(pom);
+  if (!deps) return null;
+  const indent = deps[1] ?? '    ';
+  return `${pom.slice(0, deps.index)}\n${indent}<dependencyManagement>\n${indent}    <dependencies>\n${entry}\n${indent}    </dependencies>\n${indent}</dependencyManagement>${pom.slice(deps.index)}`;
+}

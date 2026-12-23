@@ -37,3 +37,24 @@ describe('security edits', () => {
     expect(fixed).toContain('import java.security.SecureRandom;');
   });
 });
+
+describe('transitive pins', () => {
+  it('adds a Gradle constraint inside the top-level dependencies block, once', async () => {
+    const { addGradleConstraint } = await import('../src/security/edits.js');
+    const script = "buildscript {\n    dependencies {\n        classpath 'x:y:1'\n    }\n}\ndependencies {\n    implementation 'a:b:1'\n}\n";
+    const next = addGradleConstraint(script, 'org.yaml', 'snakeyaml', '1.33', 'CVE-2022-1471', false)!;
+    expect(next).toContain("dependencies {\n    constraints {\n        implementation('org.yaml:snakeyaml:1.33') { because 'CVE-2022-1471' }\n    }\n    implementation 'a:b:1'");
+    expect(addGradleConstraint(next, 'org.yaml', 'snakeyaml', '1.33', 'x', false)).toBeNull();
+    const second = addGradleConstraint(next, 'com.x', 'y', '2.1', 'CVE-2', false)!;
+    expect(second.match(/constraints \{/g)).toHaveLength(1);
+  });
+
+  it('adds a Maven managed version before any BOM import, or creates the block', async () => {
+    const { addMavenManaged } = await import('../src/security/edits.js');
+    const withBlock = '<project>\n    <dependencyManagement>\n        <dependencies>\n            <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-dependencies</artifactId><version>2.7.18</version><type>pom</type><scope>import</scope></dependency>\n        </dependencies>\n    </dependencyManagement>\n</project>';
+    const next = addMavenManaged(withBlock, 'org.yaml', 'snakeyaml', '1.33')!;
+    expect(next.indexOf('<artifactId>snakeyaml</artifactId>')).toBeLessThan(next.indexOf('spring-boot-dependencies'));
+    const without = addMavenManaged('<project>\n    <dependencies>\n    </dependencies>\n</project>', 'org.yaml', 'snakeyaml', '1.33')!;
+    expect(without).toMatch(/<dependencyManagement>\s*<dependencies>\s*<dependency>\s*<groupId>org\.yaml<\/groupId>/);
+  });
+});

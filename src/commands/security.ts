@@ -14,12 +14,26 @@ import { info, print } from '../log.js';
 import { runSecurityScan, type SecurityScanResult } from '../security/scan.js';
 import type { Fetch } from '../security/osv.js';
 import { FIX_REPORT, runSecurityFix } from '../security/fix.js';
-import { gradleJdkRange } from '../toolchain/classpath.js';
+import { gradleJdkRange, resolveClasspath } from '../toolchain/classpath.js';
+import { mavenDependencies } from '../security/deps.js';
+import { compareVersions } from '../security/osv.js';
 import { discoverJavaRuntimes, type JavaRuntime } from '../toolchain/java.js';
 import { detectBuildTool } from '../upgrade/build-tool.js';
 import { chooseJdks, createMaven, type Maven } from '../upgrade/maven.js';
 import { javaMajor } from '../upgrade/pom.js';
 import { dirname } from 'node:path';
+
+/** What the build resolves now, from its classpath (offline: the build just downloaded it). */
+function resolvedVersions(repoPath: string): Map<string, string> | null {
+  const result = resolveClasspath({ repoPath, javaHome: null, env: process.env });
+  if (result.file === null) return null;
+  const versions = new Map<string, string>();
+  for (const dep of mavenDependencies(repoPath, result.file, [])) {
+    const seen = versions.get(dep.name);
+    if (seen === undefined || compareVersions(dep.version, seen) > 0) versions.set(dep.name, dep.version);
+  }
+  return versions;
+}
 
 /** The build runner for fixes: the project's own build, on the JDK it declares. */
 function fixRunner(repoPath: string, options: SecurityOptions): (logDir: string) => Maven {
@@ -75,6 +89,7 @@ export async function runSecurity(options: SecurityOptions): Promise<SecuritySca
         runId: run.id,
         repoPath: config.repoPath,
         maven: fixRunner(config.repoPath, options),
+        resolved: resolvedVersions,
         log: info,
       });
       print(

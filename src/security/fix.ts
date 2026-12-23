@@ -31,7 +31,8 @@ import {
 } from '../upgrade/git.js';
 import type { Maven } from '../upgrade/maven.js';
 import { clearTestReports, diffTests, readTestReports, type TestResult } from '../upgrade/test-reports.js';
-import { bumpGradle, bumpMaven, hideStackTraces, secureRandom } from './edits.js';
+import { addGradleConstraint, addMavenManaged, bumpGradle, bumpMaven, hideStackTraces, secureRandom } from './edits.js';
+import { compareVersions } from './osv.js';
 
 export const FIX_REPORT = 'SECURITY-FIXES.md';
 
@@ -47,6 +48,8 @@ export interface Fix {
   description: string;
   /** Applies the change to the working tree as it is now; false when it no longer applies. */
   apply: (repoPath: string) => boolean;
+  /** A pin that must show in the resolved classpath to count (something may override it). */
+  expect?: { name: string; atLeast: string };
 }
 
 export interface Decision {
@@ -71,6 +74,8 @@ export interface FixOptions {
   repoPath: string;
   /** Builds and tests the project (the upgrade agent's runner). */
   maven: (logDir: string) => Maven;
+  /** Resolved versions after a build, name → version, to confirm pins took effect; null when unknown. */
+  resolved?: ((repoPath: string) => Map<string, string> | null) | undefined;
   branch?: string | undefined;
   log?: (message: string) => void;
 }
@@ -139,8 +144,21 @@ export async function runSecurityFix(options: FixOptions): Promise<FixReport> {
       const after = await build('fix');
       const verdict = judge(baseline.tests, after.log.success, after.tests);
       if (verdict === null) {
+        // A pin something overrode builds green and fixes nothing: drop it, and say so.
+        const versions = appliedHere.some((fix) => fix.expect) ? (options.resolved?.(repoPath) ?? null) : null;
+        const ineffective = appliedHere.filter((fix) => {
+          if (!fix.expect) return false;
+          const now = versions?.get(fix.expect.name);
+          return now === undefined || compareVersions(now, fix.expect.atLeast) < 0;
+        });
+        for (const fix of ineffective) {
+          report.rejected.push({
+            fix,
+            reason: versions === null ? 'the resolved version could not be checked' : `the build still resolves ${fix.expect!.name} ${versions.get(fix.expect!.name) ?? '(absent)'}: something overrides the pin`,
+          });
+        }
         resetTo(repoPath, lastGood, preexisting);
-        for (const fix of appliedHere) {
+        for (const fix of appliedHere.filter((f) => !ineffective.includes(f))) {
           fix.apply(repoPath);
           const sha = commitChanges(repoPath, `security: ${fix.description}`, preexisting);
           report.applied.push({ fix, sha });
@@ -207,6 +225,24 @@ export function plan(repoPath: string, view: SecurityView, tool: BuildTool | nul
           ? bumpGradle(read(tool.facts.buildFile) ?? '', read('gradle.properties'), group, artifact, version, to) !== null
           : bumpMaven(read('pom.xml') ?? '', group, artifact, version, to) !== null
         : false;
+    // A transitive dependency with a same-major fix: pin it, and confirm the pin took effect.
+    if (!editable && isMaven && tool !== null && dep.disposition === 'fixable' && !dep.direct && to !== null) {
+      const because = dep.advisories.map((a) => a.id).slice(0, 2).join(', ');
+      fixes.push({
+        id: `pin:${coordinates}`,
+        description: `pin transitive ${coordinates} ${version} → ${to} (${because})`,
+        expect: { name: coordinates, atLeast: to },
+        apply: (root) => {
+          const file = tool.kind === 'gradle' ? tool.facts.buildFile : 'pom.xml';
+          return edit(root, file, (text) =>
+            tool.kind === 'gradle'
+              ? addGradleConstraint(text, group, artifact, to, because, tool.facts.kotlinDsl)
+              : addMavenManaged(text, group, artifact, to),
+          );
+        },
+      });
+      continue;
+    }
     if (editable && tool !== null && to !== null) {
       fixes.push({
         id: `dep:${coordinates}`,

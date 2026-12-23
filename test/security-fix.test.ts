@@ -50,6 +50,8 @@ beforeEach(() => {
   const finding = db.prepare(`INSERT INTO finding (run_id, rule, title, detail, severity) VALUES (?, ?, ?, ?, ?)`);
   finding.run(runId, 'vulnerable-dependency', 'org.yaml:snakeyaml 1.25: CVE-2022-1471', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 1.25\nfixVersion: 1.33\nadvisory: GHSA-mjmj high https://osv.dev/vulnerability/GHSA-mjmj s', 'high');
   finding.run(runId, 'vulnerable-dependency', 'com.acme:widgets 2.0.0: CVE-2099-1', 'disposition: fixable\nwhy: w\nfix: f\ndirect: true\nversion: 2.0.0\nfixVersion: 2.0.9\nadvisory: GHSA-acme high https://osv.dev/vulnerability/GHSA-acme s', 'high');
+  finding.run(runId, 'vulnerable-dependency', 'org.yaml:snakeyaml-engine 2.1: CVE-2099-2', 'disposition: fixable\nwhy: w\nfix: f\ndirect: false\nversion: 2.1\nfixVersion: 2.3\nadvisory: GHSA-eng high https://osv.dev/vulnerability/GHSA-eng s', 'high');
+  finding.run(runId, 'vulnerable-dependency', 'com.acme:managed 1.0: CVE-2099-3', 'disposition: fixable\nwhy: w\nfix: f\ndirect: false\nversion: 1.0\nfixVersion: 1.4\nadvisory: GHSA-man high https://osv.dev/vulnerability/GHSA-man s', 'high');
   finding.run(runId, 'security', 'Error responses include stack traces (src/main/resources/config/application-prod.yml)', 'rule: config-stacktrace\ncategory: config\ndisposition: fixable\nwhy: w\nfix: f\nat src/main/resources/config/application-prod.yml:3: include-stacktrace: always', 'medium');
   finding.run(runId, 'security', 'A private key is committed (key.pem)', 'rule: secret-private-key\ncategory: secret\ndisposition: decision\nwhy: anyone holds it\nfix: rotate it\nat key.pem:1: -----BEGIN PRIVATE KEY-----', 'high');
 });
@@ -73,11 +75,26 @@ const build: Maven = async (_args, label) => {
 
 describe('security --fix', () => {
   it('keeps the fixes the tests agree with, finds the one that breaks a test, and hands the rest back', async () => {
-    const report = await runSecurityFix({ db, runId, repoPath: repo, maven: () => build });
+    // The build resolves the pinned snakeyaml-engine, but a BOM keeps com.acme:managed at 1.0.
+    const resolved = () =>
+      new Map([
+        ['org.yaml:snakeyaml-engine', readFileSync(join(repo, 'build.gradle'), 'utf8').includes('snakeyaml-engine:2.3') ? '2.3' : '2.1'],
+        ['com.acme:managed', '1.0'],
+      ]);
+    const report = await runSecurityFix({ db, runId, repoPath: repo, maven: () => build, resolved });
 
     expect(report.status).toBe('fixed');
-    expect(report.applied.map((entry) => entry.fix.id).sort()).toEqual(['dep:org.yaml:snakeyaml', 'stacktrace:src/main/resources/config/application-prod.yml']);
-    expect(report.rejected.map((entry) => [entry.fix.id, entry.reason])).toEqual([['dep:com.acme:widgets', '1 passing test(s) now fail (a.AppTest#widgets)']]);
+    expect(report.applied.map((entry) => entry.fix.id).sort()).toEqual([
+      'dep:org.yaml:snakeyaml',
+      'pin:org.yaml:snakeyaml-engine',
+      'stacktrace:src/main/resources/config/application-prod.yml',
+    ]);
+    expect(report.rejected.map((entry) => [entry.fix.id, entry.reason]).sort()).toEqual([
+      ['dep:com.acme:widgets', '1 passing test(s) now fail (a.AppTest#widgets)'],
+      ['pin:com.acme:managed', 'the build still resolves com.acme:managed 1.0: something overrides the pin'],
+    ]);
+    expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("implementation('org.yaml:snakeyaml-engine:2.3')");
+    expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).not.toContain('com.acme:managed:1.4');
     expect(report.decisions.map((decision) => decision.title)).toEqual(['A private key is committed (key.pem)']);
 
     expect(readFileSync(join(repo, 'build.gradle'), 'utf8')).toContain("'org.yaml:snakeyaml:1.33'");
