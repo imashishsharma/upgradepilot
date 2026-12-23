@@ -427,8 +427,8 @@ export function dropManagedPins(script: string, managed: BootManaged, failureTex
 }
 
 // ---------------------------------------------------------------------------
-// Build-script DSL that Gradle 7 and the Boot 2.4+ plugin removed, each with
-// its one documented replacement.
+// Build-script DSL that Gradle 7 and 8 and the Boot 2.4+ plugin removed, each
+// with its one documented replacement.
 
 const REMOVED_CONFIGURATIONS: Record<string, string> = {
   compile: 'implementation',
@@ -456,6 +456,30 @@ export function rewriteRemovedDsl(script: string): { script: string; changes: st
     changes.add(`${name} → ${replacement}`);
     return `${indent}${replacement}${rest}`;
   });
+  // Gradle 8: a report's `enabled` is `required`.
+  next = next.replace(/\b((?:reports\.)?(?:html|xml|csv|junitXml))\.enabled\b/g, (_whole, report: string) => {
+    changes.add('report enabled → required');
+    return `${report}.required`;
+  });
+  // Gradle 8: TestReport lost destinationDir and reportOn.
+  next = next.replace(/(\(\s*type\s*:\s*TestReport\s*\)\s*\{)([^{}]*)\}/g, (whole, head: string, body: string) => {
+    const rewritten = body
+      .replace(/^(\s*)destinationDir(\s*=)/gm, '$1destinationDirectory$2')
+      .replace(/^(\s*)reportOn\s+([\w.]+(?:\s*,\s*[\w.]+)*)\s*$/gm, (_line, indent: string, tasks: string) =>
+        `${indent}testResults.from(${tasks.split(/\s*,\s*/).map((task) => `${task}.binaryResultsDirectory`).join(', ')})`,
+      );
+    if (rewritten === body) return whole;
+    changes.add('TestReport destinationDir/reportOn → destinationDirectory/testResults');
+    return `${head}${rewritten}}`;
+  });
+  // Gradle 8: a configuration (or a source set's classpath) is not a dependency; its files are.
+  next = next.replace(
+    /^(\s*(?:implementation|api|compileOnly|runtimeOnly|annotationProcessor|\w+(?:Implementation|RuntimeOnly|CompileOnly|Runtime|AnnotationProcessor|Api)))\s+((?:sourceSets\.\w+\.\w*[cC]lasspath|configurations\.\w+))\s*$/gm,
+    (_whole, lead: string, collection: string) => {
+      changes.add('configuration as a dependency → files(…)');
+      return `${lead} files(${collection})`;
+    },
+  );
   return changes.size === 0 ? null : { script: next, changes: [...changes] };
 }
 

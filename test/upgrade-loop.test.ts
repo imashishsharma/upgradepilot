@@ -869,6 +869,13 @@ describe('upgrade run', () => {
     expect(tryKey('hibernate-6', [at('a/One.java')])).toBe('hibernate-6');
   });
 
+  it('counts each build-script problem on its own: Gradle stops at the first, so the next is a new problem in the same file', () => {
+    const script = (message: string) => ({ category: { id: 'uncategorised' }, build: { kind: 'pom', file: 'build.gradle', message }, text: message }) as never;
+    expect(tryKey('uncategorised', [script("Could not set unknown property 'enabled'")])).not.toBe(
+      tryKey('uncategorised', [script('Adding a Configuration as a dependency is no longer allowed')]),
+    );
+  });
+
   it("reads javac's own total when it stops listing at 100 errors", () => {
     const state = (total: number) => ({
       label: 'b',

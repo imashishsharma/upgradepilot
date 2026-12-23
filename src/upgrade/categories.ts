@@ -70,12 +70,16 @@ const RULES: Rule[] = [
   },
   {
     id: 'gradle-removed-dsl',
-    title: 'The build script uses DSL that Gradle 7 or the Boot plugin removed',
+    title: 'The build script uses DSL that Gradle 7 or 8 or the Boot plugin removed',
     disposition: 'mechanical',
-    match: has(/Could not find method (?:compile|testCompile|runtime|testRuntime)\(\)|Could not set unknown property '(?:mainClassName|classifier|baseName)'/),
+    match: has(
+      /Could not find method (?:compile|testCompile|runtime|testRuntime|reportOn)\(\)|Could not set unknown property '(?:mainClassName|classifier|baseName|destinationDir)'|Could not set unknown property 'enabled' for Report|Adding a Configuration as a dependency is no longer allowed/,
+    ),
     guidance:
       'Rename it: compile → implementation, testCompile → testImplementation, runtime → runtimeOnly, ' +
-      'mainClassName → mainClass, classifier → archiveClassifier, baseName → archiveBaseName.',
+      'mainClassName → mainClass, classifier → archiveClassifier, baseName → archiveBaseName; Gradle 8: a report\'s ' +
+      'enabled → required, TestReport destinationDir → destinationDirectory and reportOn → testResults.from, a ' +
+      'configuration used as a dependency → files(configuration).',
   },
   {
     id: 'java-level-too-low',

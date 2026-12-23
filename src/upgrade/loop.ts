@@ -352,7 +352,7 @@ export async function runUpgrade(options: RunOptions): Promise<UpgradeReport> {
     const revealed = judged === null ? null : revealedNotCaused(state, next, categoryId, targetFailures, touched);
     const verdict = revealed === null ? judged : null;
     if (verdict === null) {
-      const subject = `upgrade(ai): ${targetFailures[0]!.category.title}`;
+      const subject = `upgrade(ai): ${subjectFor(targetFailures[0]!)}`;
       const tidied = [...tidy.restored, ...tidy.tidied];
       const why = revealed ?? 'the build got further and no passing test turned red';
       const body =
@@ -654,8 +654,18 @@ function signature(failures: Classified[]): string {
  */
 export function tryKey(categoryId: string, failures: Classified[]): string {
   if (categoryId !== 'uncategorised') return categoryId;
-  const where = [...new Set(failures.map((failure) => failure.build?.file ?? failure.test?.id ?? failure.text.split('\n')[0]))].sort();
+  // A build script stops at its first problem, so each problem in it is its own.
+  const at = (failure: Classified) =>
+    failure.build?.kind === 'pom' && failure.build.file !== null ? `${failure.build.file}:${failure.build.message}` : failure.build?.file;
+  const where = [...new Set(failures.map((failure) => at(failure) ?? failure.test?.id ?? failure.text.split('\n')[0]))].sort();
   return `${categoryId}:${where.join('|')}`;
+}
+
+/** A commit subject: the category, or for the catch-all the failure itself. */
+function subjectFor(failure: Classified): string {
+  if (failure.category.id !== 'uncategorised') return failure.category.title;
+  const text = (failure.build?.message ?? failure.text.split('\n')[0] ?? '').trim();
+  return text.length > 72 ? `${text.slice(0, 71)}…` : text || failure.category.title;
 }
 
 function groupByCategory(failures: Classified[]): Array<[string, Classified[]]> {

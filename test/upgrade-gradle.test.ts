@@ -303,6 +303,18 @@ describe('build-script errors', () => {
     expect(categoriseBuildFailure(parsed.failures[0]!).id).toBe('gradle-removed-dsl');
   });
 
+  it('recognises what Gradle 8 removed from build scripts (a JHipster 6 build moved to Gradle 8.14)', () => {
+    const repo = project({ 'build.gradle': '\n'.repeat(400), 'gradle/sonar.gradle': '' });
+    for (const [file, line, message] of [
+      [`Script '${repo}/gradle/sonar.gradle'`, 11, "A problem occurred evaluating script.\n> Could not set unknown property 'enabled' for Report xml of type org.gradle.api.reporting.internal.DefaultSingleFileReport."],
+      [`Build file '${repo}/build.gradle'`, 320, "A problem occurred evaluating root project 'app'.\n> Adding a Configuration as a dependency is no longer allowed as of Gradle 8.0."],
+      [`Build file '${repo}/build.gradle'`, 197, "A problem occurred evaluating root project 'app'.\n> Could not set unknown property 'destinationDir' for task ':testReport' of type org.gradle.api.tasks.testing.TestReport."],
+    ] as const) {
+      const parsed = parseGradleLog(where(file, line, message), repo);
+      expect(categoriseBuildFailure(parsed.failures[0]!).id).toBe('gradle-removed-dsl');
+    }
+  });
+
   it('renames removed DSL, and leaves look-alikes alone', () => {
     const script = [
       'dependencies {',
@@ -326,6 +338,41 @@ describe('build-script errors', () => {
     expect(result.script).toContain("    archiveClassifier = 'plain'");
     expect(result.script).toContain('def compileFlags = []');
     expect(rewriteRemovedDsl("dependencies { implementation 'a:b' }")).toBeNull();
+  });
+
+  it('rewrites what Gradle 8 removed: report enabled flags, TestReport properties, a configuration as a dependency', () => {
+    const script = [
+      'test {',
+      '    reports.html.enabled = false',
+      '}',
+      'jacocoTestReport {',
+      '    reports {',
+      '        xml.enabled true',
+      '        csv.enabled = false',
+      '    }',
+      '}',
+      'task testReport(type: TestReport) {',
+      '    destinationDir = file("$buildDir/reports/tests")',
+      '    reportOn test, integrationTest',
+      '}',
+      'bootWar { enabled = true }',
+      'dependencies {',
+      '    liquibaseRuntime sourceSets.main.compileClasspath',
+      '    annotationProcessor configurations.lombok',
+      '}',
+    ].join('\n');
+    const result = rewriteRemovedDsl(script)!;
+    expect(result.script).toContain('    reports.html.required = false');
+    expect(result.script).toContain('        xml.required true');
+    expect(result.script).toContain('        csv.required = false');
+    expect(result.script).toContain('    destinationDirectory = file("$buildDir/reports/tests")');
+    expect(result.script).toContain('    testResults.from(test.binaryResultsDirectory, integrationTest.binaryResultsDirectory)');
+    expect(result.script).toContain('bootWar { enabled = true }');
+    expect(result.script).toContain('    liquibaseRuntime files(sourceSets.main.compileClasspath)');
+    expect(result.script).toContain('    annotationProcessor files(configurations.lombok)');
+    expect(result.changes).toEqual(
+      expect.arrayContaining(['report enabled → required', 'TestReport destinationDir/reportOn → destinationDirectory/testResults', 'configuration as a dependency → files(…)']),
+    );
   });
 });
 
