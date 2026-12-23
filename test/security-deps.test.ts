@@ -37,9 +37,12 @@ describe('the dependency inventory', () => {
   it('reads exact npm versions from package-lock v3 and yarn.lock v1, never from a range', () => {
     const lock = dir({
       'package.json': JSON.stringify({ dependencies: { lodash: '^4.17.0' } }),
-      'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/lodash': { version: '4.17.15' }, 'node_modules/a/node_modules/minimist': { version: '0.0.8' } } }),
+      'package-lock.json': JSON.stringify({ lockfileVersion: 3, packages: { '': {}, 'node_modules/lodash': { version: '4.17.15' }, 'node_modules/a/node_modules/minimist': { version: '0.0.8', dev: true } } }),
     });
-    expect(npmDependencies(lock).map((d) => `${d.name}@${d.version}:${d.direct}`).sort()).toEqual(['lodash@4.17.15:true', 'minimist@0.0.8:false']);
+    expect(npmDependencies(lock).map((d) => `${d.name}@${d.version}:${d.direct}:${d.developmentOnly === true}`).sort()).toEqual([
+      'lodash@4.17.15:true:false',
+      'minimist@0.0.8:false:true',
+    ]);
     const yarn = dir({
       'package.json': JSON.stringify({ dependencies: { '@angular/core': '~13.2.3' } }),
       'yarn.lock': '# yarn lockfile v1\n\n"@angular/core@~13.2.3":\n  version "13.2.7"\n  resolved "x"\n\nminimist@^1.2.0, minimist@^1.2.5:\n  version "1.2.5"\n',

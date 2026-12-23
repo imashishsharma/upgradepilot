@@ -22,6 +22,8 @@ export interface Dependency {
   source: string;
   /** Declared directly in the build file, so a fix is an edit there. */
   direct: boolean;
+  /** Only used to build or test (npm devDependency trees): it never runs in production. */
+  developmentOnly?: boolean;
 }
 
 /** group:artifact:version from a jar path in the Gradle or Maven cache, or null. */
@@ -71,25 +73,25 @@ export function npmDependencies(repoPath: string, dir = '.'): Dependency[] {
   const manifest = safeJson(join(root, 'package.json')) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> } | null;
   const direct = new Set(Object.keys({ ...manifest?.dependencies, ...manifest?.devDependencies }));
   const out = new Map<string, Dependency>();
-  const add = (name: string, version: string, source: string) => {
+  const add = (name: string, version: string, source: string, dev = false) => {
     if (!name || !/^\d/.test(version)) return;
-    out.set(`${name}@${version}`, { ecosystem: 'npm', name, version, source, direct: direct.has(name) });
+    out.set(`${name}@${version}`, { ecosystem: 'npm', name, version, source, direct: direct.has(name), ...(dev ? { developmentOnly: true } : {}) });
   };
 
   const lock = safeJson(join(root, 'package-lock.json')) as
-    | { packages?: Record<string, { version?: string }>; dependencies?: Record<string, { version?: string; dependencies?: unknown }> }
+    | { packages?: Record<string, { version?: string; dev?: boolean }>; dependencies?: Record<string, { version?: string; dev?: boolean; dependencies?: unknown }> }
     | null;
   if (lock?.packages) {
     for (const [path, entry] of Object.entries(lock.packages)) {
       if (!path || !entry.version) continue;
-      add(path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length), entry.version, `${dir}/package-lock.json`.replace(/^\.\//, ''));
+      add(path.slice(path.lastIndexOf('node_modules/') + 'node_modules/'.length), entry.version, `${dir}/package-lock.json`.replace(/^\.\//, ''), entry.dev === true);
     }
     return [...out.values()];
   }
   if (lock?.dependencies) {
-    const walk = (deps: Record<string, { version?: string; dependencies?: unknown }>) => {
+    const walk = (deps: Record<string, { version?: string; dev?: boolean; dependencies?: unknown }>) => {
       for (const [name, entry] of Object.entries(deps)) {
-        if (entry.version) add(name, entry.version, `${dir}/package-lock.json`.replace(/^\.\//, ''));
+        if (entry.version) add(name, entry.version, `${dir}/package-lock.json`.replace(/^\.\//, ''), entry.dev === true);
         if (entry.dependencies && typeof entry.dependencies === 'object') walk(entry.dependencies as typeof deps);
       }
     };

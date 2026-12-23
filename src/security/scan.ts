@@ -168,7 +168,9 @@ function writeFindings(
         (level, vuln) => Math.max(level, { critical: 4, high: 3, medium: 2, low: 1, unknown: 2 }[vuln.severity]),
         0,
       );
-      const severity: Severity = worst >= 3 ? 'high' : worst === 2 ? 'medium' : 'low';
+      // Build and test tooling never runs in production: a ceiling of medium.
+      const dev = entry.dependency.developmentOnly === true;
+      const severity: Severity = worst >= 3 && !dev ? 'high' : worst >= 2 ? 'medium' : 'low';
       const names = entry.vulnerabilities.map((vuln) => vuln.aliases.find((alias) => alias.startsWith('CVE-')) ?? vuln.id);
       const detail = [
         `rule: ${DEPENDENCY_RULE}`,
@@ -193,7 +195,7 @@ function writeFindings(
         insertFinding.run(
           runId,
           DEPENDENCY_RULE,
-          `${entry.dependency.name} ${entry.dependency.version}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`,
+          `${entry.dependency.name} ${entry.dependency.version}${dev ? ' (development only)' : ''}: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` and ${names.length - 3} more` : ''}`,
           detail,
           severity,
         ).lastInsertRowid,
