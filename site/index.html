@@ -3,27 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>UpgradePilot — architecture maps for Java, Spring Boot &amp; Angular codebases</title>
-<meta name="description" content="UpgradePilot reads a Java, Spring Boot and Angular codebase plus its git history and produces C4 architecture diagrams, an ER data model from JPA and Liquibase/Flyway, the HTTP API, hotspots and cited findings — and states what it could not see. Open source, runs locally, with an MCP server for AI agents.">
-<meta name="keywords" content="codebase analysis, software architecture, C4 diagrams, Spring Boot, Java, Angular, legacy code, monolith, ER diagram, JPA, Liquibase, Flyway, hotspots, technical debt, code archaeology, MCP server, static analysis, Spring Boot upgrade, Spring Boot 3 migration, Spring Boot 4, OpenRewrite, javax to jakarta">
+<title>UpgradePilot — upgrade Spring Boot, Angular &amp; React safely · open source</title>
+<meta name="description" content="UpgradePilot upgrades Spring Boot, Angular and React applications one version at a time, keeping each change only if your build and tests agree. It finds and safely fixes security problems, and explains a legacy codebase with every claim cited. Open source, runs on your machine.">
+<meta name="keywords" content="spring boot upgrade, upgrade spring boot 2 to 3, spring boot 4 migration, angular upgrade, ng update, react upgrade, react 19 migration, create react app to vite, legacy code modernization, application modernization tool, dependency upgrade, openrewrite, vulnerable dependencies, security scanner, CVE fix, javax to jakarta, open source">
 <link rel="canonical" href="https://imashishsharma.github.io/upgradepilot/">
-<meta name="theme-color" content="#0f1c2e">
+<meta name="theme-color" content="#0b111a">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="UpgradePilot">
-<meta property="og:title" content="UpgradePilot — read the layers of a codebase">
-<meta property="og:description" content="Architecture, data model, HTTP API and risk for Java, Spring Boot & Angular — every claim cited, every view states its coverage. Open source.">
+<meta property="og:title" content="UpgradePilot — upgrade old code, safely">
+<meta property="og:description" content="Spring Boot, Angular and React upgrades, one version at a time, kept only if your build and tests agree. Security scan with safe auto-fixes. Open source.">
 <meta property="og:url" content="https://imashishsharma.github.io/upgradepilot/">
 <meta property="og:image" content="https://imashishsharma.github.io/upgradepilot/assets/img/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="UpgradePilot: an entity-relationship diagram read from a Spring Boot application's migrations and JPA mappings">
+<meta property="og:image:alt" content="UpgradePilot: upgrade old code, safely — Spring Boot, Angular and React">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="UpgradePilot — read the layers of a codebase">
-<meta name="twitter:description" content="Architecture, data model, HTTP API and risk for Java, Spring Boot & Angular — every claim cited. Open source.">
+<meta name="twitter:title" content="UpgradePilot — upgrade old code, safely">
+<meta name="twitter:description" content="Spring Boot, Angular and React upgrades kept only if your build and tests agree. Security scan with safe auto-fixes. Open source.">
 <meta name="twitter:image" content="https://imashishsharma.github.io/upgradepilot/assets/img/og-image.png">
 
 <link rel="stylesheet" href="assets/css/site.css">
@@ -52,12 +52,12 @@
   "alternateName": "upgradepilot",
   "applicationCategory": "DeveloperApplication",
   "operatingSystem": "macOS, Linux, Windows",
-  "description": "Reads a Java, Spring Boot and Angular codebase and its git history; produces C4 architecture diagrams, an ER data model, the HTTP surface, hotspots, cycles and cited findings, with coverage stated on every view, and an MCP server for AI coding agents.",
+  "description": "Upgrades Spring Boot, Angular and React applications one version at a time, keeping each change only if the build and tests agree; scans for security problems and applies the fixes that cannot change behaviour; explains a legacy codebase with every claim cited.",
   "url": "https://imashishsharma.github.io/upgradepilot/",
   "downloadUrl": "https://www.npmjs.com/package/upgradepilot",
   "codeRepository": "https://github.com/imashishsharma/upgradepilot",
   "license": "https://www.apache.org/licenses/LICENSE-2.0",
-  "softwareVersion": "2.0.0",
+  "softwareVersion": "3.0.0",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
   "author": { "@type": "Person", "name": "Ashish Sharma" }
 }
@@ -67,16 +67,14 @@
   "@context": "https://schema.org",
   "@type": "FAQPage",
   "mainEntity": [
+    { "@type": "Question", "name": "Which upgrades can UpgradePilot do?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Spring Boot from 2.x to 3.5 and on to the newest 4.x line, on Maven or Gradle; Angular one major at a time to any released version; React 16/17 to 18 and 19. Each step is built and tested, and kept only if every test that passed before still passes." } },
     { "@type": "Question", "name": "Does UpgradePilot send my code anywhere?",
-      "acceptedAnswer": { "@type": "Answer", "text": "No. Extraction and history mining run entirely on your machine with no network access. The optional interpretation layer sends structural metadata to a model API only if you configure a key, and never raw source unless you pass --send-source. Everything works with --no-llm." } },
-    { "@type": "Question", "name": "Which languages and frameworks does it understand?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Java and Kotlin with Spring, Spring Boot, JPA/Hibernate, Spring Data and JAX-RS; Liquibase, Flyway and SQL DDL migrations; TypeScript and Angular (NgModules, standalone components, routes, DI); OpenAPI specs; Koa and Express routes." } },
-    { "@type": "Question", "name": "Do I need a JDK or a working build?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Only for the Java half: the Java extractor needs a JDK 17+. It never runs your build. If your Maven or Gradle dependencies are already in the local cache it uses them offline for richer type information; otherwise it reads source only and says so." } },
+      "acceptedAnswer": { "@type": "Answer", "text": "No. It runs on your machine. The registries your build already uses are read for release information, and the security scan sends package names and versions to OSV. The AI fixer is opt-in and runs the Claude Code CLI under your own account." } },
+    { "@type": "Question", "name": "What does the security scan fix by itself?",
+      "acceptedAnswer": { "@type": "Answer", "text": "Only what cannot change behaviour: vulnerable libraries moved within their major line (a library's modules together), stack traces hidden in production, insecure random numbers. Each fix is kept only if the build passes, every passing test still passes, nothing else is dragged across a major version, and optionally the application still starts. Secrets, access rules and new major versions come back as decisions with the steps." } },
     { "@type": "Question", "name": "Is it free?",
-      "acceptedAnswer": { "@type": "Answer", "text": "Yes. UpgradePilot is open source under the Apache 2.0 licence and published on npm." } },
-    { "@type": "Question", "name": "How accurate is it?",
-      "acceptedAnswer": { "@type": "Answer", "text": "It is benchmarked on 20 pinned public repositories against hand-labelled ground truth: 100% entity and table recall, 99% HTTP endpoint recall, 95% injection resolution, 100% of deployables found as containers, and no non-source file in any hotspot list." } }
+      "acceptedAnswer": { "@type": "Answer", "text": "Yes. UpgradePilot is open source under the Apache 2.0 licence and published on npm." } }
   ]
 }
 </script>
@@ -88,16 +86,15 @@
 <header class="nav">
   <div class="wrap nav-row">
     <a class="logo" href="./" aria-label="UpgradePilot home">
-      <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg>
-      <span>upgradepilot</span>
+      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg>
+      <span>UpgradePilot</span>
     </a>
     <nav aria-label="Primary">
-      <a href="#features">Features</a>
-      <a href="#use-cases">Use cases</a>
-      <a href="#how">How it works</a>
       <a href="#upgrade">Upgrades</a>
-      <a href="#proof">Benchmark</a>
-      <a href="#faq">FAQ</a>
+      <a href="#security">Security</a>
+      <a href="#reports">Reports</a>
+      <a href="#proof">Proof</a>
+      <a href="#start">Get started</a>
       <a class="btn btn-ghost" data-track="github_nav" href="https://github.com/imashishsharma/upgradepilot">GitHub</a>
     </nav>
   </div>
@@ -108,298 +105,252 @@
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
-      <p class="eyebrow">Open source · Java · Spring Boot · Angular</p>
-      <h1>Read the layers of a codebase.</h1>
-      <p class="lede">UpgradePilot reads a large codebase and its git history and gives you the map nobody drew: the deployables and how they depend on each other, the data model, the HTTP API, and where the risk is. Every claim points at a file and line or a commit. Every view says how much of the code it was built from.</p>
-      <div class="cta">
-        <div class="cmd" aria-label="Install and run">
-          <code><span class="prompt">$</span> npx upgradepilot scan .</code>
-          <button class="copy" type="button" data-copy="npx upgradepilot scan ." aria-label="Copy command">Copy</button>
-        </div>
+      <p class="eyebrow">Open source · runs on your machine</p>
+      <h1>Upgrade old code. <em>Safely.</em></h1>
+      <p class="lead">UpgradePilot moves Spring Boot, Angular and React applications forward one version at a time, and keeps a change only when your own build and tests agree. It fixes the security problems that are safe to fix, and tells your team what the rest will take.</p>
+      <div class="hero-cta">
         <a class="btn btn-primary" href="#start">Get started</a>
-        <a class="btn btn-ghost" data-track="github_star_hero" href="https://github.com/imashishsharma/upgradepilot">Star on GitHub</a>
+        <a class="btn btn-ghost" data-track="github_star_hero" href="https://github.com/imashishsharma/upgradepilot">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.38-3.88-1.38-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5Z"/></svg>
+          Star on GitHub
+        </a>
       </div>
-      <p class="fine">Apache 2.0 · runs locally · no code leaves your machine</p>
-    </div>
-    <figure class="hero-shot">
-      <div class="window"><span></span><span></span><span></span></div>
-      <img src="assets/img/er-diagram.webp" width="1800" height="548" alt="Entity-relationship diagram of Spring PetClinic, read from its Flyway schema and JPA mappings: owners, pets, visits, vets, specialties and types with their keys and relationships">
-      <figcaption>Spring PetClinic's schema, read from its migrations and JPA mappings — tables, columns, keys and foreign keys, each cited.</figcaption>
-    </figure>
-  </div>
-</section>
-
-<section class="stats" aria-label="Benchmark results">
-  <div class="wrap stat-row">
-    <div><strong>20</strong><span>public repositories benchmarked</span></div>
-    <div><strong>100%</strong><span>JPA entity &amp; table recall</span></div>
-    <div><strong>99%</strong><span>HTTP endpoint recall</span></div>
-    <div><strong>0</strong><span>lockfiles or tests ranked as “risky”</span></div>
-  </div>
-</section>
-
-<section class="section problem">
-  <div class="wrap narrow">
-    <h2>Nobody remembers why it is shaped like this.</h2>
-    <p>You inherit a 300,000-line Spring monolith with an Angular front end. The architecture diagram on the wiki is four years old. The people who designed the data model have left. Every change is a guess about what else it touches.</p>
-    <p>Most tools either draw boxes that look confident and are wrong, or give you a thousand lint warnings. UpgradePilot is built on one rule: <strong>static analysis produces the facts, and nothing is ever asserted without a citation</strong>. When it could not see something — no JDK, an unread module, a type from a jar — it says so on the page, and withholds a view rather than draw a partial one as if it were whole.</p>
-  </div>
-</section>
-
-<section class="section" id="features">
-  <div class="wrap">
-    <p class="eyebrow center">What you get</p>
-    <h2 class="center">One command, a map you can defend.</h2>
-    <div class="grid features">
-      <article>
-        <h3>Architecture that matches the build</h3>
-        <p>C4 diagrams at context, container and component level. A container is a real deployable — a Spring Boot app, a WAR, an Angular or Nx application — proved by its build file or main class. Aggregator and BOM poms are grouping, not boxes. Test code is left out and counted.</p>
-      </article>
-      <article>
-        <h3>The data model as the database has it</h3>
-        <p>Tables, columns and foreign keys from Liquibase, Flyway and SQL DDL, overlaid with JPA mappings — default naming strategies, inheritance, embedded ids, <code>@MappedSuperclass</code>. Where the classes and the migrations disagree, that is a finding.</p>
-      </article>
-      <article>
-        <h3>Who reads and writes each table</h3>
-        <p>Spring Data repositories, JPQL and native <code>@Query</code>, and JDBC SQL become read/write edges, so “what touches <code>orders</code>?” has a cited answer.</p>
-      </article>
-      <article>
-        <h3>The whole HTTP surface</h3>
-        <p>Spring MVC, JAX-RS, custom meta-annotations, paths built from constants, API-first controllers joined to their OpenAPI spec, Koa and Express routes — and Angular calls linked to the endpoints they hit.</p>
-      </article>
-      <article>
-        <h3>Risk from history, not size</h3>
-        <p>Hotspots rank recent change in source files, scaled by complexity — never lockfiles or generated code. Co-change coupling finds files that move together with no dependency between them. Knowledge silos flag files one person owns that the rest of the code depends on.</p>
-      </article>
-      <article>
-        <h3>Findings with evidence</h3>
-        <p>Package cycles with the shortest path and the lines that close it, schema drift, hidden coupling, bus factor. Each finding cites the edges, files or commits it rests on; one that cannot is not shown.</p>
-      </article>
-      <article>
-        <h3>Coverage on every view</h3>
-        <p>“Built from 412 of 1,030 Java files; the Java extractor did not run: no JDK 17+.” Every diagram, ranking and answer states its coverage. Below 50%, a view is withheld with the reason instead of drawn.</p>
-      </article>
-      <article>
-        <h3>An MCP server for AI agents</h3>
-        <p>Point Claude Code or any MCP client at the fact store: <code>what_breaks_if</code>, <code>who_knows</code>, <code>where_is_table_written</code>, <code>find_callers</code>, <code>check_cycle</code> and more — each answer cited and carrying its coverage.</p>
-      </article>
-      <article>
-        <h3>Fits in CI</h3>
-        <p><code>--format json</code> on every command, <code>--fail-on</code> severity gates, and <code>upgradepilot diff</code> to fail a build only on findings that are new — the gate a repository with existing debt can switch on today.</p>
-      </article>
-    </div>
-  </div>
-</section>
-
-<section class="section showcase" aria-labelledby="showcase-title">
-  <div class="wrap">
-    <p class="eyebrow center">The report</p>
-    <h2 class="center" id="showcase-title">A static HTML report you can hand to anyone.</h2>
-    <p class="center sub">Self-contained, no server, no scripts, prints cleanly. These are real reports of public repositories, generated by <code>upgradepilot scan</code>.</p>
-    <div class="tabs" role="tablist" aria-label="Report screenshots">
-      <button role="tab" aria-selected="true" aria-controls="shot-summary" id="t-summary">The first hour</button>
-      <button role="tab" aria-selected="false" aria-controls="shot-architecture" id="t-architecture">Architecture</button>
-      <button role="tab" aria-selected="false" aria-controls="shot-data" id="t-data">Data model</button>
-      <button role="tab" aria-selected="false" aria-controls="shot-hotspots" id="t-hotspots">Hotspots</button>
-      <button role="tab" aria-selected="false" aria-controls="shot-findings" id="t-findings">Findings</button>
-    </div>
-    <div class="shots">
-      <figure role="tabpanel" id="shot-summary" aria-labelledby="t-summary">
-        <img src="assets/img/report-summary.webp" loading="lazy" width="1800" height="1376" alt="Overview for Spring PetClinic: a one-paragraph verdict, then each risk with its evidence and a next step">
-        <figcaption>The first hour: the parts, the data, the risk, what is changing and who holds the knowledge — each with the coverage it rests on.</figcaption>
-      </figure>
-      <figure role="tabpanel" id="shot-architecture" aria-labelledby="t-architecture" hidden>
-        <img src="assets/img/report-architecture.webp" loading="lazy" width="1800" height="1500" alt="Architecture tab for Spring PetClinic with its coverage statement and the C4 system context diagram, every relationship cited">
-        <figcaption>C4 levels 1–3, with the coverage statement first and every relationship traced to the rows it came from.</figcaption>
-      </figure>
-      <figure role="tabpanel" id="shot-data" aria-labelledby="t-data" hidden>
-        <img src="assets/img/report-data-model.webp" loading="lazy" width="1800" height="1500" alt="Data model tab for Spring PetClinic: tables from migrations and mappings, with columns, keys and relationships">
-        <figcaption>The schema as the migrations build it, overlaid with the JPA mapping, every column cited.</figcaption>
-      </figure>
-      <figure role="tabpanel" id="shot-hotspots" aria-labelledby="t-hotspots" hidden>
-        <img src="assets/img/report-hotspots.webp" loading="lazy" width="1800" height="1500" alt="Coupling tab for Spring PetClinic: dependency matrix and the hotspot ranking with recent commits and authors">
-        <figcaption>The dependency matrix and the hotspot ranking — recent change in source files, scaled by complexity.</figcaption>
-      </figure>
-      <figure role="tabpanel" id="shot-findings" aria-labelledby="t-findings" hidden>
-        <img src="assets/img/report-findings.webp" loading="lazy" width="1800" height="1250" alt="Findings tab for Spring PetClinic, ranked by severity, each with its evidence">
-        <figcaption>Findings ranked by severity, each with the edges, files or commits it rests on.</figcaption>
-      </figure>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="use-cases">
-  <div class="wrap">
-    <p class="eyebrow center">Use cases</p>
-    <h2 class="center">For the first day on a system, and every day after.</h2>
-    <div class="grid cases">
-      <article><h3>Inheriting a monolith</h3><p>Get the parts, the data model and the risky corners of a system you did not build in an hour, with every claim checkable at a file and line.</p></article>
-      <article><h3>Planning a modernisation</h3><p>Find the seams before you cut: package cycles, co-change clusters that ignore module boundaries, and the tables each part of the code writes.</p></article>
-      <article><h3>Onboarding engineers</h3><p>Hand new joiners a map that is regenerated from the code, not a wiki page that went stale the week after it was written.</p></article>
-      <article><h3>Technical due diligence</h3><p>Assess an acquisition or a vendor codebase with a scorecard of structure, risk and knowledge concentration — and an explicit statement of what could not be read.</p></article>
-      <article><h3>Architecture reviews &amp; ADRs</h3><p>Compare the intended structure with the real one; clusters that cut across declared modules become ADR candidates with evidence attached.</p></article>
-      <article><h3>Grounding AI coding agents</h3><p>Give Claude Code or another MCP client structural answers it can cite — callers, impact, table writers — instead of letting it guess from grep.</p></article>
-    </div>
-  </div>
-</section>
-
-<section class="section how" id="how">
-  <div class="wrap">
-    <p class="eyebrow center">How it works</p>
-    <h2 class="center">Facts first. Interpretation is labelled.</h2>
-    <ol class="pipeline">
-      <li><span class="n">1</span><h3>Extract</h3><p>Separate extractors parse Java/Kotlin (OpenRewrite), TypeScript/Angular (the TS compiler API) and migrations, emitting facts as NDJSON.</p></li>
-      <li><span class="n">2</span><h3>Store</h3><p>Nodes and edges land in a local SQLite fact store, each with a file and line. Every file gets a role — source, test, generated, migration, lockfile.</p></li>
-      <li><span class="n">3</span><h3>Mine history</h3><p><code>git log</code> gives recent change, authorship and co-change, with bulk sweeps and <code>.git-blame-ignore-revs</code> left out.</p></li>
-      <li><span class="n">4</span><h3>Analyse</h3><p>Cycles, clusters, hotspots, schema drift and coupling become findings with citations. An optional model may name clusters — marked as inference.</p></li>
-      <li><span class="n">5</span><h3>Present</h3><p>HTML report, Mermaid and Structurizr diagrams, <code>findings.md</code>, JSON, and an MCP server — all projections of the same stored facts.</p></li>
-    </ol>
-    <blockquote class="rule">A confidently wrong dependency map is worse than no map. If a relationship cannot be cited, the answer is “no evidence found” — not a plausible guess.</blockquote>
-  </div>
-</section>
-
-<section class="section mcp">
-  <div class="wrap mcp-grid">
-    <div>
-      <p class="eyebrow">For agents</p>
-      <h2>Ask the codebase, get citations back.</h2>
-      <p>Run <code>upgradepilot mcp</code> and connect it to Claude Code, Cursor or any MCP client. Thirteen read-only tools answer structural questions from the stored facts — and every answer ends with the coverage of the view it came from, so the agent knows when an empty answer means “unknown”.</p>
-      <ul class="ticks">
-        <li><code>what_breaks_if</code> — transitive dependents, the tests that reach them, the endpoints they serve</li>
-        <li><code>who_knows</code> — authors, share and recency, from git</li>
-        <li><code>where_is_table_written</code> — repositories, queries and SQL, cited</li>
-        <li><code>explain_hotspot</code> — every number behind a file's rank</li>
-      </ul>
-      <p class="fine">The answer shown is illustrative; its shape is the tool's.</p>
-    </div>
-<pre class="term" aria-label="Illustrative MCP answer"><span class="c"># what_breaks_if com.acme.billing.InvoiceService</span>
-6 element(s) depend on it within 3 hop(s):
-  [1] com.acme.billing.InvoiceController — injects
-      (billing/web/InvoiceController.java:38)
-  [1] com.acme.billing.DunningJob — calls issue(Invoice)
-      (billing/jobs/DunningJob.java:71)
-  [2] com.acme.api.AccountResource — injects DunningJob
-      (api/AccountResource.java:22)
-  …
-2 HTTP endpoint(s) served by impacted code:
-  POST /api/invoices — InvoiceController#create
-  POST /api/accounts/{id}/dunning — AccountResource#dun
-
-<span class="c">Coverage (architecture): Built from 1,204 of 1,230
-main source files parsed (97%).</span></pre>
-  </div>
-</section>
-
-<section class="section upgrade" id="upgrade">
-  <div class="wrap mcp-grid">
-    <div>
-      <p class="eyebrow">Upgrade agent</p>
-      <h2>Spring Boot upgrades that know when to stop.</h2>
-      <p><code>upgradepilot upgrade run</code> takes a Maven or Gradle project from Boot 2.7 to 3.5, or from 3.x to 4.0. It runs OpenRewrite's recipe, then works through what the recipe leaves broken, on its own branch. Every change is rebuilt and kept only if the build gets further and no passing test turns red.</p>
-      <ul class="ticks">
-        <li><strong>Baseline first:</strong> every test is compared with its own result before the upgrade, so "red" means <em>passed before, fails now</em></li>
-        <li><strong>Layered commits:</strong> the recipe, exact known fixes, and AI fixes from Claude Code (opt-in with <code>--ai claude-code</code>), each reviewable on its own</li>
-        <li><strong>Hands back what is yours:</strong> an authorisation rule or an HTTP contract is never chosen for you; it is handed off with the options</li>
-        <li><strong>Guardrails outside the model:</strong> a change that disables or deletes a test is rejected, and application code bent to pass a test is flagged for review</li>
-      </ul>
-      <div class="table-wrap compact">
-        <table>
-          <thead><tr><th>10 public Spring Boot apps</th><th>OpenRewrite alone</th><th>UpgradePilot</th></tr></thead>
-          <tbody>
-            <tr><td>Every test that passed before still passes, no human edits</td><td>0 / 10</td><td class="ok">5 / 10</td></tr>
-            <tr><td>Stopped at a decision that is yours to make, with options</td><td>—</td><td>2 / 10</td></tr>
-            <tr><td>Time per app · AI cost per app</td><td>—</td><td>1–14 min · $0–2.54</td></tr>
-            <tr><td>9 more apps it had never seen: tests still passing</td><td>—</td><td class="ok">8 / 9</td></tr>
-          </tbody>
-        </table>
+      <div class="chips" aria-label="What it covers">
+        <span class="chip">Spring Boot 2 → 3.5 → latest</span>
+        <span class="chip">Angular, one major at a time</span>
+        <span class="chip">React 17 → 18 → 19</span>
+        <span class="chip">CVE scan + safe auto-fix</span>
       </div>
-      <p class="fine"><a data-track="upgrade_benchmark" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/upgrade-gap/README.md">The benchmark, per app, with what is left for each →</a> · <a href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/upgrade-fresh/README.md">the unseen apps, and how thin some of their test suites are →</a></p>
     </div>
-<pre class="term" aria-label="Abridged upgrade run and report, from the spring-petclinic-reactjs benchmark run"><span class="c">$ upgradepilot upgrade run --to 4.0 --ai claude-code</span>
-upgrade: baseline 183/183 tests pass
-upgrade: running …boot4.UpgradeSpringBoot_4_0
-upgrade: known fix kept: generate Jakarta API code
-upgrade: AI attempt 2 on removed-spring-api (1 failure(s))
-upgrade: needs-decision — see upgrade-report.md
+    <div class="term" aria-label="An example upgrade run">
+      <div class="term-bar"><i></i><i></i><i></i></div>
+<pre><span class="p">$</span> npx upgradepilot upgrade run --to latest
+<span class="dim">upgrade: baseline 212/214 tests pass</span>
+<span class="dim">upgrade: OpenRewrite recipe → Boot 4.0, committed</span>
+<span class="dim">upgrade: Boot 4.0.3 → 4.2.1 (past the recipe)</span>
+known fix  Gradle DSL, Java 17 toolchain  <span class="ok">kept</span>
+AI fix     security configuration         <span class="ok">kept</span>
+AI fix     changes an HTTP contract       <span class="wa">handed back</span>
 
-<span class="c">## Needs your decision</span>
-### Two security filter chains match the same requests
-Evidence: 118 tests fail to start a context
-  (UnreachableFilterChainException)
-Options:
-1. Scope the API chain with securityMatcher("/api/**")
-2. Merge the chains into one, rules made explicit
-3. Keep one chain, if the other was dead config
-
-<span class="c">Recipe · 1 known fix · 3 AI fixes (authored by a model)
-Abridged from the spring-petclinic-reactjs run.</span></pre>
+<span class="ok">✔ build passes · every test that passed still passes</span>
+  1 decision for you, with options, in upgrade-report.md
+  branch upgradepilot/upgrade-spring-boot-4.2, not pushed</pre>
+    </div>
   </div>
 </section>
 
-<section class="section proof" id="proof">
+<section class="section" id="what">
   <div class="wrap">
-    <p class="eyebrow center">Measured, not asserted</p>
-    <h2 class="center">Benchmarked on 20 public repositories.</h2>
-    <p class="center sub"><code>upgradepilot bench</code> runs the full pipeline over a pinned corpus — Spring PetClinic and its variants, JHipster, eladmin, killbill, OpenMRS, nacos, Apache Dubbo, Spring Cloud Gateway, Spring Boot Admin, bitwarden/clients, analog and more — and scores it against ground truth labelled from the source, without the tool.</p>
+    <div class="section-head">
+      <p class="eyebrow">Three jobs, one tool</p>
+      <h2>Upgrade it. Secure it. Explain it.</h2>
+      <p class="lead">The systems that matter most are the ones nobody wants to touch: an old framework, known vulnerabilities, and nobody left who remembers why. UpgradePilot works on all three, with your tests as the judge.</p>
+    </div>
+    <div class="pillars">
+      <article class="pillar">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></div>
+        <h3>Upgrade</h3>
+        <p>One version at a time, on a branch, with layered commits you can review.</p>
+        <ul>
+          <li><strong>Spring Boot</strong> 2.x → 3.5 → the newest 4.x, Maven or Gradle</li>
+          <li><strong>Angular</strong> with <code>ng update</code> and its migrations, every major in turn</li>
+          <li><strong>React</strong> 17 → 18 → 19 with the React team's codemods</li>
+          <li>Third-party libraries moved to the releases that support the new version</li>
+        </ul>
+      </article>
+      <article class="pillar">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg></div>
+        <h3>Secure</h3>
+        <p>Find what is exposed, fix what is safe to fix, and hand back the rest with steps.</p>
+        <ul>
+          <li>Committed secrets (always masked), risky production config, injection, weak crypto</li>
+          <li>Known-vulnerable dependencies, from the resolved classpath and lockfiles (OSV)</li>
+          <li>Safe fixes on a branch, kept only if build, tests and start-up still pass</li>
+        </ul>
+      </article>
+      <article class="pillar">
+        <div class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19h16M6 15l4-4 3 3 5-6"/></svg></div>
+        <h3>Explain</h3>
+        <p>A report for the people who decide, and the detail for the people who build.</p>
+        <ul>
+          <li>An Overview: the verdict, the top risks with evidence and a next step</li>
+          <li>Where each framework stands in its vendor's support lifecycle</li>
+          <li>Architecture, data model, HTTP API, hotspots, every claim cited</li>
+          <li>An MCP server so coding agents can query it</li>
+        </ul>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section dark" id="upgrade">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">How an upgrade runs</p>
+      <h2>Your tests are the judge. It knows when to stop.</h2>
+      <p class="lead">The framework's own tooling does what it can. UpgradePilot handles what it leaves broken, and refuses to guess on anything that changes behaviour.</p>
+    </div>
+    <div class="flow">
+      <div class="step"><h3>Baseline</h3><p>Build and test before touching anything. Tests already red are not the upgrade's to fix.</p></div>
+      <div class="step"><h3>Framework tooling</h3><p>OpenRewrite for Spring, <code>ng update</code> for Angular, React's codemods. Committed as-is.</p></div>
+      <div class="step"><h3>Libraries</h3><p>Each library moved to the lowest release whose peer ranges admit the new version, read from the registry.</p></div>
+      <div class="step"><h3>Known fixes, then AI</h3><p>Exact repairs for known breakages. The AI fixer is opt-in, runs locally under your account, and is never trusted.</p></div>
+      <div class="step"><h3>Report</h3><p>A branch of reviewable layers, and a report of the decisions that need a person, with options.</p></div>
+    </div>
+    <div class="judge" aria-label="What every change must pass">
+      <div><strong>Kept only if</strong>the build passes, or fails further on</div>
+      <div><strong>Kept only if</strong>every test that passed before still passes</div>
+      <div><strong>Rejected if</strong>it skips, deletes or weakens a test</div>
+      <div><strong>Handed back</strong>access rules and API contracts, never guessed</div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="matrix">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">What it covers</p>
+      <h2>The stacks enterprise teams are stuck on.</h2>
+    </div>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Metric</th><th>Target</th><th>UpgradePilot 2.0</th></tr></thead>
+        <thead><tr><th>Stack</th><th>Upgrades</th><th>How</th><th>Command</th></tr></thead>
         <tbody>
-          <tr><td>Non-source files (lockfiles, manifests, tests) in the hotspot top 20</td><td>0</td><td class="ok">0</td></tr>
-          <tr><td>Hotspot top-10 overlap with a senior engineer's list</td><td>≥ 60%</td><td class="ok">66%</td></tr>
-          <tr><td>JPA entity recall, with the physical table name</td><td>≥ 90%</td><td class="ok">100% (146/146)</td></tr>
-          <tr><td>Table recall</td><td>≥ 90%</td><td class="ok">100% (274/274)</td></tr>
-          <tr><td>HTTP endpoint recall</td><td>≥ 95%</td><td class="ok">99% (519/520)</td></tr>
-          <tr><td>Dependency-injection edges resolved</td><td>≥ 85%</td><td class="ok">95% (215/226)</td></tr>
-          <tr><td>Deployables found as containers / containers that are deployables</td><td>100%</td><td class="ok">100% / 100%</td></tr>
-          <tr><td>Views rendered without a coverage statement</td><td>0</td><td class="ok">0</td></tr>
+          <tr><td><strong>Spring Boot</strong><br><span class="fine">Maven or Gradle</span></td><td>2.x → 3.5 → 4.x, up to the newest line</td><td>OpenRewrite recipes, then the version moved past the newest recipe; Gradle DSL, Java toolchain, Jakarta and Security known fixes</td><td><code>upgrade run --to latest</code></td></tr>
+          <tr><td><strong>Angular</strong></td><td>Any installed major → any released major, one at a time</td><td><code>ng update</code> with its migrations on a Node every package accepts; Material, libraries and their siblings moved by peer range</td><td><code>upgrade run --to angular@21</code></td></tr>
+          <tr><td><strong>React</strong></td><td>16/17 → 18 → 19</td><td>React and its packages, <code>createRoot</code>, the React team's codemods (pinned), libraries by peer range</td><td><code>upgrade run --to react@19</code></td></tr>
+          <tr><td><strong>Security</strong></td><td>Java, Maven, Gradle, npm and yarn</td><td>Secrets, config, injection, crypto, vulnerable dependencies (OSV); safe fixes judged by build, tests and start-up</td><td><code>security --fix</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="center"><a data-track="scorecard" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/scorecard.md">Read the full scorecard — every miss is listed by name →</a></p>
   </div>
 </section>
 
-<section class="section start" id="start">
-  <div class="wrap narrow">
-    <p class="eyebrow center">Get started</p>
-    <h2 class="center">Five minutes to your first map.</h2>
-<pre class="term"><span class="c"># Node 18.18+; a JDK 17+ for Java code</span>
-npm install -g upgradepilot
-upgradepilot doctor              <span class="c"># what this machine can analyse</span>
-upgradepilot fetch-extractor     <span class="c"># the Java extractor, checksum-verified</span>
-
-<span class="c"># the whole pipeline, then open the report</span>
-upgradepilot scan path/to/repo --no-llm
-open upgradepilot-report/index.html
-
-<span class="c"># let your agent query it</span>
-upgradepilot mcp --repo path/to/repo</pre>
-    <p class="center fine">Prefer containers? <code>docker run --rm -v "$PWD:/repo:ro" ghcr.io/imashishsharma/upgradepilot doctor</code></p>
+<section class="section" id="security">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="eyebrow">Security</p>
+        <h2>Fix what is safe. Explain the rest.</h2>
+        <p class="lead">In the age of AI-written code, knowing what is exposed is the first question leaders ask. UpgradePilot answers it with evidence, and only changes what cannot change behaviour.</p>
+        <ul class="ticks">
+          <li><strong>A library's modules move together.</strong> Netty, Jackson or Spring at mixed versions break at run time, so a family moves as one or not at all.</li>
+          <li><strong>Nothing drags along.</strong> A fix that pulls another library across a major version (SLF4J 1 → 2, say) is rejected.</li>
+          <li><strong>The application must still start.</strong> Tell it how your app starts and a fix is kept only if it does.</li>
+          <li><strong>Secrets are never written.</strong> Only their first characters and length appear, anywhere.</li>
+        </ul>
+      </div>
+      <div class="sec-grid" style="grid-template-columns:1fr">
+        <div class="sec find"><span class="tag">Finds</span><h3>What is exposed</h3><ul><li>Committed keys and passwords, ranked by the profile they ship in</li><li>Credentialed CORS from any origin, open Actuator, H2 console</li><li>Vulnerable dependencies with their advisories</li></ul></div>
+        <div class="sec fix"><span class="tag">Fixes</span><h3>What cannot change behaviour</h3><ul><li>Same-major dependency bumps and pins, families together</li><li>Stack traces hidden in production, SecureRandom</li></ul></div>
+        <div class="sec ask"><span class="tag">Hands back</span><h3>What needs a person</h3><ul><li>Rotating a secret, an access rule, a new major version: each with the steps</li></ul></div>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="section partner" id="partner">
-  <div class="wrap narrow center">
-    <p class="eyebrow center">Stuck on Spring Boot 2?</p>
-    <h2 class="center">Run it on your services, with the maintainer.</h2>
-    <p>I'm looking for a few teams with Boot 2.x (or 3.x heading to 4.0) services to upgrade with the agent on real code. You get direct help. Anything it can't do yet becomes a fix in the open-source tool. Everything runs on your machine.</p>
-    <p class="cta">
-      <a class="btn btn-primary" data-track="design_partner" href="https://github.com/imashishsharma/upgradepilot/issues/new?template=design-partner.yml">Become a design partner</a>
-      <a class="btn btn-ghost" data-track="discussion_tried_it" href="https://github.com/imashishsharma/upgradepilot/discussions/1">Tried it? Tell us how it went</a>
-    </p>
+<section class="section alt" id="reports">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Reports</p>
+      <h2>One page for the decision. Every detail behind it.</h2>
+      <p class="lead">A static HTML report you can send to anyone. The Overview leads with a verdict and the risks that matter, each with its evidence and a next step. Nothing in it is invented: every statement cites a file, a line or a commit.</p>
+    </div>
+    <div class="gallery">
+      <figure><img src="assets/img/report-summary.webp" loading="lazy" width="1800" height="1376" alt="Overview for Spring PetClinic: a one-paragraph verdict, then each risk with its evidence and a next step"><figcaption>The Overview: the verdict and what needs attention, for the person who decides.</figcaption></figure>
+      <figure><img src="assets/img/report-data-model.webp" loading="lazy" width="1800" height="1500" alt="Data model tab for Spring PetClinic: tables from migrations and mappings, with columns, keys and relationships"><figcaption>The data model, from JPA mappings and migrations.</figcaption></figure>
+      <figure><img src="assets/img/report-architecture.webp" loading="lazy" width="1800" height="1500" alt="Architecture tab for Spring PetClinic with its coverage statement and the C4 system context diagram, every relationship cited"><figcaption>C4 architecture, with the coverage of every view stated.</figcaption></figure>
+    </div>
   </div>
 </section>
 
-<section class="section faq" id="faq">
+<section class="section" id="proof">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Proof</p>
+      <h2>Measured on public code, not promised.</h2>
+      <p class="lead">The upgrade agent and the analysis are benchmarked on pinned public repositories against hand-checked results. The method and every number are in the repository.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><strong>5 / 10</strong><span>Spring Boot apps upgraded with every passing test still passing, no human edits. OpenRewrite alone: 0 / 10.</span></div>
+      <div class="stat"><strong>8 / 9</strong><span>more apps it had never seen, upgraded with their tests still passing</span></div>
+      <div class="stat"><strong>100%</strong><span>JPA entity and table recall across 20 repositories</span></div>
+      <div class="stat"><strong>99%</strong><span>HTTP endpoint recall (519 of 520)</span></div>
+    </div>
+    <p class="center"><a data-track="upgrade_benchmark" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/upgrade-gap/README.md">The upgrade benchmark</a> · <a data-track="scorecard" href="https://github.com/imashishsharma/upgradepilot/blob/main/bench/scorecard.md">The analysis scorecard</a></p>
+  </div>
+</section>
+
+<section class="section alt" id="start">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="eyebrow">Get started</p>
+      <h2>One command to see what an upgrade will take.</h2>
+      <p class="lead">Plans read the project and the registries and change nothing. Runs work on a new branch and never push.</p>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Quick start">
+      <button role="tab" id="t-spring" aria-controls="p-spring" aria-selected="true">Spring Boot</button>
+      <button role="tab" id="t-angular" aria-controls="p-angular" aria-selected="false">Angular</button>
+      <button role="tab" id="t-react" aria-controls="p-react" aria-selected="false">React</button>
+      <button role="tab" id="t-security" aria-controls="p-security" aria-selected="false">Security</button>
+      <button role="tab" id="t-report" aria-controls="p-report" aria-selected="false">Report</button>
+    </div>
+    <div class="panel" role="tabpanel" id="p-spring" aria-labelledby="t-spring">
+      <div class="cmd"><pre><span class="c"># what will break, with file:line citations; changes nothing</span>
+npx upgradepilot upgrade plan --to latest</pre><button class="copy" data-copy="npx upgradepilot upgrade plan --to latest">Copy</button></div>
+      <div class="cmd"><pre><span class="c"># upgrade on a new branch; add --ai claude-code to let the AI fixer help</span>
+npx upgradepilot upgrade run --to latest</pre><button class="copy" data-copy="npx upgradepilot upgrade run --to latest">Copy</button></div>
+      <p>Needs a JDK 17+. Works with Maven and Gradle, wrapper or not.</p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-angular" aria-labelledby="t-angular" hidden>
+      <div class="cmd"><pre><span class="c"># every hop: Node version, ng update, libraries to move, libraries to replace</span>
+npx upgradepilot upgrade plan --to angular@21</pre><button class="copy" data-copy="npx upgradepilot upgrade plan --to angular@21">Copy</button></div>
+      <div class="cmd"><pre>npx upgradepilot upgrade run --to angular@21</pre><button class="copy" data-copy="npx upgradepilot upgrade run --to angular@21">Copy</button></div>
+      <p>Uses the Node versions installed with nvm, Volta, fnm or Homebrew, and your package manager (npm, yarn or pnpm).</p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-react" aria-labelledby="t-react" hidden>
+      <div class="cmd"><pre>npx upgradepilot upgrade plan --to react@19
+npx upgradepilot upgrade run  --to react@19</pre><button class="copy" data-copy="npx upgradepilot upgrade run --to react@19">Copy</button></div>
+      <p>React 17 → 18 → 19, with Jest, Vitest or Create React App's tests as the judge.</p>
+    </div>
+    <div class="panel" role="tabpanel" id="p-security" aria-labelledby="t-security" hidden>
+      <div class="cmd"><pre><span class="c"># find: secrets (masked), config, injection, crypto, vulnerable dependencies</span>
+npx upgradepilot scan . &amp;&amp; npx upgradepilot security</pre><button class="copy" data-copy="npx upgradepilot scan . && npx upgradepilot security">Copy</button></div>
+      <div class="cmd"><pre><span class="c"># fix what is safe, kept only if build, tests and start-up still pass</span>
+npx upgradepilot security --fix --start "./gradlew bootRun" --start-url http://localhost:8080/actuator/health</pre><button class="copy" data-copy='npx upgradepilot security --fix --start "./gradlew bootRun" --start-url http://localhost:8080/actuator/health'>Copy</button></div>
+    </div>
+    <div class="panel" role="tabpanel" id="p-report" aria-labelledby="t-report" hidden>
+      <div class="cmd"><pre><span class="c"># the Overview, security, architecture, data model, API and hotspots, as static HTML</span>
+npx upgradepilot scan .</pre><button class="copy" data-copy="npx upgradepilot scan .">Copy</button></div>
+      <div class="cmd"><pre><span class="c"># let a coding agent query the codebase, with citations</span>
+npx upgradepilot mcp</pre><button class="copy" data-copy="npx upgradepilot mcp">Copy</button></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="partner">
+  <div class="wrap">
+    <div class="partner-card">
+      <p class="eyebrow">Stuck on an old version?</p>
+      <h2>Run it on your services, with the maintainer.</h2>
+      <p>I'm looking for a few teams with Spring Boot 2.x, an old Angular or an old React to upgrade on real code. You get direct help. Anything it can't do yet becomes a fix in the open-source tool. Everything runs on your machine.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" data-track="design_partner" href="https://github.com/imashishsharma/upgradepilot/issues/new?template=design-partner.yml">Become a design partner</a>
+        <a class="btn btn-ghost" data-track="discussion_tried_it" href="https://github.com/imashishsharma/upgradepilot/discussions/1">Tried it? Tell us how it went</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="faq">
   <div class="wrap narrow">
     <h2 class="center">Questions</h2>
-    <details><summary>Does UpgradePilot send my code anywhere?</summary><p>No. Extraction and history mining run entirely on your machine with no network access. The optional interpretation layer sends structural metadata to a model API only if you configure a key, and never raw source unless you pass <code>--send-source</code>. Everything works with <code>--no-llm</code>. The upgrade agent's AI fixer is opt-in (<code>--ai claude-code</code>): it runs the Claude Code CLI on your machine, under your own Claude account, and says so before it starts.</p></details>
-    <details><summary>Which languages and frameworks does it understand?</summary><p>Java and Kotlin with Spring, Spring Boot, JPA/Hibernate, Spring Data and JAX-RS; Liquibase, Flyway and SQL DDL; TypeScript and Angular — NgModules, standalone components, routes and DI; OpenAPI specs; Koa and Express routes.</p></details>
-    <details><summary>Do I need a JDK or a working build?</summary><p>Only for the Java half, which needs a JDK 17+. Analysis never runs your build. If your Maven or Gradle dependencies are already in the local cache it uses them offline for richer types; otherwise it reads source only — and says so in every view. <code>upgradepilot upgrade</code> is the exception: upgrading means building, so it runs Maven or Gradle (which download the new versions) on a branch of its own, and never pushes.</p></details>
-    <details><summary>How does the upgrade agent decide what to fix and what to hand back?</summary><p>It builds and tests the project before touching it, so every later failure is measured against that baseline. Each failure is sorted from its log: <em>mechanical</em> failures get an exact known fix; <em>judgment</em> calls can go to the AI fixer; <em>decisions</em> — an authorisation rule, an HTTP contract — are never attempted and come back with the options. A change is kept only if the build gets further and no passing test turns red.</p></details>
-    <details><summary>How is this different from SonarQube or Structurizr?</summary><p>SonarQube reports rule violations file by file; Structurizr draws the architecture you describe. UpgradePilot derives the architecture, data model and API from the code and its history, cites every element, and tells you how much of the code each view covers.</p></details>
-    <details><summary>Is it free?</summary><p>Yes — open source under Apache 2.0, on <a href="https://www.npmjs.com/package/upgradepilot">npm</a> and <a href="https://github.com/imashishsharma/upgradepilot">GitHub</a>.</p></details>
+    <details><summary>Which upgrades can it do?</summary><p>Spring Boot from 2.x to 3.5 and on to the newest 4.x line, on Maven or Gradle; Angular one major at a time to any released version; React 16/17 to 18 and 19. Each step is built and tested, and kept only if every test that passed before still passes.</p></details>
+    <details><summary>Does it send my code anywhere?</summary><p>No. It runs on your machine. It reads release information from the registries your build already uses, and the security scan sends package names and versions (never code) to OSV; <code>--offline</code> skips that. The AI fixer is opt-in (<code>--ai claude-code</code>): it runs the Claude Code CLI on your machine, under your own account, and says so before it starts.</p></details>
+    <details><summary>What if my tests don't cover much?</summary><p>Then the build is the only judge, and the report says so at the top instead of calling the upgrade verified. For security fixes you can add a start-up check, so a fix is kept only if the application still starts and answers.</p></details>
+    <details><summary>Will it push or open pull requests?</summary><p>No. Everything happens on a new local branch, in reviewable layers: the framework's own tooling, exact known fixes, and AI fixes marked as such. You decide what to push.</p></details>
+    <details><summary>What does the security scan fix by itself?</summary><p>Only what cannot change behaviour: vulnerable libraries moved within their major line (a library's modules together), stack traces hidden in production, insecure random numbers. Secrets, access rules and new major versions come back as decisions with the steps.</p></details>
+    <details><summary>Is it free?</summary><p>Yes: open source under Apache 2.0, on <a href="https://www.npmjs.com/package/upgradepilot">npm</a> and <a href="https://github.com/imashishsharma/upgradepilot">GitHub</a>.</p></details>
   </div>
 </section>
 
@@ -407,10 +358,11 @@ upgradepilot mcp --repo path/to/repo</pre>
 
 <footer class="footer">
   <div class="wrap foot-row">
-    <a class="logo" href="./"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg><span>upgradepilot</span></a>
+    <a class="logo" href="./"><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true"><rect x="12" y="10" width="42" height="11" rx="4" class="l1"/><rect x="6" y="26.5" width="52" height="11" rx="4" class="l2"/><rect x="16" y="43" width="32" height="11" rx="4" class="l3"/></svg><span>UpgradePilot</span></a>
     <nav aria-label="Footer">
       <a href="https://github.com/imashishsharma/upgradepilot">GitHub</a>
       <a href="https://www.npmjs.com/package/upgradepilot">npm</a>
+      <a href="https://github.com/imashishsharma/upgradepilot/discussions">Discussions</a>
       <a href="https://github.com/imashishsharma/upgradepilot/tree/main/docs/adr">Design decisions</a>
       <a href="https://github.com/imashishsharma/upgradepilot/blob/main/CHANGELOG.md">Changelog</a>
     </nav>
