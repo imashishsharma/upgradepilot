@@ -22,6 +22,13 @@ over.
   Spring Boot 2.4+ refuses at start-up, moves to a profile group on
   `application.yml`.
 
+- Known fix: a Hibernate dialect named for a database version
+  (`MySQL8Dialect`, `PostgreSQL95Dialect`), which Hibernate 7 removed,
+  becomes the unversioned dialect.
+- The Angular fix loop replaces a library the build fails inside with its
+  maintained drop-in fork, when no release of the library itself helps.
+  `ng-inline-svg` → `ng-inline-svg-2` joins the known replacements.
+
 ### Fixed
 
 - The Angular upgrade names the library behind "does not appear to be an

@@ -14,6 +14,7 @@ import type { Framework, FrameworkHop, KnownJsFix } from './loop.js';
 import type { JsProject } from './project.js';
 import { installedVersion, setDependencyVersion } from './project.js';
 import { admits, releases, type Registry } from './registry.js';
+import { ANGULAR_REPLACEMENTS } from './replacements.js';
 import { entryCandidates, newestForReact, planReact, sourceDirs, type ReactHop } from './react.js';
 import { toCreateRoot } from './react-root.js';
 
@@ -66,6 +67,7 @@ export const ANGULAR: Framework<AngularHop> = {
     jsFixPrompt('Angular', hop, '`ng update` has already run, with its migrations, and is committed.', problems, failingTests, buildCommand),
   allowedBash: ['npx ng', 'npx tsc', './node_modules/.bin/ng', './node_modules/.bin/tsc'],
   knownFixes: (problems, dir) => materialRenames(problems, dir),
+  replacements: ANGULAR_REPLACEMENTS,
 };
 
 /**

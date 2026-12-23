@@ -45,6 +45,9 @@ const REGISTRY: Record<string, Packument> = {
     '2.1.0': { peer: { '@angular/core': '^17.0.0' } },
   }),
   'ngx-dead': packument('ngx-dead', { '1.0.0': { peer: { '@angular/core': '^16.0.0' } } }),
+  // An open peer range that admits 17, on code that is View Engine; its fork is Ivy.
+  'ng-inline-svg': packument('ng-inline-svg', { '10.1.0': { peer: { '@angular/core': '>=9.0.0' } } }),
+  'ng-inline-svg-2': packument('ng-inline-svg-2', { '15.0.1': { peer: { '@angular/core': '>=14.0.2' } } }),
   lodash: packument('lodash', { '4.17.21': {} }),
   '@cal/angular': packument('@cal/angular', { '4.4.0': { peer: { '@angular/core': '^16.0.0' } }, '5.11.3': { peer: { '@angular/core': '^17.0.0' } } }),
   '@cal/core': packument('@cal/core', { '4.4.2': {}, '5.11.3': {}, '5.11.5': {} }),
@@ -120,6 +123,11 @@ const fakeRunner: Runner = async (command, label, env) => {
       errors.push("Error: node_modules/ngx-widget/index.d.ts:1:1 - error TS2307: Cannot find module '@angular/core/src/r3'.");
     }
     if (readFileSync(join(repo, 'src/app.ts'), 'utf8').includes('BROKEN')) errors.push("Error: src/app.ts:1:20 - error TS2304: Cannot find name 'BROKEN'.");
+    // View Engine code fails only once the compiler is the new one.
+    const onNew = installed(repo, '@angular/core').startsWith('17.');
+    if (onNew && existsSync(join(repo, 'src/app.module.ts')) && readFileSync(join(repo, 'src/app.module.ts'), 'utf8').includes("from 'ng-inline-svg'")) {
+      errors.push("Error: src/app.module.ts:2:12 - error NG6002: 'InlineSVGModule' does not appear to be an NgModule class.");
+    }
     log = errors.join('\n');
     exitCode = errors.length > 0 ? 1 : 0;
   } else if (/[\\/]jest$/.test(program!)) {
@@ -229,6 +237,30 @@ describe('Angular upgrade run', () => {
     });
     expect(report.status).toBe('upgraded');
     expect(report.hops[0]!.node).toBe('18.20.0');
+  });
+
+  it('replaces a library the build fails inside with its maintained fork, when no release of it helps', async () => {
+    const manifest = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['ng-inline-svg'] = '^10.1.0';
+    writeFileSync(join(repo, 'package.json'), JSON.stringify(manifest, null, 2));
+    write(repo, 'src/app.module.ts', "import { NgModule } from '@angular/core';\nimport { InlineSVGModule } from 'ng-inline-svg';\n");
+    gitIn(repo, ['add', '-A']);
+    gitIn(repo, ['commit', '-q', '-m', 'svg']);
+    install(repo);
+    const fixer: Fixer = {
+      name: 'fake',
+      attempt: async () => {
+        writeFileSync(join(repo, 'src/app.ts'), 'export const app = 1;\n');
+        return { summary: 'Restored the constant.', costUsd: 0, error: null };
+      },
+    };
+    const report = await runAngularUpgrade({ repoPath: repo, dir: repo, targetMajor: 17, registry, runtimes, runner: () => fakeRunner, fixer, maxBuilds: 12, maxMinutes: 10, attempts: 2, buildArgs: [] });
+
+    expect(report.status).toBe('upgraded');
+    const kept = report.hops[0]!.steps.filter((step) => step.kept).map((step) => step.what);
+    expect(kept).toContain('replace ng-inline-svg 10.1.0 with ng-inline-svg-2 15.0.1 (the build fails inside it; https://www.npmjs.com/package/ng-inline-svg-2 — "Formerly called ng-inline-svg", same InlineSVGModule)');
+    expect(readFileSync(join(repo, 'src/app.module.ts'), 'utf8')).toContain("from 'ng-inline-svg-2'");
+    expect(JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).dependencies['ng-inline-svg-2']).toBe('^15.0.1');
   });
 
   it('refuses to plan from node_modules another branch left behind', async () => {

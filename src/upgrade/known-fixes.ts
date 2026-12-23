@@ -586,7 +586,50 @@ const profileSpecificConfig: KnownFix = {
   },
 };
 
+/**
+ * Hibernate 6 deprecated the dialects named for a database version, and 7
+ * removed them; the unversioned dialect reads the version from the server.
+ * Null when the text names none.
+ */
+export function renameRemovedDialects(text: string): { text: string; renamed: string[] } | null {
+  const renamed = new Set<string>();
+  const next = text.replace(
+    /\borg\.hibernate\.dialect\.(MySQL|MariaDB|PostgreSQL|Oracle|SQLServer)((?:\d+[a-z]?)?(?:InnoDB|MyISAM)?)Dialect\b/g,
+    (whole, base: string, version: string) => {
+      if (version === '') return whole;
+      renamed.add(`${base}${version}Dialect → ${base}Dialect`);
+      return `org.hibernate.dialect.${base}Dialect`;
+    },
+  );
+  return renamed.size === 0 ? null : { text: next, renamed: [...renamed] };
+}
+
+const hibernateDialect: KnownFix = {
+  id: 'hibernate-removed-dialect',
+  categories: ['hibernate-removed-dialect'],
+  tools: ['maven', 'gradle'],
+  attempt: async (context) => {
+    if (failuresOf(context, 'hibernate-removed-dialect').length === 0) return null;
+    const files = git(context.repoPath, ['ls-files', '-z', '*.yml', '*.yaml', '*.properties', '*persistence.xml'])
+      .split('\0')
+      .filter((path) => path !== '' && !path.includes('node_modules/'));
+    const changed: string[] = [];
+    const renames = new Set<string>();
+    for (const file of files) {
+      const text = readText(context.repoPath, file);
+      const result = text === null ? null : renameRemovedDialects(text);
+      if (result === null) continue;
+      writeFileSync(join(context.repoPath, file), result.text);
+      changed.push(file);
+      for (const rename of result.renamed) renames.add(rename);
+    }
+    if (changed.length === 0) return null;
+    return { description: `use the unversioned Hibernate dialect (${[...renames].join(', ')})`, changed };
+  },
+};
+
 export const KNOWN_FIXES: KnownFix[] = [
+  hibernateDialect,
   profileSpecificConfig,
   gradleWrapper,
   gradleRemovedDsl,

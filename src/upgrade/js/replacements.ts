@@ -27,6 +27,12 @@ export const ANGULAR_REPLACEMENTS: Replacement[] = [
     to: 'ngx-om-perfect-scrollbar',
     source: 'https://www.npmjs.com/package/ngx-om-perfect-scrollbar — fork of ngx-perfect-scrollbar for Ivy, same API',
   },
+  {
+    // ng-inline-svg's last release (13.1) asks for Angular 12; the fork's ranges are open (>=14.0.2).
+    from: 'ng-inline-svg',
+    to: 'ng-inline-svg-2',
+    source: 'https://www.npmjs.com/package/ng-inline-svg-2 — "Formerly called ng-inline-svg", same InlineSVGModule',
+  },
 ];
 
 const esc = (text: string) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');

@@ -29,7 +29,7 @@ import { attributeToLibraries, parseBuildOutput, type Problem } from './build-ou
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
 import { installCommand, installedVersion, JsUpgradeError, peerRangesOn, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
-import { rewriteSpecifiers } from './replacements.js';
+import { rewriteSpecifiers, type Replacement } from './replacements.js';
 import type { Packument, Registry } from './registry.js';
 import type { CommandResult, Runner } from './run.js';
 import { readTestResults, testCommand, testRunnerOf, type TestRunnerKind } from './tests.js';
@@ -98,6 +98,8 @@ export interface Framework<H extends FrameworkHop = FrameworkHop> {
   allowedBash: string[];
   /** Environment every command of this framework runs with. */
   env?: Record<string, string>;
+  /** Maintained drop-in forks of libraries their maintainers stopped (replacements.ts). */
+  replacements?: Replacement[];
   /** Exact repairs this framework knows for errors its own upgrades cause (renamed template APIs and the like). */
   knownFixes?(problems: Problem[], dir: string): KnownJsFix[];
 }
@@ -444,6 +446,33 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
     apply: (env: NodeJS.ProcessEnv) => Promise<{ summary?: string; costUsd?: number | null }>;
   }
 
+  /**
+   * No release of a library the build fails inside will do (ng-inline-svg's
+   * open peer range admits Angular 16, its code does not): its maintained
+   * drop-in fork, when one is known (replacements.ts).
+   */
+  async function replacementMove(name: string, installedNow: string | null, hop: H, tried: Set<string>): Promise<Move | null> {
+    const known = framework.replacements?.find((entry) => entry.from === name);
+    if (known === undefined || tried.has(`replace:${name}`)) return null;
+    const packument = await options.registry(known.to);
+    const fork = packument === null ? null : framework.newest(packument, hop);
+    if (fork === null) return null;
+    return {
+      key: `replace:${name}`,
+      kind: 'library',
+      what: `replace ${name}${installedNow ? ` ${installedNow}` : ''} with ${known.to} ${fork.version} (the build fails inside it; ${known.source})`,
+      reinstall: true,
+      apply: async (env) => {
+        const path = join(dir, 'package.json');
+        const text = replaceDependency(readFileSync(path, 'utf8'), name, known.to, fork.version);
+        if (text !== null) writeFileSync(path, text);
+        rewriteProject(dir, name, known.to);
+        await install(env, `replace-${name.replace('/', '-')}`);
+        return {};
+      },
+    };
+  }
+
   /** Known fixes first: an error inside a library means a different release of it. Then the AI, for the source. */
   async function nextMove(state: State, hop: H, now: JsProject, tried: Set<string>, fixer: Fixer | null): Promise<Move | null> {
     for (const fix of framework.knownFixes?.(state.problems, dir) ?? []) {
@@ -452,7 +481,13 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
     }
     for (const problem of state.problems) {
       const name = problem.package;
-      if (name === null || tried.has(`library:${name}`)) continue;
+      if (name === null) continue;
+      if (tried.has(`library:${name}`)) {
+        // A newer release was tried and did not help: its maintained fork, if there is one.
+        const swap = await replacementMove(name, readInstalled(name), hop, tried);
+        if (swap !== null) return swap;
+        continue;
+      }
       const declared = now.dependencies.find((dep) => dep.name === name);
       if (declared === undefined) continue;
       const packument = await options.registry(name);
@@ -462,7 +497,11 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
         packument === null ? null : { ...packument, versions: Object.fromEntries(Object.entries(packument.versions).filter(([version]) => held.every((range) => admits(range, version)))) };
       const newest = admitted === null ? null : framework.newest(admitted, hop);
       const installedNow = readInstalled(name);
-      if (newest === null || installedNow === null || !semver.gt(newest.version, installedNow)) continue;
+      if (newest === null || installedNow === null || !semver.gt(newest.version, installedNow)) {
+        const swap = await replacementMove(name, installedNow, hop, tried);
+        if (swap !== null) return swap;
+        continue;
+      }
       return {
         key: `library:${name}`,
         kind: 'library',

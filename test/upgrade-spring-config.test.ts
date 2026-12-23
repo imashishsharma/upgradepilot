@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
+import { categoriseText } from '../src/upgrade/categories.js';
+import { renameRemovedDialects } from '../src/upgrade/known-fixes.js';
 import { profileGroups } from '../src/upgrade/spring-config.js';
 
 const MAIN = `# Spring Boot configuration
@@ -57,5 +59,32 @@ describe('profile keys a profile-specific file may not set (Spring Boot 2.4+)', 
   it('leaves a file it cannot rewrite exactly alone: several documents, or no main file to group in', () => {
     expect(profileGroups({ 'application.yml': MAIN, 'application-local.yml': '---\nspring:\n  profiles:\n    include: a\n---\nb: 1\n' })).toBeNull();
     expect(profileGroups({ 'application-local.yml': LOCAL })).toBeNull();
+  });
+});
+
+describe('Hibernate dialects named for a database version (removed in Hibernate 7)', () => {
+  it('renames each to the unversioned dialect, and leaves the unversioned ones and H2 alone', () => {
+    const text = [
+      'database-platform: org.hibernate.dialect.MySQL8Dialect',
+      'hibernate.dialect=org.hibernate.dialect.PostgreSQL95Dialect',
+      'a: org.hibernate.dialect.Oracle12cDialect',
+      'b: org.hibernate.dialect.MySQL57InnoDBDialect',
+      'c: org.hibernate.dialect.MySQLDialect',
+      'd: org.hibernate.dialect.H2Dialect',
+    ].join('\n');
+    const result = renameRemovedDialects(text)!;
+    expect(result.text.split('\n')).toEqual([
+      'database-platform: org.hibernate.dialect.MySQLDialect',
+      'hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect',
+      'a: org.hibernate.dialect.OracleDialect',
+      'b: org.hibernate.dialect.MySQLDialect',
+      'c: org.hibernate.dialect.MySQLDialect',
+      'd: org.hibernate.dialect.H2Dialect',
+    ]);
+    expect(renameRemovedDialects('c: org.hibernate.dialect.MySQLDialect')).toBeNull();
+  });
+
+  it('recognises the start-up failure', () => {
+    expect(categoriseText('Caused by: java.lang.ClassNotFoundException: Could not load requested class: org.hibernate.dialect.MySQL8Dialect').id).toBe('hibernate-removed-dialect');
   });
 });

@@ -325,6 +325,15 @@ const RULES: Rule[] = [
       'registration. Builder methods changed names (e.g. visibility → changeDefaultVisibility).',
   },
   {
+    id: 'hibernate-removed-dialect',
+    title: 'A Hibernate dialect named for a database version, which Hibernate 7 removed',
+    disposition: 'mechanical',
+    match: has(/(?:Unable to load class|Unable to resolve name|Could not load requested class:?) \[?org\.hibernate\.dialect\.(?:MySQL|MariaDB|PostgreSQL|Oracle|SQLServer)\w*Dialect/),
+    guidance:
+      'Use the dialect without the version (MySQL8Dialect → MySQLDialect, PostgreSQL10Dialect → PostgreSQLDialect): ' +
+      'since Hibernate 6 it reads the server version from the connection.',
+  },
+  {
     id: 'hibernate-6',
     title: 'Hibernate 6/7 behaviour or API change',
     disposition: 'judgment',
