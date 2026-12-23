@@ -43,7 +43,8 @@ export interface CycleFinding {
  * not appended to. Citations go with them via `ON DELETE CASCADE`.
  */
 export function detectPackageCycles(db: Db, runId: number): CycleFinding[] {
-  const graph = buildPackageGraph(db, runId);
+  // Bootstrap and environment wiring is in every Angular app; a cycle through it is not a design problem.
+  const graph = buildPackageGraph(db, runId, { withoutWiring: true });
   const components = cyclicComponents({
     nodes: graph.packages.keys(),
     edges: graph.adjacency,
@@ -79,6 +80,7 @@ export function detectPackageCycles(db: Db, runId: number): CycleFinding[] {
       runId,
       cycles.flatMap(({ path }) => hopPairs(path)),
       EVIDENCE_PER_HOP,
+      { withoutWiring: true },
     );
 
     const found: CycleFinding[] = [];

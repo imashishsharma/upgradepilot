@@ -173,6 +173,24 @@ describe('buildPackageGraph', () => {
 });
 
 describe('detectPackageCycles', () => {
+  it('finds no cycle in Angular bootstrap and environment wiring', () => {
+    // root holds main.ts and environments/; app reads environment, main.ts bootstraps AppModule.
+    ingest([
+      meta,
+      { v: 1, type: 'file', path: 'src/main.ts', language: 'typescript' },
+      { v: 1, type: 'file', path: 'src/environments/environment.ts', language: 'typescript' },
+      { v: 1, type: 'file', path: 'src/app/app.module.ts', language: 'typescript' },
+      pkg('root'),
+      pkg('root.app'),
+      cls('root.Main', 'src/main.ts'),
+      cls('root.Environment', 'src/environments/environment.ts'),
+      cls('root.app.AppModule', 'src/app/app.module.ts'),
+      imports('root.Main', 'root.app.AppModule', 'src/main.ts', 4),
+      imports('root.app.AppModule', 'root.Environment', 'src/app/app.module.ts', 39),
+    ]);
+    expect(detectPackageCycles(db, runId)).toEqual([]);
+  });
+
   it('reports the cycle as an ordered path with cited evidence', () => {
     seedCycle();
     const cycles = detectPackageCycles(db, runId);

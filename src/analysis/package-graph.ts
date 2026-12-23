@@ -238,7 +238,24 @@ export function moduleAncestry(seed: string): string {
  * inferred edges is itself an inference, and this analysis reports its output
  * as observed structure.
  */
-export function buildPackageGraph(db: Db, runId: number): PackageGraph {
+/**
+ * SQL: true for an edge that is application wiring rather than architecture,
+ * by the Angular CLI's own conventions: made in the bootstrap entry
+ * (`main.ts`, which must import the root module), or importing an
+ * environment configuration file (`environments/environment*.ts`, the
+ * constants every layer reads). Every Angular app has both, so a "cycle"
+ * through them says nothing about its design.
+ */
+export function wiringEdge(edgeAlias: string): string {
+  return /* sql */ `(
+    EXISTS (SELECT 1 FROM source_file wf
+             WHERE wf.id = ${edgeAlias}.file_id AND (wf.path = 'main.ts' OR wf.path LIKE '%/main.ts'))
+    OR EXISTS (SELECT 1 FROM node wd JOIN source_file wdf ON wdf.id = wd.file_id
+                WHERE wd.id = ${edgeAlias}.dst_id
+                  AND (wdf.path LIKE 'environments/environment%.ts' OR wdf.path LIKE '%/environments/environment%.ts')))`;
+}
+
+export function buildPackageGraph(db: Db, runId: number, options: { withoutWiring?: boolean } = {}): PackageGraph {
   const kinds = DEPENDENCY_EDGE_KINDS.map((k) => `'${k}'`).join(', ');
   const rows = db
     .prepare(
@@ -254,6 +271,7 @@ export function buildPackageGraph(db: Db, runId: number): PackageGraph {
            AND e.kind IN (${kinds})
            AND e.confidence = 'fact'
            AND NOT ${packageEdgeFromTest('e')}
+           ${options.withoutWiring ? `AND NOT ${wiringEdge('e')}` : ''}
            AND sp.ancestor_id <> dp.ancestor_id
          GROUP BY sp.ancestor_id, dp.ancestor_id`,
     )
@@ -304,6 +322,7 @@ export function supportingEdgesForPairs(
   runId: number,
   pairs: ReadonlyArray<readonly [number, number]>,
   limit: number,
+  options: { withoutWiring?: boolean } = {},
 ): Map<string, SupportingEdge[]> {
   const out = new Map<string, SupportingEdge[]>();
   if (pairs.length === 0) return out;
@@ -333,6 +352,7 @@ export function supportingEdgesForPairs(
            AND e.kind IN (${kinds})
            AND e.confidence = 'fact'
            AND NOT ${packageEdgeFromTest('e')}
+           ${options.withoutWiring ? `AND NOT ${wiringEdge('e')}` : ''}
            AND sp.ancestor_id IN (${srcs})
            AND dp.ancestor_id IN (${dsts})
          ORDER BY e.id`,
