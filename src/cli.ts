@@ -10,6 +10,7 @@ import { runDoctor } from './commands/doctor.js';
 import { DiffError, runDiff } from './commands/diff.js';
 import { runBench } from './commands/bench.js';
 import { runScan } from './commands/scan.js';
+import { runSecurity } from './commands/security.js';
 import { ExtractError, runExtract } from './commands/extract.js';
 import { runFetchExtractor } from './commands/fetch-extractor.js';
 import { HistoryError, runHistory } from './commands/history.js';
@@ -166,9 +167,19 @@ export function buildProgram(): Command {
     .description('extract, mine history, analyse and report in one go, then say what was and was not seen')
     .option('--out <dir>', 'report directory (default: ./stratigraph-report)')
     .option('--no-reuse', "run every extractor even when its inputs are unchanged since the last run")
-    .action(async (repo: string | undefined, options: { out?: string; reuse: boolean }) => {
+    .option('--offline', 'do not look up known vulnerabilities (the one network call; sends package names and versions)')
+    .action(async (repo: string | undefined, options: { out?: string; reuse: boolean; offline?: boolean }) => {
       const global = overrides(program);
-      await runScan({ ...global, repo: repo ?? global.repo, out: options.out, reuse: options.reuse });
+      await runScan({ ...global, repo: repo ?? global.repo, out: options.out, reuse: options.reuse, offline: options.offline });
+    });
+
+  program
+    .command('security [repo]')
+    .description('find security problems: secrets, risky configuration, injection, weak crypto, and known-vulnerable dependencies')
+    .option('--offline', 'do not look up known vulnerabilities (the one network call; sends package names and versions)')
+    .action(async (repo: string | undefined, options: { offline?: boolean }) => {
+      const global = overrides(program);
+      await runSecurity({ ...global, repo: repo ?? global.repo, offline: options.offline });
     });
 
   program

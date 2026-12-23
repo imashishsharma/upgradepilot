@@ -26,6 +26,7 @@ import { runExtract, type ExtractOptions } from './extract.js';
 import { runHistory } from './history.js';
 import { runInit } from './init.js';
 import { runReport } from './report.js';
+import { runSecurity } from './security.js';
 
 export interface ScanOptions extends ConfigOverrides {
   /** Where the report goes. Default: `stratigraph-report` in the cwd. */
@@ -34,6 +35,8 @@ export interface ScanOptions extends ConfigOverrides {
   resolveSpawner?: ExtractOptions['resolveSpawner'];
   /** Passed to `extract` (ADR-0046). */
   reuse?: boolean | undefined;
+  /** No network: the security step skips the vulnerability lookup (ADR-0049). */
+  offline?: boolean | undefined;
 }
 
 export interface ScanResult {
@@ -64,6 +67,13 @@ export async function runScan(options: ScanOptions): Promise<ScanResult> {
     // A run with no code facts and no history has nothing to analyse; the
     // report still says why, which is the point of running it.
     warn(`analysis skipped — ${(err as Error).message.split('\n')[0]}`);
+  }
+
+  info('scan: security');
+  try {
+    await runSecurity({ ...options, offline: options.offline });
+  } catch (err) {
+    warn(`security scan skipped — ${(err as Error).message.split('\n')[0]}`);
   }
 
   const out = resolve(cwd, options.out ?? 'stratigraph-report');
