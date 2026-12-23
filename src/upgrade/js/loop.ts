@@ -28,7 +28,7 @@ import { ANGULAR } from './frameworks.js';
 import { parseBuildOutput, type Problem } from './build-output.js';
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
-import { installCommand, JsUpgradeError, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
+import { installCommand, installedVersion, JsUpgradeError, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
 import { rewriteSpecifiers } from './replacements.js';
 import type { Packument, Registry } from './registry.js';
 import type { CommandResult, Runner } from './run.js';
@@ -178,6 +178,14 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
   if (dirty.length > 0) throw new JsUpgradeError(`the work tree has uncommitted changes (${dirty.slice(0, 5).join(', ')}); commit or stash them first.`);
   const project = readJsProject(dir);
   if (project === null) throw new JsUpgradeError(`no package.json in ${dir}.`);
+  // The plan starts from what is installed; node_modules left from another branch would start it from the wrong major.
+  const declared = project.dependencies.find((dependency) => dependency.name === framework.core)?.range;
+  const installedCore = installedVersion(dir, framework.core);
+  if (declared !== undefined && installedCore !== null && semver.validRange(declared) !== null && !semver.satisfies(installedCore, declared)) {
+    throw new JsUpgradeError(
+      `node_modules does not match package.json: ${framework.core} ${installedCore} is installed, package.json asks for ${declared}. Install the dependencies (${installCommand(project.packageManager).join(' ')}) and run again.`,
+    );
+  }
   const planned = await framework.plan(project, options.targetMajor, options.registry);
   if (planned === null) throw new JsUpgradeError(`${framework.core} is not installed in ${dir}/node_modules; install the project's dependencies first.`);
   if (planned.hops.length === 0) throw new JsUpgradeError(`the project is already on ${title} ${planned.from}.`);

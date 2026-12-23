@@ -231,6 +231,13 @@ describe('Angular upgrade run', () => {
     expect(report.hops[0]!.node).toBe('18.20.0');
   });
 
+  it('refuses to plan from node_modules another branch left behind', async () => {
+    write(repo, 'node_modules/@angular/core/package.json', JSON.stringify({ name: '@angular/core', version: '17.3.0' }));
+    await expect(
+      runAngularUpgrade({ repoPath: repo, dir: repo, targetMajor: 17, registry, runtimes, runner: () => fakeRunner, fixer: null, maxBuilds: 1, maxMinutes: 1, attempts: 1, buildArgs: [] }),
+    ).rejects.toThrow(/node_modules does not match package\.json: @angular\/core 17\.3\.0 is installed, package\.json asks for ~16\.2\.0/);
+  });
+
   it('rejects an AI change that skips a test, and stops with what is left', async () => {
     const fixer: Fixer = {
       name: 'fake',
