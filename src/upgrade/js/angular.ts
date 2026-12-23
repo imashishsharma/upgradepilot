@@ -10,7 +10,7 @@
 import semver from 'semver';
 
 import { installedVersion, JsUpgradeError, type JsProject } from './project.js';
-import { moveFor, newestFor, type PeerRule } from './peers.js';
+import { moveFor, newestFor, scopeSiblings, type PeerRule } from './peers.js';
 import { admits, latestInMajor, releases, type Packument, type Registry, type Release } from './registry.js';
 
 /** Packages `ng update` moves with @angular/core and @angular/cli. */
@@ -138,6 +138,7 @@ export async function planAngular(project: JsProject, targetMajor: number, regis
       companions.push({ name, from: version, to: move.to, alsoNeeds: move.alsoNeeds });
       versions.set(name, move.to);
     }
+    companions.push(...(await scopeSiblings(versions, companions, registry, (name) => inAngularFamily(name))));
     for (const name of [...versions.keys()]) {
       if (inAngularFamily(name) && !MATERIAL.includes(name)) versions.set(name, landing.version);
     }

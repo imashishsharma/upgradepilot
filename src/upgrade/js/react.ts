@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 import semver from 'semver';
 
-import { moveFor, newestFor, type PeerRule } from './peers.js';
+import { moveFor, newestFor, scopeSiblings, type PeerRule } from './peers.js';
 import { installedVersion, JsUpgradeError, type JsProject } from './project.js';
 import { latestInMajor, releases, type Packument, type Registry, type Release } from './registry.js';
 
@@ -137,6 +137,7 @@ export async function planReact(project: JsProject, targetMajor: number, registr
       companions.push({ name, from: version, to: move.to, alsoNeeds: move.alsoNeeds });
       versions.set(name, move.to);
     }
+    companions.push(...(await scopeSiblings(versions, companions, registry, (name) => REACT_SET.includes(name) || OWN_PATH.has(name))));
     hops.push({ from: current, to: major, landing: landing.version, node: { target: declaredNode(project) ?? '*', current: null }, set, codemods: codemodsFor(major, facts, sources), rootApi: major === 18, companions, held });
     current = major;
   }

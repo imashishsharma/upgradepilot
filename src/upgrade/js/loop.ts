@@ -93,6 +93,16 @@ export interface Framework<H extends FrameworkHop = FrameworkHop> {
   allowedBash: string[];
   /** Environment every command of this framework runs with. */
   env?: Record<string, string>;
+  /** Exact repairs this framework knows for errors its own upgrades cause (renamed template APIs and the like). */
+  knownFixes?(problems: Problem[], dir: string): KnownJsFix[];
+}
+
+export interface KnownJsFix {
+  /** Tried once per hop. */
+  key: string;
+  what: string;
+  /** Edits the working tree; false when nothing was there to change. */
+  apply(): boolean;
 }
 
 interface State {
@@ -409,6 +419,10 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
 
   /** Known fixes first: an error inside a library means a different release of it. Then the AI, for the source. */
   async function nextMove(state: State, hop: H, now: JsProject, tried: Set<string>, fixer: Fixer | null): Promise<Move | null> {
+    for (const fix of framework.knownFixes?.(state.problems, dir) ?? []) {
+      if (tried.has(`known:${fix.key}`)) continue;
+      return { key: `known:${fix.key}`, kind: 'library', what: fix.what, reinstall: false, apply: async () => (fix.apply(), {}) };
+    }
     for (const problem of state.problems) {
       const name = problem.package;
       if (name === null || tried.has(`library:${name}`)) continue;

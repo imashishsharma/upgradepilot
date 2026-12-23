@@ -78,3 +78,24 @@ describe('JS upgrade helpers', () => {
     ]);
   });
 });
+
+describe('Angular known fixes', () => {
+  it('renames removed Material template APIs, only when the build names one', async () => {
+    const { execFileSync } = await import('node:child_process');
+    const { mkdirSync, readFileSync } = await import('node:fs');
+    const { materialRenames } = await import('../src/upgrade/js/frameworks.js');
+    const dir = mkdtempSync(join(tmpdir(), 'stratigraph-ng-fix-'));
+    mkdirSync(join(dir, 'src/app'), { recursive: true });
+    writeFileSync(join(dir, 'src/app/note.component.html'), '<textarea matInput matTextareaAutosize matAutosizeMinRows="2"></textarea>\n');
+    execFileSync('git', ['init', '-q'], { cwd: dir });
+    execFileSync('git', ['add', '-A'], { cwd: dir });
+    expect(materialRenames([{ file: 'src/a.ts', line: 1, code: 'TS2304', message: "Cannot find name 'x'.", package: null }], dir)).toEqual([]);
+    const [fix] = materialRenames(
+      [{ file: 'src/app/note.component.html', line: 1, code: 'NG8002', message: "Can't bind to 'matTextareaAutosize' since it isn't a known property of 'textarea'.", package: null }],
+      dir,
+    );
+    expect(fix!.what).toBe('rename removed Angular Material template APIs (matTextareaAutosize → cdkTextareaAutosize)');
+    expect(fix!.apply()).toBe(true);
+    expect(readFileSync(join(dir, 'src/app/note.component.html'), 'utf8')).toBe('<textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="2"></textarea>\n');
+  });
+});

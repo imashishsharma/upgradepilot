@@ -10,7 +10,7 @@ import { join } from 'node:path';
 
 import { newestAdmitting, planAngular, type Hop as AngularHop } from './angular.js';
 import type { Problem } from './build-output.js';
-import type { Framework, FrameworkHop } from './loop.js';
+import type { Framework, FrameworkHop, KnownJsFix } from './loop.js';
 import type { JsProject } from './project.js';
 import { setDependencyVersion } from './project.js';
 import { entryCandidates, newestForReact, planReact, sourceDirs, type ReactHop } from './react.js';
@@ -42,6 +42,7 @@ export const ANGULAR: Framework<AngularHop> = {
   fixPrompt: (hop, problems, failingTests, buildCommand) =>
     jsFixPrompt('Angular', hop, '`ng update` has already run, with its migrations, and is committed.', problems, failingTests, buildCommand),
   allowedBash: ['npx ng', 'npx tsc', './node_modules/.bin/ng', './node_modules/.bin/tsc'],
+  knownFixes: (problems, dir) => materialRenames(problems, dir),
 };
 
 /** `yarn run build` and the like: a React project builds the way its own scripts say. */
@@ -128,4 +129,50 @@ The build that will judge your change is:
   ${buildCommand}
 
 End with a short summary: what you changed, in which files, and why. If you made no change, say why.`;
+}
+
+/**
+ * Template APIs Angular Material removed, and what replaces each one exactly
+ * (Material's changelog). Applied only when the build names the old one.
+ */
+export const MATERIAL_RENAMES: Array<[string, string]> = [
+  ['matTextareaAutosize', 'cdkTextareaAutosize'],
+  ['matAutosizeMinRows', 'cdkAutosizeMinRows'],
+  ['matAutosizeMaxRows', 'cdkAutosizeMaxRows'],
+];
+
+function sourceFiles(dir: string): string[] {
+  try {
+    return execFileSync('git', ['ls-files', '--', 'src', 'projects'], { cwd: dir, encoding: 'utf8' })
+      .split('\n')
+      .filter((file) => /\.(html|ts)$/.test(file));
+  } catch {
+    return [];
+  }
+}
+
+export function materialRenames(problems: Problem[], dir: string): KnownJsFix[] {
+  const named = MATERIAL_RENAMES.filter(([from]) => problems.some((problem) => problem.message.includes(`'${from}'`)));
+  if (named.length === 0) return [];
+  return [
+    {
+      key: `material-renames:${named.map(([from]) => from).join(',')}`,
+      what: `rename removed Angular Material template APIs (${named.map(([from, to]) => `${from} → ${to}`).join(', ')})`,
+      apply: () => {
+        let changed = false;
+        for (const file of sourceFiles(dir)) {
+          const path = join(dir, file);
+          const text = readFileSync(path, 'utf8');
+          // Every rename at once: a template using one alias usually uses its min/max rows too.
+          let next = text;
+          for (const [from, to] of MATERIAL_RENAMES) next = next.replace(new RegExp(`\\b${from}\\b`, 'g'), to);
+          if (next !== text) {
+            writeFileSync(path, next);
+            changed = true;
+          }
+        }
+        return changed;
+      },
+    },
+  ];
 }

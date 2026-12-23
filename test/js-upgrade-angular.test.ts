@@ -45,6 +45,9 @@ const REGISTRY: Record<string, Packument> = {
   }),
   'ngx-dead': packument('ngx-dead', { '1.0.0': { peer: { '@angular/core': '^16.0.0' } } }),
   lodash: packument('lodash', { '4.17.21': {} }),
+  '@cal/angular': packument('@cal/angular', { '4.4.0': { peer: { '@angular/core': '^16.0.0' } }, '5.11.3': { peer: { '@angular/core': '^17.0.0' } } }),
+  '@cal/core': packument('@cal/core', { '4.4.2': {}, '5.11.3': {}, '5.11.5': {} }),
+  '@cal/daygrid': packument('@cal/daygrid', { '4.4.2': {}, '5.11.5': {} }),
 };
 const registry: Registry = async (name) => REGISTRY[name] ?? null;
 
@@ -129,6 +132,19 @@ const fakeRunner: Runner = async (command, label, env) => {
 const runtimes = [{ version: '18.20.0', bin: '/nonexistent/bin' }];
 
 describe('Angular upgrade plan', () => {
+  it('moves the siblings of a scoped library with it, on its own version when they have it', async () => {
+    const manifest = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    Object.assign(manifest.dependencies, { '@cal/angular': '4.4.0', '@cal/core': '^4.4.2', '@cal/daygrid': '^4.4.2' });
+    writeFileSync(join(repo, 'package.json'), JSON.stringify(manifest, null, 2));
+    install(repo);
+    const [hop] = (await planAngular(readJsProject(repo)!, 17, registry))!.hops;
+    expect(hop!.companions.filter((c) => c.name.startsWith('@cal/')).map((c) => `${c.name} ${c.from} → ${c.to}`)).toEqual([
+      '@cal/angular 4.4.0 → 5.11.3',
+      '@cal/core 4.4.2 → 5.11.3',
+      '@cal/daygrid 4.4.2 → 5.11.5',
+    ]);
+  });
+
   it('moves each library to the lowest release that admits the new Angular, and holds one that has none', async () => {
     const planned = (await planAngular(readJsProject(repo)!, 17, registry))!;
     expect(planned.facts).toEqual({ core: '16.2.0', major: 16 });

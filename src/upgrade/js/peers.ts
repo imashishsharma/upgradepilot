@@ -65,3 +65,37 @@ export function newestFor(packument: Packument, rule: PeerRule): Release | null 
     .filter((release) => admitsAfter(release, rule))
     .at(-1) ?? null;
 }
+
+/**
+ * Packages of one scope released together (`@fullcalendar/angular` with
+ * `@fullcalendar/core`, `daygrid`, …) move together: when a companion leaves
+ * its major, every sibling installed on that same major moves to the newest
+ * release of the companion's new major. Left behind, a sibling breaks the
+ * build inside the companion (it imports names the old major lacks).
+ */
+export async function scopeSiblings(
+  versions: Map<string, string>,
+  companions: Array<{ name: string; from: string; to: string }>,
+  registry: (name: string) => Promise<Packument | null>,
+  skip: (name: string) => boolean,
+): Promise<Array<{ name: string; from: string; to: string; alsoNeeds: string[] }>> {
+  const moved = new Set(companions.map((companion) => companion.name));
+  const siblings: Array<{ name: string; from: string; to: string; alsoNeeds: string[] }> = [];
+  for (const companion of companions) {
+    const scope = /^(@[^/]+)\//.exec(companion.name)?.[1];
+    if (scope === undefined || semver.major(companion.from) === semver.major(companion.to)) continue;
+    for (const [name, version] of versions) {
+      if (!name.startsWith(`${scope}/`) || moved.has(name) || skip(name) || semver.valid(version) === null) continue;
+      if (semver.major(version) !== semver.major(companion.from)) continue;
+      const packument = await registry(name);
+      // The companion's own version when the sibling has it (lockstep releases), else the newest of that major.
+      const inMajor = packument === null ? [] : releases(packument).filter((release) => semver.major(release.version) === semver.major(companion.to));
+      const target = inMajor.find((release) => release.version === companion.to) ?? inMajor.at(-1);
+      if (target === undefined) continue;
+      siblings.push({ name, from: version, to: target.version, alsoNeeds: [] });
+      moved.add(name);
+      versions.set(name, target.version);
+    }
+  }
+  return siblings;
+}
