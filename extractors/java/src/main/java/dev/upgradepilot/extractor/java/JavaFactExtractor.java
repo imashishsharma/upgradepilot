@@ -428,6 +428,21 @@ final class JavaFactExtractor {
         return "";
     }
 
+    /**
+     * The types a file uses from one package, sorted: the compiler's set has no
+     * stable order, and the facts must come out the same on every machine.
+     */
+    private static List<String> typesInUseFrom(JavaSourceFile cu, String pkg) {
+        Set<String> found = new java.util.TreeSet<>();
+        for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
+            JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
+            if (fq != null && pkg.equals(fq.getPackageName())) {
+                found.add(fq.getFullyQualifiedName().replace('$', '.'));
+            }
+        }
+        return new ArrayList<>(found);
+    }
+
     private void emitImports(JavaSourceFile cu, String path, String owner) {
         Set<String> seen = new LinkedHashSet<>();
         for (J.Import anImport : cu.getImports()) {
@@ -442,12 +457,7 @@ final class JavaFactExtractor {
             // unconnected.
             if ("*".equals(anImport.getClassName())) {
                 String pkg = anImport.getPackageName();
-                for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
-                    JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
-                    if (fq == null || !pkg.equals(fq.getPackageName())) {
-                        continue;
-                    }
-                    String target = fq.getFullyQualifiedName().replace('$', '.');
+                for (String target : typesInUseFrom(cu, pkg)) {
                     if (target.equals(owner) || !seen.add(target)) {
                         continue;
                     }
@@ -474,12 +484,7 @@ final class JavaFactExtractor {
         // holds read as two files that change together for no reason.
         J.Package declaration = cu.getPackageDeclaration();
         String ownPackage = declaration == null ? "" : declaration.getPackageName();
-        for (JavaType type : cu.getTypesInUse().getTypesInUse()) {
-            JavaType.FullyQualified fq = TypeUtils.asFullyQualified(type);
-            if (fq == null || !ownPackage.equals(fq.getPackageName())) {
-                continue;
-            }
-            String target = fq.getFullyQualifiedName().replace('$', '.');
+        for (String target : typesInUseFrom(cu, ownPackage)) {
             if (target.equals(owner) || target.startsWith(owner + ".") || !seen.add(target)) {
                 continue;
             }

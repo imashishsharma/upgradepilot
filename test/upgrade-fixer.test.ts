@@ -6,7 +6,8 @@ import { describe, expect, it } from 'vitest';
 
 import { claudeCodeFixer, completeResult } from '../src/upgrade/fixer.js';
 
-describe('the Claude Code fixer process', () => {
+// The fake CLI is a POSIX shell script.
+describe.skipIf(process.platform === 'win32')('the Claude Code fixer process', () => {
   it('recognises the complete JSON result', () => {
     expect(completeResult('{"type":"result","result":"done"}\n')).toBe(true);
     expect(completeResult('{"type":"result","result":"do')).toBe(false);

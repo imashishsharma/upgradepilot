@@ -256,6 +256,6 @@ describe('Angular upgrade run', () => {
     const [hop] = report.hops;
     expect(hop!.steps.at(-1)).toMatchObject({ kept: false, reason: 'breaks a rule: src/app.spec.ts skips or focuses a test (xit)' });
     expect(hop!.problems.map((problem) => problem.message)).toEqual(["Cannot find name 'BROKEN'."]);
-    expect(readFileSync(join(repo, 'src/app.spec.ts'), 'utf8')).toBe("it('works', () => {});\n");
+    expect(readFileSync(join(repo, 'src/app.spec.ts'), 'utf8').replace(/\r\n/g, '\n')).toBe("it('works', () => {});\n");
   });
 });
