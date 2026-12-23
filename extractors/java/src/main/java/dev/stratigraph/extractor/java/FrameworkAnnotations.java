@@ -102,6 +102,8 @@ final class FrameworkAnnotations {
     static final Set<String> JPA_ENTITY = new HashSet<>(bothNamespaces("persistence.Entity"));
     static final Set<String> JPA_TABLE = new HashSet<>(bothNamespaces("persistence.Table"));
     static final Set<String> JPA_COLUMN = new HashSet<>(bothNamespaces("persistence.Column"));
+    /** {@code @CollectionTable}: an {@code @ElementCollection} field lives in its own table. */
+    static final Set<String> JPA_COLLECTION_TABLE = new HashSet<>(bothNamespaces("persistence.CollectionTable"));
     static final Set<String> JPA_ID = new HashSet<>(bothNamespaces("persistence.Id"));
     static final Set<String> JPA_INHERITANCE = new HashSet<>(bothNamespaces("persistence.Inheritance"));
     static final Set<String> JPA_EMBEDDED = new HashSet<>();

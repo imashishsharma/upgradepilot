@@ -89,6 +89,8 @@ export interface ErEntity {
   columns: ErColumn[];
   /** Columns the mapping expects that no migration creates. Only for `both`. */
   unbacked: ErColumn[];
+  /** A migration table holding an @ElementCollection: mapped through its owner's field, not by a class. */
+  elementCollection?: true;
   path: string | null;
   line: number | null;
 }
@@ -187,6 +189,10 @@ export function buildErModel(db: Db, runId: number): ErModel {
 
   const entities: ErEntity[] = [];
   const relationships: ErRelationship[] = [];
+  // @ElementCollection tables: mapped, by the entity that owns the field,
+  // though no class maps them directly. Their columns are theirs, not the
+  // owner table's.
+  const collectionTables = new Set<string>();
   const unreadable: ErUnreadable[] = [];
 
   for (const [table, group] of byTable) {
@@ -251,6 +257,11 @@ export function buildErModel(db: Db, runId: number): ErModel {
         if (modifiers.includes('static') || modifiers.includes('transient')) return;
         if (annotations.some((a) => TRANSIENT_ANNOTATIONS.has(a))) return;
 
+        if (typeof attrs['collectionTable'] === 'string' && attrs['collectionTable'] !== '') {
+          collectionTables.add(attrs['collectionTable'].toLowerCase());
+          return;
+        }
+
         const association = annotations.find((a) => a in CARDINALITY);
         const type = typeof attrs['type'] === 'string' ? attrs['type'] : '?';
 
@@ -292,9 +303,9 @@ export function buildErModel(db: Db, runId: number): ErModel {
       className: primary.className,
       classes: ordered.map((mapping) => mapping.className),
       source: fromMigration === undefined ? 'jpa' : 'both',
-      columns: fromMigration === undefined ? columns : fromMigration.columns,
+      columns: fromMigration === undefined || fromMigration.view ? columns : fromMigration.columns,
       unbacked:
-        fromMigration === undefined
+        fromMigration === undefined || fromMigration.view
           ? []
           : columns.filter(
               (column) =>
@@ -315,6 +326,7 @@ export function buildErModel(db: Db, runId: number): ErModel {
       className: null,
       classes: [],
       source: 'migration',
+      ...(collectionTables.has(fqn) ? { elementCollection: true } : {}),
       columns: table.columns,
       unbacked: [],
       path: table.path,
@@ -353,6 +365,8 @@ interface MigratedTable {
   path: string | null;
   line: number | null;
   columns: ErColumn[];
+  /** A view: its columns are whatever its query selects, which is not read. */
+  view: boolean;
 }
 
 /** Tables a migration extractor declared, with their columns in creation order. */
@@ -360,12 +374,12 @@ function loadMigrationTables(db: Db, runId: number): Map<string, MigratedTable> 
   const tables = db
     .prepare(
       /* sql */ `
-      SELECT n.id, n.fqn, f.path AS path, n.start_line AS line
+      SELECT n.id, n.fqn, n.attrs AS attrs, f.path AS path, n.start_line AS line
         FROM node n LEFT JOIN source_file f ON f.id = n.file_id
        WHERE n.run_id = ? AND n.kind = 'table' AND n.is_stub = 0 AND n.extractor = 'migrations'
        ORDER BY n.fqn`,
     )
-    .all(runId) as Array<{ id: number; fqn: string; path: string | null; line: number | null }>;
+    .all(runId) as Array<{ id: number; fqn: string; attrs: string | null; path: string | null; line: number | null }>;
   const columns = db
     .prepare(
       /* sql */ `
@@ -393,7 +407,7 @@ function loadMigrationTables(db: Db, runId: number): Map<string, MigratedTable> 
   return new Map(
     tables.map((table) => [
       table.fqn,
-      { path: table.path, line: table.line, columns: byTable.get(table.id) ?? [] },
+      { path: table.path, line: table.line, columns: byTable.get(table.id) ?? [], view: parseAttrs(table.attrs)['view'] === true },
     ]),
   );
 }

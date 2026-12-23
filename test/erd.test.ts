@@ -43,6 +43,11 @@ function seed(facts: object[]): void {
   writer.close();
 }
 
+/** A second extractor's facts in the same run, as `extract` writes them. */
+function writerFor(extractor: string, facts: object[]): void {
+  seed([{ v: 1, type: 'meta', extractor, extractorVersion: '0' }, ...facts]);
+}
+
 const META = { v: 1, type: 'meta', extractor: 'java', extractorVersion: '0.0.0' };
 
 function classNode(fqn: string, name: string, file = 'src/Shop.java'): object {
@@ -712,6 +717,33 @@ describe('the ER model with migrations (ADR-0037)', () => {
 });
 
 describe('schema drift (ADR-0037)', () => {
+  it('reports no drift for an @ElementCollection table or an entity mapped to a view', async () => {
+    const { detectSchemaDrift } = await import('../src/analysis/schema-drift.js');
+    // Migrations first, as `extract` runs them; then the Java facts.
+    seed([
+      { v: 1, type: 'meta', extractor: 'migrations', extractorVersion: '0' },
+      { v: 1, type: 'file', path: 'db/changelog/0001.xml', language: 'liquibase-xml' },
+      { v: 1, type: 'node', kind: 'table', fqn: 'video', name: 'video', file: 'db/changelog/0001.xml', startLine: 3 },
+      { v: 1, type: 'node', kind: 'column', fqn: 'video#id', name: 'id', parent: { kind: 'table', fqn: 'video' }, file: 'db/changelog/0001.xml', startLine: 4, attrs: { primaryKey: true } },
+      { v: 1, type: 'node', kind: 'table', fqn: 'video_keyword', name: 'video_keyword', file: 'db/changelog/0001.xml', startLine: 8 },
+      { v: 1, type: 'node', kind: 'column', fqn: 'video_keyword#video_id', name: 'video_id', parent: { kind: 'table', fqn: 'video_keyword' }, file: 'db/changelog/0001.xml', startLine: 9 },
+      { v: 1, type: 'node', kind: 'column', fqn: 'video_keyword#keyword', name: 'keyword', parent: { kind: 'table', fqn: 'video_keyword' }, file: 'db/changelog/0001.xml', startLine: 10 },
+      { v: 1, type: 'node', kind: 'table', fqn: 'user_view', name: 'user_view', file: 'db/changelog/0001.xml', startLine: 14, attrs: { source: 'migration', view: true } },
+    ]);
+    writerFor('java', [
+      classNode('shop.Video', 'Video'),
+      field('shop.Video', 'id', { type: 'java.lang.Long', id: true }),
+      field('shop.Video', 'keywords', { type: 'java.util.Set', typeArguments: ['java.lang.String'], column: 'keyword', collectionTable: 'video_keyword' }),
+      classNode('shop.UserView', 'UserView'),
+      field('shop.UserView', 'login', { type: 'java.lang.String', column: 'login' }),
+      edge('maps_to', ['class', 'shop.Video'], ['table', 'video'], 4),
+      edge('maps_to', ['class', 'shop.UserView'], ['table', 'user_view'], 4),
+    ]);
+
+    expect(detectSchemaDrift(db, runId)).toEqual({ compared: true, unbackedColumns: 0, unmigratedTables: 0, unmappedTables: 0 });
+  });
+
+
   it('reports each disagreement between mapping and migrations, citing both sides', async () => {
     const { detectSchemaDrift } = await import('../src/analysis/schema-drift.js');
     const golden = readFileSync(join(REPO_ROOT, 'fixtures', 'jpa-model', 'expected-facts.ndjson'), 'utf8');

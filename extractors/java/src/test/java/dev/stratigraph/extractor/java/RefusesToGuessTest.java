@@ -712,6 +712,32 @@ class RefusesToGuessTest {
                 "a wildcard import drew an edge to a type the file never uses");
     }
 
+    @Test
+    void anElementCollectionRecordsTheTableItsValuesLiveIn(@TempDir Path repo) throws Exception {
+        write(repo, "src/app/Video.java", """
+                package app;
+                import jakarta.persistence.*;
+                import java.util.Set;
+                @Entity
+                public class Video {
+                    @Id Long id;
+                    @ElementCollection
+                    @CollectionTable(name = "video_keyword", joinColumns = @JoinColumn(name = "video_id"))
+                    @Column(name = "keyword")
+                    Set<String> keywords;
+                }
+                """);
+
+        List<JsonNode> facts = extract(repo);
+
+        assertTrue(has(facts, "node", node ->
+                        "field".equals(node.path("kind").asText())
+                                && "keywords".equals(node.path("name").asText())
+                                && "keyword".equals(node.path("attrs").path("column").asText())
+                                && "video_keyword".equals(node.path("attrs").path("collectionTable").asText())),
+                "an @ElementCollection field lost the @CollectionTable its column lives in");
+    }
+
     private static void write(Path repo, String relative, String content) throws Exception {
         Path file = repo.resolve(relative);
         Files.createDirectories(file.getParent());

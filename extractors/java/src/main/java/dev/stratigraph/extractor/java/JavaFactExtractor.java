@@ -1150,6 +1150,8 @@ final class JavaFactExtractor {
             List<ResolvedAnnotation> annotations = resolveAll(declaration.getLeadingAnnotations());
             ResolvedAnnotation column = first(annotations, FrameworkAnnotations.JPA_COLUMN);
             String columnName = column == null ? null : new AnnotationArgs(column.node).string("name");
+            ResolvedAnnotation collection = first(annotations, FrameworkAnnotations.JPA_COLLECTION_TABLE);
+            String collectionTable = collection == null ? null : new AnnotationArgs(collection.node).string("name");
             boolean isId = first(annotations, FrameworkAnnotations.JPA_ID) != null;
             boolean embedded = first(annotations, FrameworkAnnotations.JPA_EMBEDDED) != null;
             ResolvedAnnotation inverse = first(annotations, FrameworkAnnotations.JPA_MAPPED_BY);
@@ -1178,6 +1180,11 @@ final class JavaFactExtractor {
                 // default is the provider's naming strategy, same as @Table.
                 if (columnName != null && !columnName.isBlank()) {
                     attrs.put("column", columnName);
+                }
+                // An @ElementCollection's values live in the @CollectionTable,
+                // not in the owner's table: its @Column names a column there.
+                if (collectionTable != null && !collectionTable.isBlank()) {
+                    attrs.put("collectionTable", collectionTable);
                 }
                 if (isId) {
                     attrs.put("id", true);

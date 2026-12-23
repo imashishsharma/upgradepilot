@@ -82,7 +82,7 @@ export function detectSchemaDrift(db: Db, runId: number): SchemaDrift {
           'medium',
           [{ path: entity.path, line: entity.line }],
         );
-      } else if (!isJoinTable(entity.table, model.relationships, entity.columns.length)) {
+      } else if (!entity.elementCollection && !isJoinTable(entity.table, model.relationships, entity.columns.length)) {
         result.unmappedTables += 1;
         record(
           `Table ${entity.table} is created by a migration and mapped by no class`,
