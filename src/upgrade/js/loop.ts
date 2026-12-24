@@ -28,7 +28,7 @@ import { ANGULAR } from './frameworks.js';
 import { attributeToLibraries, parseBuildOutput, type Problem } from './build-output.js';
 import { envFor, type NodeRuntime } from './node.js';
 import { admits, type Release } from './registry.js';
-import { installCommand, installedVersion, JsUpgradeError, peerRangesOn, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
+import { installCommand, installedVersion, JsUpgradeError, peerHolders, readJsProject, replaceDependency, setDependencyVersion, type JsProject } from './project.js';
 import { rewriteSpecifiers, type Replacement } from './replacements.js';
 import type { Packument, Registry } from './registry.js';
 import type { CommandResult, Runner } from './run.js';
@@ -245,6 +245,8 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
   let n = 0;
   /** Node ranges dependencies declared when an install refused this Node. */
   const nodeNeeds: string[] = [];
+  // Packages a release move was held back for by another package's peer range, with why.
+  const heldBack = new Map<string, string>();
 
   const check = async (label: string, env: NodeJS.ProcessEnv, current: JsProject): Promise<State> => {
     n += 1;
@@ -397,6 +399,8 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
     hopReport.regressed = state.built ? regressed(state) : [];
     if (!green(state)) {
       hopReport.status = 'stuck';
+      const failingIn = new Set(state.problems.map((problem) => problem.package));
+      for (const [name, note] of heldBack) if (failingIn.has(name)) hopReport.notes.push(note);
       break;
     }
     hopReport.status = 'green';
@@ -492,12 +496,26 @@ export async function runJsUpgrade<H extends FrameworkHop>(framework: Framework<
       if (declared === undefined) continue;
       const packument = await options.registry(name);
       // Only releases the other installed packages' peer ranges admit (typescript under the Angular compiler).
-      const held = peerRangesOn(dir, name, now.dependencies);
+      const holders = peerHolders(dir, name, now.dependencies);
       const admitted =
-        packument === null ? null : { ...packument, versions: Object.fromEntries(Object.entries(packument.versions).filter(([version]) => held.every((range) => admits(range, version)))) };
+        packument === null
+          ? null
+          : { ...packument, versions: Object.fromEntries(Object.entries(packument.versions).filter(([version]) => holders.every((holder) => admits(holder.range, version)))) };
       const newest = admitted === null ? null : framework.newest(admitted, hop);
       const installedNow = readInstalled(name);
       if (newest === null || installedNow === null || !semver.gt(newest.version, installedNow)) {
+        // A newer release exists, but an installed package's peer range holds this one back: say which.
+        const unheld = packument === null ? null : framework.newest(packument, hop);
+        if (unheld !== null && installedNow !== null && semver.gt(unheld.version, installedNow)) {
+          const blocking = holders.filter((holder) => !admits(holder.range, unheld.version));
+          if (blocking.length > 0) {
+            heldBack.set(
+              name,
+              `The build fails inside ${name} ${installedNow}, and ${name} ${unheld.version} is newer, but ${blocking.map((holder) => `${holder.by} asks for ${name} ${holder.range}`).join(' and ')}. ` +
+                `Moving or replacing ${blocking.map((holder) => holder.by).join(' and ')} first lets ${name} move; overriding that peer range is a decision for you.`,
+            );
+          }
+        }
         const swap = await replacementMove(name, installedNow, hop, tried);
         if (swap !== null) return swap;
         continue;

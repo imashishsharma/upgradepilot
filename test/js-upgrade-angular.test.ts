@@ -49,6 +49,9 @@ const REGISTRY: Record<string, Packument> = {
   'ng-inline-svg': packument('ng-inline-svg', { '10.1.0': { peer: { '@angular/core': '>=9.0.0' } } }),
   'ng-inline-svg-2': packument('ng-inline-svg-2', { '15.0.1': { peer: { '@angular/core': '>=14.0.2' } } }),
   lodash: packument('lodash', { '4.17.21': {} }),
+  rxjs: packument('rxjs', { '6.6.7': {}, '7.8.1': {} }),
+  // A chart library whose peer range still says rxjs 6.
+  'ng-charts-old': packument('ng-charts-old', { '2.4.0': { peer: { rxjs: '^6.3.3' } } }),
   '@cal/angular': packument('@cal/angular', { '4.4.0': { peer: { '@angular/core': '^16.0.0' } }, '5.11.3': { peer: { '@angular/core': '^17.0.0' } } }),
   '@cal/core': packument('@cal/core', { '4.4.2': {}, '5.11.3': {}, '5.11.5': {} }),
   '@cal/daygrid': packument('@cal/daygrid', { '4.4.2': {}, '5.11.5': {} }),
@@ -90,7 +93,9 @@ beforeEach(() => {
 function install(root: string): void {
   const manifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as Record<string, Record<string, string>>;
   for (const [name, range] of Object.entries({ ...manifest['dependencies'], ...manifest['devDependencies'] })) {
-    write(root, `node_modules/${name}/package.json`, JSON.stringify({ name, version: range.replace(/^[~^]/, '') }));
+    const version = range.replace(/^[~^]/, '');
+    const peers = REGISTRY[name]?.versions[version]?.peerDependencies;
+    write(root, `node_modules/${name}/package.json`, JSON.stringify({ name, version, ...(peers && name.startsWith('ng-charts') ? { peerDependencies: peers } : {}) }));
   }
 }
 
@@ -127,6 +132,9 @@ const fakeRunner: Runner = async (command, label, env) => {
     const onNew = installed(repo, '@angular/core').startsWith('17.');
     if (onNew && existsSync(join(repo, 'src/app.module.ts')) && readFileSync(join(repo, 'src/app.module.ts'), 'utf8').includes("from 'ng-inline-svg'")) {
       errors.push("Error: src/app.module.ts:2:12 - error NG6002: 'InlineSVGModule' does not appear to be an NgModule class.");
+    }
+    if (onNew && existsSync(join(repo, 'src/picker.ts')) && existsSync(join(repo, 'node_modules/rxjs')) && installed(repo, 'rxjs').startsWith('6.')) {
+      errors.push("./node_modules/ngx-widget/fesm2022/ngx-widget.mjs:10:4-10 - Error: export 'filter' (imported as 'filter') was not found in 'rxjs' (possible exports: Observable)");
     }
     log = errors.join('\n');
     exitCode = errors.length > 0 ? 1 : 0;
@@ -261,6 +269,31 @@ describe('Angular upgrade run', () => {
     expect(kept).toContain('replace ng-inline-svg 10.1.0 with ng-inline-svg-2 15.0.1 (the build fails inside it; https://www.npmjs.com/package/ng-inline-svg-2 — "Formerly called ng-inline-svg", same InlineSVGModule)');
     expect(readFileSync(join(repo, 'src/app.module.ts'), 'utf8')).toContain("from 'ng-inline-svg-2'");
     expect(JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')).dependencies['ng-inline-svg-2']).toBe('^15.0.1');
+  });
+
+  it('says which installed package\'s peer range holds back the release a failing library needs', async () => {
+    const manifest = JSON.parse(readFileSync(join(repo, 'package.json'), 'utf8')) as { dependencies: Record<string, string> };
+    manifest.dependencies['rxjs'] = '~6.6.7';
+    manifest.dependencies['ng-charts-old'] = '2.4.0';
+    writeFileSync(join(repo, 'package.json'), JSON.stringify(manifest, null, 2));
+    write(repo, 'src/picker.ts', 'export const picker = 1;\n');
+    gitIn(repo, ['add', '-A']);
+    gitIn(repo, ['commit', '-q', '-m', 'rxjs']);
+    install(repo);
+    const fixer: Fixer = {
+      name: 'fake',
+      attempt: async () => {
+        writeFileSync(join(repo, 'src/app.ts'), 'export const app = 1;\n');
+        return { summary: 'Restored the constant.', costUsd: 0, error: null };
+      },
+    };
+    const report = await runAngularUpgrade({ repoPath: repo, dir: repo, targetMajor: 17, registry, runtimes, runner: () => fakeRunner, fixer, maxBuilds: 12, maxMinutes: 10, attempts: 2, buildArgs: [] });
+
+    expect(report.status).toBe('stuck');
+    expect(installed(repo, 'rxjs')).toBe('6.6.7');
+    expect(report.hops[0]!.notes).toContain(
+      'The build fails inside rxjs 6.6.7, and rxjs 7.8.1 is newer, but ng-charts-old asks for rxjs ^6.3.3. Moving or replacing ng-charts-old first lets rxjs move; overriding that peer range is a decision for you.',
+    );
   });
 
   it('refuses to plan from node_modules another branch left behind', async () => {

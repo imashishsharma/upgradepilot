@@ -38,6 +38,10 @@ over.
 
 ### Fixed
 
+- When the build fails inside a library and a newer release exists, but an
+  installed package's peer range forbids it (rxjs 7 under a chart library
+  that still asks for rxjs 6), the report names that package and its range
+  instead of only listing the error.
 - A second entry `ng update` adds for a package the project already
   declares in the other section (`@angular/material` ^16 in `dependencies`
   beside ^17 in `devDependencies`) is removed before install; the stale one

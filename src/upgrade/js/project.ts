@@ -75,14 +75,19 @@ export function installedVersion(dir: string, name: string): string | null {
 
 /** The peer ranges the project's other installed dependencies declare on `name`. */
 export function peerRangesOn(dir: string, name: string, dependencies: Dependency[]): string[] {
-  const ranges: string[] = [];
+  return peerHolders(dir, name, dependencies).map((holder) => holder.range);
+}
+
+/** The installed packages that declare a peer range on `name`, with that range. */
+export function peerHolders(dir: string, name: string, dependencies: Dependency[]): Array<{ by: string; range: string }> {
+  const ranges: Array<{ by: string; range: string }> = [];
   for (const dependency of dependencies) {
     if (dependency.name === name) continue;
     const path = join(dir, 'node_modules', dependency.name, 'package.json');
     if (!existsSync(path)) continue;
     try {
       const range = (JSON.parse(readFileSync(path, 'utf8')) as { peerDependencies?: Record<string, string> }).peerDependencies?.[name];
-      if (range !== undefined) ranges.push(range);
+      if (range !== undefined) ranges.push({ by: dependency.name, range });
     } catch {
       // an unreadable manifest declares nothing
     }
