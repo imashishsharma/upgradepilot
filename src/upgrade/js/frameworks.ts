@@ -18,6 +18,9 @@ import { ANGULAR_REPLACEMENTS } from './replacements.js';
 import { entryCandidates, newestForReact, planReact, sourceDirs, type ReactHop } from './react.js';
 import { toCreateRoot } from './react-root.js';
 
+/** A request to the registry that never got an answer. */
+const NETWORK_FAILURE = /\b(EHOSTUNREACH|ECONNRESET|ETIMEDOUT|EAI_AGAIN|ENETUNREACH|ECONNREFUSED|socket hang up)\b/;
+
 export const ANGULAR: Framework<AngularHop> = {
   id: 'angular',
   title: 'Angular',
@@ -29,7 +32,12 @@ export const ANGULAR: Framework<AngularHop> = {
   async update(hop, ctx) {
     const path = join(ctx.dir, 'package.json');
     const declaredBefore = readFileSync(path, 'utf8');
-    const result = await ctx.run([ctx.bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `ng-update-${hop.to}`);
+    let result = await ctx.run([ctx.bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `ng-update-${hop.to}`);
+    // A dropped connection to the registry is not the update failing: try again, from the same package.json.
+    for (let retry = 1; retry <= 2 && result.exitCode !== 0 && NETWORK_FAILURE.test(result.log); retry += 1) {
+      writeFileSync(join(ctx.dir, 'package.json'), declaredBefore);
+      result = await ctx.run([ctx.bin('ng'), 'update', ...hop.update, '--force', '--allow-dirty'], `ng-update-${hop.to}-retry-${retry}`);
+    }
     const what = `ng update ${hop.update.join(' ')}`;
     const reason = 'the Angular packages and their migrations';
     if (result.exitCode !== 0) return { ok: false, log: result.log, what, reason };

@@ -38,6 +38,9 @@ over.
 
 ### Fixed
 
+- `ng update` is run again, up to twice, when it fails on a dropped
+  connection to the registry (`EHOSTUNREACH`, `ECONNRESET`, …), instead of
+  the hop being reported stuck.
 - When the build fails inside a library and a newer release exists, but an
   installed package's peer range forbids it (rxjs 7 under a chart library
   that still asks for rxjs 6), the report names that package and its range

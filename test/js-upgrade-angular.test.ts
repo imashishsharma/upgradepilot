@@ -400,3 +400,26 @@ describe('a second entry ng update adds for a package in the other section', () 
     expect(installs.length).toBeGreaterThan(0);
   });
 });
+
+describe('a dropped connection during ng update', () => {
+  it('runs ng update again instead of calling the hop failed', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ng-net-'));
+    writeFileSync(join(dir, 'package.json'), '{\n  "dependencies": {\n    "@angular/core": "^17.3.12"\n  }\n}\n');
+    const labels: string[] = [];
+    const result = await ANGULAR.update({ update: ['@angular/core@18'], landing: '18.2.14', to: 18 } as never, {
+      dir,
+      env: {},
+      bin: (name) => name,
+      run: async (_command, label) => {
+        labels.push(label);
+        if (labels.length === 1) return { exitCode: 1, log: '✖ Migration failed: request to https://registry.npmjs.org/x failed, reason: read EHOSTUNREACH' } as never;
+        writeFileSync(join(dir, 'package.json'), '{\n  "dependencies": {\n    "@angular/core": "^18.2.14"\n  }\n}\n');
+        return { exitCode: 0, log: '' } as never;
+      },
+      install: async (label) => ({ ok: true, log: label }),
+      registry: { packument: async () => null } as never,
+    });
+    expect(result.ok).toBe(true);
+    expect(labels).toEqual(['ng-update-18', 'ng-update-18-retry-1']);
+  });
+});
