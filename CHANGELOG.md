@@ -10,7 +10,7 @@ schema carries a `user_version` and is migrated forward, and every JSON
 document carries `format`, which moves only for a change a parser could trip
 over.
 
-## [Unreleased]
+## [3.1.0] — 2026-12-24
 
 ### Added
 

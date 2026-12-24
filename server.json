@@ -8,13 +8,13 @@
     "source": "github"
   },
   "websiteUrl": "https://imashishsharma.github.io/upgradepilot/",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "upgradepilot",
-      "version": "3.0.0",
+      "version": "3.1.0",
       "runtimeHint": "npx",
       "transport": {
         "type": "stdio"
